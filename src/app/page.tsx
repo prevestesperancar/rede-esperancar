@@ -144,14 +144,14 @@ export default async function Home() {
         <ol className="relative grid md:grid-cols-4 gap-10 md:gap-6">
           <span aria-hidden="true" className="hidden md:block absolute top-7 left-0 right-0 h-[3px] bg-ink/15" />
           {PASSOS.map((passo, i) => (
-            <li key={i} className="passo-card relative" style={{ animationDelay: `${i * 0.12}s` }}>
-              <div className="relative z-10 w-14 h-14 rounded-full bg-yellow text-ink flex items-center justify-center font-display text-xl mb-6 border-4 border-paper">
+            <li key={i} className="group relative">
+              <div className="relative z-10 w-14 h-14 rounded-full bg-yellow text-ink flex items-center justify-center font-display text-xl mb-6 border-4 border-paper transition-colors duration-300 group-hover:bg-ink group-hover:text-yellow">
                 {String(i + 1).padStart(2, "0")}
               </div>
               <div className="font-extrabold text-lg mb-2">{passo.titulo}</div>
               <p className="text-[15px] text-ink-soft">{passo.desc}</p>
               {i < PASSOS.length - 1 && (
-                <span aria-hidden="true" className="passo-seta hidden md:block absolute top-5 -right-5 text-2xl font-bold">→</span>
+                <span aria-hidden="true" className="hidden md:block absolute top-5 -right-5 text-2xl font-bold">→</span>
               )}
             </li>
           ))}
@@ -168,20 +168,22 @@ export default async function Home() {
             </div>
             <div className="grid sm:grid-cols-3 gap-5">
               {depoimentos.map((d) => (
-                <figure key={d.id} className="bg-paper text-ink rounded-[18px] overflow-hidden shadow-sm flex flex-col">
-                  {d.fotoUrl ? (
-                    <div className="relative aspect-[4/3]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={d.fotoUrl} alt={d.nome} className="absolute inset-0 w-full h-full object-cover" />
-                    </div>
-                  ) : null}
-                  <div className="p-6 flex flex-col gap-4 flex-1">
-                    <blockquote className="text-[15px] leading-relaxed">&ldquo;{d.quote}&rdquo;</blockquote>
-                    <figcaption className="mt-auto">
-                      <div className="font-extrabold text-sm">{d.nome}</div>
-                      <div className="text-xs opacity-70 font-mono">{[d.curso, d.universidade].filter(Boolean).join(" · ")}</div>
-                    </figcaption>
-                  </div>
+                <figure key={d.id} className="bg-paper text-ink rounded-[18px] p-6 shadow-sm flex flex-col gap-5">
+                  <blockquote className="text-[15px] leading-relaxed">&ldquo;{d.quote}&rdquo;</blockquote>
+                  <figcaption className="mt-auto flex items-center gap-3">
+                    {d.fotoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={d.fotoUrl} alt={d.nome} className="w-11 h-11 rounded-full object-cover flex-shrink-0 border border-ink/10" />
+                    ) : (
+                      <span className="w-11 h-11 rounded-full bg-yellow flex items-center justify-center font-display text-sm flex-shrink-0">
+                        {d.nome.split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase()}
+                      </span>
+                    )}
+                    <span>
+                      <span className="block font-extrabold text-sm">{d.nome}</span>
+                      <span className="block text-xs opacity-70 font-mono">{[d.curso, d.universidade].filter(Boolean).join(" · ")}</span>
+                    </span>
+                  </figcaption>
                 </figure>
               ))}
             </div>

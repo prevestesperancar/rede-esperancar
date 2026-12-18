@@ -7,7 +7,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="min-h-screen bg-paper">
       <header className="flex items-center justify-between px-8 py-5 border-b border-border">
         <Link href="/admin" className="flex items-center gap-2.5">
-          <Image src="/images/logo-icon.png" alt="Rede Esperançar" width={28} height={28} className="w-7 h-7" />
+          <Image src="/images/logo-icon.png" alt="Rede Esperançar" width={160} height={80} className="h-9 w-auto" />
           <span className="font-display text-base">Rede Esperançar — Admin</span>
         </Link>
         <nav className="flex items-center gap-5 text-sm font-bold text-ink-soft">

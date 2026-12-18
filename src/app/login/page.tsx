@@ -8,11 +8,9 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <Link href="/" className="flex items-center gap-2.5 justify-center mb-8">
           <Image
-            src="/images/logo-icon.png"
+            src="/images/logo-rede.png"
             alt="Rede Esperançar"
-            width={36}
-            height={36}
-            className="w-9 h-9"
+            width={160} height={80} className="h-9 w-auto"
           />
           <span className="font-display text-lg tracking-tight">
             Rede Esperançar

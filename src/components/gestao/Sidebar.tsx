@@ -105,11 +105,9 @@ export function Sidebar({
       <div className="flex items-center justify-between gap-2.5 mb-7">
         <div className="flex items-center gap-2.5">
           <Image
-            src="/images/logo-icon.png"
+            src="/images/logo-rede.png"
             alt="Rede Esperançar"
-            width={28}
-            height={28}
-            className="w-7 h-7"
+            width={160} height={80} className="h-9 w-auto"
           />
           <span className="font-display text-sm">Esperançar</span>
         </div>

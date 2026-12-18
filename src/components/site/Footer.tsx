@@ -7,11 +7,9 @@ export function Footer() {
       <div className="max-w-[1180px] mx-auto px-6 flex flex-wrap items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2.5">
           <Image
-            src="/images/logo-icon.png"
+            src="/images/logo-rede.png"
             alt="Rede Esperançar"
-            width={32}
-            height={32}
-            className="w-8 h-8"
+            width={160} height={80} className="h-9 w-auto"
           />
           <span className="font-display text-base tracking-tight">
             Rede Esperançar

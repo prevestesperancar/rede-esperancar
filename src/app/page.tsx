@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 import Link from "next/link";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
@@ -63,10 +64,7 @@ export default async function Home() {
       <section className="max-w-[1320px] mx-auto px-6 pt-9 pb-16 w-full">
         <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-14 items-center">
           <div>
-            <span className="inline-flex items-center gap-2 font-mono text-xs font-bold tracking-wide text-terracotta uppercase mb-4">
-              <Star className="w-2.5 h-2.5" />
-              Pré-vestibular social e gratuito
-            </span>
+            <Etiqueta>Pré-vestibular social e gratuito</Etiqueta>
             <h1 className="font-display text-[clamp(2.1rem,5.2vw,3.6rem)] leading-[1.05] text-balance">
               Vem <span className="bg-yellow px-2">esperançar</span> com a
               gente!
@@ -97,10 +95,7 @@ export default async function Home() {
 
       <section className="max-w-[1320px] mx-auto px-6 pt-6 pb-12 w-full">
         <div className="mb-9">
-          <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
-            <Star className="w-2 h-2" />
-            Encontre seu lugar
-          </span>
+          <Etiqueta>Encontre seu lugar</Etiqueta>
           <h2 className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)]">
             Qual pré-vestibular fica perto de você?
           </h2>
@@ -126,10 +121,7 @@ export default async function Home() {
 
       <section className="max-w-[1320px] mx-auto px-6 py-10 w-full">
         <div className="mb-9">
-          <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
-            <Star className="w-2 h-2" />
-            Sua trajetória
-          </span>
+          <Etiqueta>Sua trajetória</Etiqueta>
           <h2 className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)]">
             Venha fazer parte!
           </h2>
@@ -161,10 +153,7 @@ export default async function Home() {
 
       <section className="max-w-[1320px] mx-auto px-6 py-10 w-full">
         <div className="mb-9">
-          <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
-            <Star className="w-2 h-2" />
-            Quem já passou por aqui
-          </span>
+          <Etiqueta>Quem já passou por aqui</Etiqueta>
           <h2 className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)]">
             Histórias da rede
           </h2>
@@ -205,10 +194,7 @@ export default async function Home() {
         <section className="max-w-[1320px] mx-auto px-6 py-10 w-full">
           <div className="mb-9 flex items-end justify-between gap-5 flex-wrap">
             <div>
-              <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
-                <Star className="w-2 h-2" />
-                Acesso livre
-              </span>
+              <Etiqueta>Acesso livre</Etiqueta>
               <h2 className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)]">
                 Materiais gratuitos
               </h2>
@@ -241,10 +227,7 @@ export default async function Home() {
       {eventos.length > 0 && (
         <section className="max-w-[1320px] mx-auto px-6 py-10 w-full">
           <div className="mb-9">
-            <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
-              <Star className="w-2 h-2" />
-              Agenda
-            </span>
+            <Etiqueta>Agenda</Etiqueta>
             <h2 className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)]">
               Próximos eventos
             </h2>

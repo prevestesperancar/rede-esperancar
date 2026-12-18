@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/site/Header";
@@ -154,10 +155,7 @@ export default async function NucleoPage({
 
       <section className="max-w-[1180px] mx-auto px-6 py-14">
         <div className="mb-9">
-          <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
-            <Star className="w-2 h-2" />
-            Turmas
-          </span>
+          <Etiqueta>Turmas</Etiqueta>
           <h2 className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)]">
             Turmas abertas neste núcleo
           </h2>
@@ -196,10 +194,7 @@ export default async function NucleoPage({
       {professores.length > 0 && (
         <section className="max-w-[1180px] mx-auto px-6 py-14">
           <div className="mb-9">
-            <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
-              <Star className="w-2 h-2" />
-              Quem ensina aqui
-            </span>
+            <Etiqueta>Quem ensina aqui</Etiqueta>
             <h2 className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)]">
               Professores e coordenação
             </h2>
@@ -231,10 +226,7 @@ export default async function NucleoPage({
 
       <section className="max-w-[1180px] mx-auto px-6 py-14">
         <div className="mb-9">
-          <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
-            <Star className="w-2 h-2" />
-            Como chegar
-          </span>
+          <Etiqueta>Como chegar</Etiqueta>
           <h2 className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)]">
             Endereço e horários
           </h2>
@@ -284,10 +276,7 @@ export default async function NucleoPage({
       {historias.length > 0 && (
         <section className="max-w-[1180px] mx-auto px-6 py-14 w-full">
           <div className="mb-9">
-            <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
-              <Star className="w-2 h-2" />
-              Histórias daqui
-            </span>
+            <Etiqueta>Histórias daqui</Etiqueta>
             <h2 className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)]">Quem passou por este núcleo</h2>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">

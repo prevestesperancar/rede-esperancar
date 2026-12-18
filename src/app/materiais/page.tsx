@@ -1,4 +1,5 @@
 import { Header } from "@/components/site/Header";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
 import { getMateriaisPublicos } from "@/lib/queries/site";
@@ -36,10 +37,7 @@ export default async function MateriaisPage({
     <div>
       <Header />
       <section className="max-w-[1180px] mx-auto px-6 py-14">
-        <span className="inline-flex items-center gap-2 font-mono text-xs font-bold tracking-wide text-terracotta uppercase mb-4">
-          <Star className="w-2.5 h-2.5" />
-          Acesso livre
-        </span>
+        <Etiqueta>Acesso livre</Etiqueta>
         <h1 className="font-display text-[clamp(1.8rem,4.4vw,2.6rem)] mb-6">
           Materiais gratuitos
         </h1>

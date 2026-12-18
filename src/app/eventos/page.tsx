@@ -1,4 +1,5 @@
 import { Header } from "@/components/site/Header";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
 import { InstagramEmbed } from "@/components/site/InstagramEmbed";
@@ -19,10 +20,7 @@ export default async function EventosPage() {
     <div>
       <Header />
       <section className="max-w-[1000px] mx-auto px-6 py-14">
-        <span className="inline-flex items-center gap-2 font-mono text-xs font-bold tracking-wide text-terracotta uppercase mb-4">
-          <Star className="w-2.5 h-2.5" />
-          Eventos
-        </span>
+        <Etiqueta>Eventos</Etiqueta>
         <h1 className="font-display text-[clamp(2rem,5vw,2.8rem)] leading-[1.05] mb-6">
           O que rolou pelos nossos núcleos.
         </h1>

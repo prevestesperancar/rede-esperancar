@@ -53,7 +53,7 @@ export default async function Home() {
       {/* HERO */}
       <section className="max-w-[1320px] mx-auto px-6 pt-8 pb-16 w-full">
         <div className="grid lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 relative z-10">
             <span className="inline-flex items-center gap-2 text-sm font-bold mb-6">
               <Star className="w-2.5 h-2.5" />
               Pré-vestibular social e gratuito
@@ -70,8 +70,9 @@ export default async function Home() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative">
-            <div className="absolute -inset-4 translate-x-6 translate-y-6 bg-yellow rounded-[28px] -z-10" aria-hidden="true" />
+          <div className="lg:col-span-5 relative z-0">
+            <div className="absolute -right-4 -bottom-4 w-3/4 h-3/4 bg-yellow rounded-[28px]" aria-hidden="true" />
+            <div className="relative">
             {fotosCapa.length > 0 ? (
               <CapaCarrossel fotos={fotosCapa} />
             ) : (
@@ -86,6 +87,7 @@ export default async function Home() {
                 />
               </div>
             )}
+            </div>
           </div>
         </div>
       </section>
@@ -135,28 +137,26 @@ export default async function Home() {
         </section>
       )}
 
-      {/* PASSOS */}
-      <section className="max-w-[1320px] mx-auto px-6 pb-16 w-full">
-        <div className="mb-10">
-          <Etiqueta>Sua trajetória</Etiqueta>
-          <h2 className="font-display text-[clamp(2.2rem,4.5vw,3.4rem)] leading-[1]">Venha fazer parte!</h2>
+      {/* PASSOS (linha do tempo) */}
+      <section className="max-w-[1320px] mx-auto px-6 pb-20 w-full">
+        <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <Etiqueta>Sua trajetória</Etiqueta>
+            <h2 className="font-display text-[clamp(2.2rem,4.5vw,3.4rem)] leading-[1]">Venha fazer parte!</h2>
+          </div>
         </div>
-        <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <ol className="relative grid md:grid-cols-4 gap-10 md:gap-6">
+          <span aria-hidden="true" className="hidden md:block absolute top-7 left-0 right-0 h-[3px] bg-ink/15" />
           {PASSOS.map((passo, i) => (
-            <li
-              key={i}
-              className="passo-card relative bg-surface border border-border rounded-[18px] p-6"
-              style={{ animationDelay: `${i * 0.12}s` }}
-            >
-              <div className="flex items-center justify-between mb-4">
-                <span className="font-mono font-bold text-[13px] text-ink-faint">{String(i + 1).padStart(2, "0")}</span>
-                {i < PASSOS.length - 1 && (
-                  <span aria-hidden="true" className="passo-seta text-ink font-bold text-lg">→</span>
-                )}
+            <li key={i} className="passo-card relative" style={{ animationDelay: `${i * 0.12}s` }}>
+              <div className="relative z-10 w-14 h-14 rounded-full bg-yellow text-ink flex items-center justify-center font-display text-xl mb-6 border-4 border-paper">
+                {String(i + 1).padStart(2, "0")}
               </div>
-              <div className="passo-linha h-1 w-12 bg-yellow rounded-sm mb-4" />
-              <div className="font-extrabold text-base mb-2">{passo.titulo}</div>
-              <p className="text-sm text-ink-soft">{passo.desc}</p>
+              <div className="font-extrabold text-lg mb-2">{passo.titulo}</div>
+              <p className="text-[15px] text-ink-soft">{passo.desc}</p>
+              {i < PASSOS.length - 1 && (
+                <span aria-hidden="true" className="passo-seta hidden md:block absolute top-5 -right-5 text-2xl font-bold">→</span>
+              )}
             </li>
           ))}
         </ol>
@@ -172,13 +172,21 @@ export default async function Home() {
             </div>
             <div className="grid sm:grid-cols-3 gap-5">
               {depoimentos.map((d) => (
-                <div key={d.id} className="bg-paper text-ink rounded-[18px] p-6 shadow-sm">
-                  <p className="text-[15px] leading-relaxed">&ldquo;{d.quote}&rdquo;</p>
-                  <div className="mt-5">
-                    <div className="font-extrabold text-sm">{d.nome}</div>
-                    <div className="text-xs opacity-70 font-mono">{[d.curso, d.universidade].filter(Boolean).join(" · ")}</div>
+                <figure key={d.id} className="bg-paper text-ink rounded-[18px] overflow-hidden shadow-sm flex flex-col">
+                  {d.fotoUrl ? (
+                    <div className="relative aspect-[4/3]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={d.fotoUrl} alt={d.nome} className="absolute inset-0 w-full h-full object-cover" />
+                    </div>
+                  ) : null}
+                  <div className="p-6 flex flex-col gap-4 flex-1">
+                    <blockquote className="text-[15px] leading-relaxed">&ldquo;{d.quote}&rdquo;</blockquote>
+                    <figcaption className="mt-auto">
+                      <div className="font-extrabold text-sm">{d.nome}</div>
+                      <div className="text-xs opacity-70 font-mono">{[d.curso, d.universidade].filter(Boolean).join(" · ")}</div>
+                    </figcaption>
                   </div>
-                </div>
+                </figure>
               ))}
             </div>
           </div>
@@ -191,14 +199,21 @@ export default async function Home() {
           <div>
             <Etiqueta>Acesso livre</Etiqueta>
             <h2 className="font-display text-[clamp(2rem,4vw,2.8rem)] leading-[1] mb-8">Materiais gratuitos</h2>
-            <div className="flex flex-col gap-4">
-              {materiais.map((m) => (
-                <a key={m.id} href={m.arquivoUrl} className="group flex items-center justify-between gap-4 bg-surface border border-border rounded-[18px] p-5 hover:border-ink transition-colors">
+            <div className="grid sm:grid-cols-3 gap-4">
+              {materiais.map((m, i) => (
+                <a
+                  key={m.id}
+                  href={m.arquivoUrl}
+                  className={`group flex flex-col justify-between min-h-[220px] rounded-[20px] p-6 transition-transform hover:-translate-y-1 ${i % 2 === 0 ? "bg-ink text-paper" : "bg-yellow text-ink"}`}
+                >
+                  <span className="inline-flex self-start rounded-full bg-paper/15 px-3 py-1 text-xs font-bold">PDF</span>
                   <div>
-                    <div className="font-extrabold text-base">{m.titulo}</div>
-                    <p className="text-[13px] text-ink-soft mt-1">{m.descricao}</p>
+                    <div className="font-display text-2xl leading-tight mb-2">{m.titulo}</div>
+                    <p className="text-[13px] opacity-80 line-clamp-3">{m.descricao}</p>
                   </div>
-                  <span className="text-xl transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
+                  <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold">
+                    Baixar <span className="transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
+                  </span>
                 </a>
               ))}
             </div>

@@ -2,11 +2,11 @@ import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
 import { Button } from "@/components/ui/Button";
-import { getSiteStats } from "@/lib/queries/site";
+import { getSiteStats, getFotosSite } from "@/lib/queries/site";
 import { getConteudoSite } from "@/lib/queries/admin";
 
 export default async function QuemSomosPage() {
-  const [stats, conteudo] = await Promise.all([getSiteStats(), getConteudoSite()]);
+  const [stats, conteudo, fotos] = await Promise.all([getSiteStats(), getConteudoSite(), getFotosSite("quem-somos")]);
 
   return (
     <div>
@@ -73,6 +73,14 @@ export default async function QuemSomosPage() {
             Falar com a Rede
           </Button>
         </div>
+        {fotos.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-10">
+            {fotos.map((f) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={f.id} src={f.url} alt={f.legenda ?? "Estudantes e equipe da Rede Esperançar"} className="aspect-[4/3] w-full object-cover rounded-[14px]" />
+            ))}
+          </div>
+        )}
       </section>
       <Footer />
     </div>

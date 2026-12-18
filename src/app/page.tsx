@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
-import { Marquee } from "@/components/site/Marquee";
+import { BuscaNucleos } from "@/components/site/BuscaNucleos";
 import { CapaCarrossel } from "@/components/site/CapaCarrossel";
 import { Star } from "@/components/ui/Star";
 import { Tag } from "@/components/ui/Tag";
@@ -11,7 +11,6 @@ import {
   getEventosPublicos,
   getMateriaisPublicos,
   getNucleos,
-  getSiteStats,
   getDepoimentosPublicos,
 } from "@/lib/queries/site";
 
@@ -44,8 +43,7 @@ function formatDate(d: Date) {
 }
 
 export default async function Home() {
-  const [stats, nucleos, materiais, eventos, depoimentos] = await Promise.all([
-    getSiteStats(),
+  const [nucleos, materiais, eventos, depoimentos] = await Promise.all([
     getNucleos(),
     getMateriaisPublicos(3),
     getEventosPublicos(),
@@ -61,7 +59,7 @@ export default async function Home() {
       <Header />
 
       <section className="max-w-[1180px] mx-auto px-6 pt-9 pb-16 w-full">
-        <div className="grid md:grid-cols-[1.1fr_0.9fr] gap-12 items-center">
+        <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-14 items-center">
           <div>
             <span className="inline-flex items-center gap-2 font-mono text-xs font-bold tracking-wide text-terracotta uppercase mb-4">
               <Star className="w-2.5 h-2.5" />
@@ -71,18 +69,6 @@ export default async function Home() {
               Vem <span className="bg-yellow px-2">esperançar</span> com a
               gente!
             </h1>
-            <blockquote className="mt-6 pl-4 border-l-[3px] border-yellow max-w-[50ch] text-[15px] leading-relaxed text-ink-soft italic">
-              &ldquo;É preciso ter esperança, mas ter esperança do verbo
-              esperançar; porque tem gente que tem esperança do verbo esperar.
-              E esperança do verbo esperar não é esperança, é espera.
-              Esperançar é se levantar, esperançar é ir atrás, esperançar é
-              construir, esperançar é não desistir! Esperançar é levar
-              adiante, esperançar é juntar-se com outros para fazer de outro
-              modo…&rdquo;
-              <cite className="block mt-2.5 not-italic font-bold text-xs text-terracotta font-mono">
-                — Paulo Freire
-              </cite>
-            </blockquote>
             <div className="flex flex-wrap gap-3.5 mt-8">
               <Button href="/nucleos">Encontrar meu pré-vestibular →</Button>
               <Button href="/quem-somos" variant="ghost">
@@ -93,7 +79,7 @@ export default async function Home() {
           {fotosCapa.length > 0 ? (
             <CapaCarrossel fotos={fotosCapa} />
           ) : (
-            <div className="relative rounded-[18px] overflow-hidden shadow-lg aspect-[4/3]">
+            <div className="relative rounded-[18px] overflow-hidden shadow-lg aspect-[4/5] md:aspect-[5/4]">
               <Image
                 src="/images/nucleo-maracana.jpg"
                 alt="Turma do Esperançar Maracanã na mobilização Todos Pela UERJ"
@@ -107,35 +93,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="border-t border-b border-border py-7">
-        <div className="max-w-[1180px] mx-auto px-6 flex flex-wrap justify-between gap-5">
-          <div className="flex-1 min-w-[140px]">
-            <div className="font-mono font-bold text-3xl text-terracotta">
-              {String(stats.nucleos).padStart(2, "0")}
-            </div>
-            <div className="text-[13px] font-semibold text-ink-soft mt-0.5">
-              Núcleos ativos
-            </div>
-          </div>
-          <div className="flex-1 min-w-[140px]">
-            <div className="font-mono font-bold text-3xl text-terracotta">
-              {stats.estudantes}
-            </div>
-            <div className="text-[13px] font-semibold text-ink-soft mt-0.5">
-              Estudantes na rede
-            </div>
-          </div>
-          <div className="flex-1 min-w-[140px]">
-            <div className="font-mono font-bold text-3xl text-terracotta">
-              {String(stats.cidades).padStart(2, "0")}
-            </div>
-            <div className="text-[13px] font-semibold text-ink-soft mt-0.5">
-              Cidades atendidas
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section className="max-w-[1180px] mx-auto px-6 py-16 w-full">
         <div className="mb-9">
           <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
@@ -143,29 +100,10 @@ export default async function Home() {
             Encontre seu lugar
           </span>
           <h2 className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)]">
-            Qual núcleo mais próximo de você?
+            Qual pré-vestibular fica perto de você?
           </h2>
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {nucleos.map((nucleo) => (
-            <Link
-              key={nucleo.id}
-              href={`/nucleos/${nucleo.slug}`}
-              className="block bg-surface border border-border rounded-[18px] p-[22px] shadow-sm hover:-translate-y-1 transition-transform"
-            >
-              <Tag tone="open">Vagas abertas</Tag>
-              <div className="font-extrabold text-[17px] mt-2.5">
-                {nucleo.nome}
-              </div>
-              <div className="text-[13px] text-ink-faint font-mono mt-1">
-                {nucleo.bairro}, {nucleo.cidade} — {nucleo.estado}
-              </div>
-              <div className="flex gap-4 mt-4 pt-4 border-t border-border text-[13px] text-ink-soft">
-                <span>{nucleo.turmas.length} turma(s)</span>
-              </div>
-            </Link>
-          ))}
-        </div>
+        <BuscaNucleos nucleos={nucleos} />
       </section>
 
       <section className="max-w-[1180px] mx-auto px-6 py-14 w-full">
@@ -304,17 +242,33 @@ export default async function Home() {
       )}
 
       <section className="max-w-[1180px] mx-auto px-6 py-14 w-full">
-        <div className="bg-ink text-paper rounded-[28px] px-10 py-14 text-center">
+        <blockquote className="max-w-[60ch] mx-auto text-center">
+          <p className="font-display text-[clamp(1.2rem,2.6vw,1.6rem)] leading-snug text-ink">
+            &ldquo;É preciso ter esperança, mas ter esperança do verbo esperançar; porque tem gente que tem esperança do verbo esperar.&rdquo;
+          </p>
+          <cite className="block mt-4 not-italic font-bold text-xs text-terracotta font-mono">— Paulo Freire</cite>
+        </blockquote>
+      </section>
+
+      <section className="relative overflow-hidden">
+        <Image
+          src="/images/nucleo-maracana.jpg"
+          alt=""
+          fill
+          sizes="100vw"
+          className="object-cover"
+          aria-hidden="true"
+        />
+        <div className="absolute inset-0 bg-ink/80" aria-hidden="true" />
+        <div className="relative max-w-[1180px] mx-auto px-6 py-24 text-center text-paper">
           <h2 className="font-display text-[clamp(1.6rem,4vw,2.4rem)] max-w-[22ch] mx-auto text-paper">
-            &ldquo;O jovem só perde a luta que ele não faz. Ser rebelde é ter
-            ação, é se movimentar.&rdquo;
-            <cite className="block mt-3.5 not-italic font-mono text-[13px] font-bold opacity-70">
+            &ldquo;O jovem só perde a luta que ele não faz. Ser rebelde é ter ação, é se movimentar.&rdquo;
+            <cite className="block mt-3.5 not-italic font-mono text-[13px] font-bold opacity-80">
               — Luiz Inácio Lula da Silva
             </cite>
           </h2>
-          <p className="mt-3.5 max-w-[44ch] mx-auto text-paper/70">
-            Bora encontrar o pré-vestibular mais perto de você. Ninguém entra
-            sozinho, a gente entra junto!
+          <p className="mt-3.5 max-w-[44ch] mx-auto text-paper/80">
+            Bora encontrar o pré-vestibular mais perto de você. Ninguém entra sozinho, a gente entra junto!
           </p>
           <div className="flex flex-wrap gap-3.5 mt-7 justify-center">
             <Button href="/nucleos">Encontrar meu pré-vestibular →</Button>
@@ -324,8 +278,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-
-      <Marquee />
 
       <Footer />
     </div>

@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { getEstudantesDoNucleo, getNucleoInfo, getTurmasDoNucleo } from "@/lib/queries/gestao";
 import { ImportarPlanilhaForm } from "@/components/gestao/ImportarPlanilhaForm";
 import { FiltroStatusEstudantes } from "@/components/gestao/FiltroStatusEstudantes";
+import { formatarCodigoEstudante } from "@/lib/codigo-estudante";
 import { FiltroBolsistaEstudantes } from "@/components/gestao/FiltroBolsistaEstudantes";
 import { ExportarPresencaButton } from "@/components/gestao/ExportarPresencaButton";
 
@@ -33,12 +34,12 @@ const STATUS_TONE: Record<string, string> = {
 export default async function EstudantesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; bolsista?: string }>;
+  searchParams: Promise<{ status?: string; bolsista?: string; busca?: string }>;
 }) {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
 
-  const { status, bolsista } = await searchParams;
+  const { status, bolsista, busca } = await searchParams;
   const somenteLeitura = session.user.role === "PROFESSOR";
 
   const [matriculas, nucleoInfo, turmas] = await Promise.all([
@@ -47,6 +48,14 @@ export default async function EstudantesPage({
     getTurmasDoNucleo(session.user.nucleoId),
   ]);
   const nucleoNome = nucleoInfo?.nome ?? "";
+  const termo = (busca ?? "").trim().toLowerCase();
+  const matriculasFiltradas = termo
+    ? matriculas.filter(
+        (m) =>
+          m.estudante.user.nome.toLowerCase().includes(termo) ||
+          formatarCodigoEstudante(m.estudante.codigo).toLowerCase().includes(termo)
+      )
+    : matriculas;
 
   if (somenteLeitura) {
     return (
@@ -62,7 +71,7 @@ export default async function EstudantesPage({
         </div>
 
         <div className="bg-surface border border-border rounded-[18px] p-5">
-          {matriculas.map((m) => (
+          {matriculasFiltradas.map((m) => (
             <div
               key={m.id}
               className="grid sm:grid-cols-3 gap-2 py-3 border-b border-border last:border-b-0"
@@ -133,7 +142,19 @@ export default async function EstudantesPage({
       )}
 
       <div className="bg-surface border border-border rounded-[18px] p-5">
-        {matriculas.map((m) => (
+        <form className="flex flex-wrap gap-2.5 mb-5">
+          {status && <input type="hidden" name="status" value={status} />}
+          {bolsista && <input type="hidden" name="bolsista" value={bolsista} />}
+          <input
+            type="search"
+            name="busca"
+            defaultValue={busca ?? ""}
+            placeholder="Buscar por nome ou nº (EST-00001)"
+            className="flex-1 min-w-[220px] rounded-full border border-border-strong px-4 py-2.5 text-sm outline-none focus:border-ink bg-surface"
+          />
+          <button type="submit" className="font-extrabold text-sm px-5 py-2.5 rounded-full bg-yellow text-yellow-ink">Buscar</button>
+        </form>
+        {matriculasFiltradas.map((m) => (
           <Link
             href={`/gestao/estudantes/${m.id}`}
             key={m.id}
@@ -152,7 +173,7 @@ export default async function EstudantesPage({
                 {m.estudante.user.nome}
               </div>
               <div className="text-xs text-ink-faint">
-                {m.turma.nome} · {m.turma.periodo}
+                {formatarCodigoEstudante(m.estudante.codigo)} · {m.turma.nome} · {m.turma.periodo}
               </div>
             </div>
             {m.estudante.bolsista && (

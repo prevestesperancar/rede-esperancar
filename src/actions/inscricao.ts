@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { registrarDadoSensivel } from "@/lib/dados-sensiveis";
+import { proximoCodigoEstudante } from "@/lib/codigo-estudante";
 
 const InscricaoSchema = z.object({
   nome: z.string().trim().min(2, "Digite seu nome completo."),
@@ -94,7 +95,7 @@ export async function inscrever(
   });
 
   const estudante = await prisma.estudante.create({
-    data: { userId: user.id },
+    data: { userId: user.id, codigo: await proximoCodigoEstudante() },
   });
 
   await prisma.matricula.create({

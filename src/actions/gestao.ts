@@ -9,6 +9,7 @@ import { parseCsv, parseDataBr } from "@/lib/csv";
 import { validarSenhaForte } from "@/lib/senha";
 import { corrigirComLingua } from "@/lib/simulado";
 import { getEstatisticasSimuladoPorSecoes } from "@/lib/queries/gestao";
+import { proximoCodigoEstudante } from "@/lib/codigo-estudante";
 import {
   classificarSituacaoEscolar,
   classificarProvas,
@@ -1423,6 +1424,7 @@ export async function importarEstudantesPlanilha(
       estudante = await prisma.estudante.create({
         data: {
           userId: usuario.id,
+          codigo: await proximoCodigoEstudante(),
           status: "PRESENTE",
           dataNascimento: dataNascimento ?? undefined,
           situacaoEscolar,

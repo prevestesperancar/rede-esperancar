@@ -210,6 +210,8 @@ model Turma {
 model Estudante {
   id     String @id @default(cuid())
   userId String @unique
+  // Número de matrícula interno (EST-00001), gerado automaticamente. Não usa dados pessoais.
+  codigo Int?   @unique
   user   User   @relation(fields: [userId], references: [id])
 
   status              StatusEstudante @default(EM_AVALIACAO)

@@ -623,3 +623,16 @@ model IdentidadeNucleo {
   // Paleta de cores da marca (hex). A primeira é a cor de destaque das artes.
   paleta  String[] @default([])
 }
+
+// Fotos usadas nas páginas públicas (monitorias, eventos, quem somos).
+// `secao` identifica a página onde a foto aparece.
+model FotoSite {
+  id        String   @id @default(cuid())
+  secao     String
+  url       String
+  legenda   String?
+  ordem     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([secao, ordem])
+}

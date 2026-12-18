@@ -2,15 +2,16 @@ import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
 import { InstagramEmbed } from "@/components/site/InstagramEmbed";
-import { getGaleriaEventosPublica, getEventosPublicos } from "@/lib/queries/site";
+import { getGaleriaEventosPublica, getEventosPublicos, getFotosSite } from "@/lib/queries/site";
 
 function formatDate(data: Date) {
   return data.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 }
 
 export default async function EventosPage() {
-  const [fotos, proximosEventos] = await Promise.all([
+  const [fotos, fotosEventos, proximosEventos] = await Promise.all([
     getGaleriaEventosPublica(),
+    getFotosSite("eventos"),
     getEventosPublicos(),
   ]);
 
@@ -25,6 +26,14 @@ export default async function EventosPage() {
         <h1 className="font-display text-[clamp(2rem,5vw,2.8rem)] leading-[1.05] mb-6">
           O que rolou pelos nossos núcleos.
         </h1>
+        {fotosEventos.length > 0 && (
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-10">
+            {fotosEventos.map((f) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={f.id} src={f.url} alt={f.legenda ?? "Evento da Rede Esperançar"} className="aspect-square w-full object-cover rounded-[14px]" />
+            ))}
+          </div>
+        )}
         <p className="text-lg text-ink-soft mb-10">
           Um pouco dos encontros, mutirões e comemorações da Rede Esperançar — direto do Instagram
           de cada núcleo.

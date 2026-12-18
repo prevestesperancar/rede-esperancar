@@ -102,3 +102,7 @@ export async function getSiteStats() {
     estudantes: estudantesAprovados,
   };
 }
+
+export async function getFotosSite(secao: string) {
+  return prisma.fotoSite.findMany({ where: { secao }, orderBy: { ordem: "asc" } });
+}

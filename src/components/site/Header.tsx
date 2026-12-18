@@ -15,16 +15,7 @@ export async function Header() {
   return (
     <header className="flex items-center justify-between py-5 max-w-[1180px] mx-auto px-6">
       <Link href="/" className="flex items-center gap-2.5">
-        <Image
-          src="/images/logo-icon.png"
-          alt="Rede Esperançar"
-          width={32}
-          height={32}
-          className="w-8 h-8"
-        />
-        <span className="font-display text-base tracking-tight">
-          Rede Esperançar
-        </span>
+        <Image src="/images/logo-rede.png" alt="Rede Esperançar" width={640} height={322} className="h-11 w-auto" priority />
       </Link>
       <nav className="hidden lg:flex gap-5 font-semibold text-sm text-ink-soft">
         <Link href="/quem-somos">Quem somos nós?</Link>

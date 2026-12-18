@@ -1,8 +1,13 @@
 import { getConteudoSite } from "@/lib/queries/admin";
 import { ConteudoSiteForm } from "@/components/admin/ConteudoSiteForm";
+import { FotosSiteForm } from "@/components/admin/FotosSiteForm";
+import { getFotosSite } from "@/lib/queries/site";
+import { SECOES_FOTO, type SecaoFoto } from "@/lib/fotos-site";
 
 export default async function AdminConteudoPage() {
   const conteudo = await getConteudoSite();
+  const listas = await Promise.all(SECOES_FOTO.map((s) => getFotosSite(s.valor)));
+  const fotosPorSecao = Object.fromEntries(SECOES_FOTO.map((s, i) => [s.valor, listas[i]])) as unknown as Record<SecaoFoto, { id: string; url: string; legenda: string | null }[]>;
 
   return (
     <div>
@@ -18,6 +23,7 @@ export default async function AdminConteudoPage() {
         monitoriaTexto={conteudo?.monitoriaTexto ?? null}
         cotasTexto={conteudo?.cotasTexto ?? null}
       />
+      <FotosSiteForm fotosPorSecao={fotosPorSecao} />
     </div>
   );
 }

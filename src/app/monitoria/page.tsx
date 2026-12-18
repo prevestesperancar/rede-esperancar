@@ -3,9 +3,10 @@ import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
 import { Button } from "@/components/ui/Button";
 import { getConteudoSite } from "@/lib/queries/admin";
+import { getFotosSite } from "@/lib/queries/site";
 
 export default async function MonitoriaPage() {
-  const conteudo = await getConteudoSite();
+  const [conteudo, fotos] = await Promise.all([getConteudoSite(), getFotosSite("monitorias")]);
 
   return (
     <div>
@@ -36,6 +37,14 @@ export default async function MonitoriaPage() {
               encontro acontece por videochamada, num link fixo do próprio núcleo.
             </p>
           </>
+        )}
+        {fotos.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-10">
+            {fotos.map((f) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={f.id} src={f.url} alt={f.legenda ?? "Monitoria no Esperançar"} className="aspect-square w-full object-cover rounded-[14px]" />
+            ))}
+          </div>
         )}
         <div className="flex flex-wrap gap-3.5">
           <Button href="/nucleos">Encontrar meu pré-vestibular →</Button>

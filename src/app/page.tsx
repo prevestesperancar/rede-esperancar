@@ -54,11 +54,7 @@ export default async function Home() {
       <section className="max-w-[1320px] mx-auto px-6 pt-8 pb-16 w-full">
         <div className="grid lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-7 relative z-10">
-            <span className="inline-flex items-center gap-2 text-sm font-bold mb-6">
-              <Star className="w-2.5 h-2.5" />
-              Pré-vestibular social e gratuito
-            </span>
-            <h1 className="font-display text-[clamp(3.2rem,9vw,8rem)] leading-[0.9] tracking-tight text-balance">
+            <h1 className="font-display text-[clamp(2.6rem,5.6vw,5rem)] leading-[0.95] tracking-tight text-balance">
               Vem <span className="bg-yellow px-3">esperançar</span> com a gente!
             </h1>
             <p className="mt-8 max-w-[46ch] text-[18px] leading-relaxed text-ink-soft">
@@ -71,8 +67,8 @@ export default async function Home() {
           </div>
 
           <div className="lg:col-span-5 relative z-0">
-            <div className="absolute -right-4 -bottom-4 w-3/4 h-3/4 bg-yellow rounded-[28px]" aria-hidden="true" />
             <div className="relative">
+              <div className="absolute inset-0 translate-x-4 translate-y-4 bg-yellow rounded-[22px]" aria-hidden="true" />
             {fotosCapa.length > 0 ? (
               <CapaCarrossel fotos={fotosCapa} />
             ) : (

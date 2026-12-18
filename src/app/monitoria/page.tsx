@@ -1,4 +1,5 @@
 import { Header } from "@/components/site/Header";
+import { MosaicoFotos } from "@/components/site/MosaicoFotos";
 import { Etiqueta } from "@/components/ui/Etiqueta";
 import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
@@ -12,7 +13,7 @@ export default async function MonitoriaPage() {
   return (
     <div>
       <Header />
-      <section className="max-w-[760px] mx-auto px-6 py-14">
+      <section className="max-w-[1320px] mx-auto px-6 py-10">
         <Etiqueta>Monitoria</Etiqueta>
         <h1 className="font-display text-[clamp(2rem,5vw,2.8rem)] leading-[1.05] mb-6">
           Reforço individual, além da sala de aula.
@@ -50,14 +51,7 @@ export default async function MonitoriaPage() {
             </p>
           </>
         )}
-        {fotos.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-10">
-            {fotos.map((f) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={f.id} src={f.url} alt={f.legenda ?? "Monitoria no Esperançar"} className="aspect-square w-full object-cover rounded-[14px]" />
-            ))}
-          </div>
-        )}
+        {fotos.length > 0 && <div className="mb-10"><MosaicoFotos fotos={fotos} alt="Monitoria no Esperançar" /></div>}
         <div className="flex flex-wrap gap-3.5">
           <Button href="/nucleos">Encontrar meu pré-vestibular →</Button>
           <Button href="/contato" variant="ghost">

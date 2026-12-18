@@ -1,4 +1,5 @@
 import { Header } from "@/components/site/Header";
+import { MosaicoFotos } from "@/components/site/MosaicoFotos";
 import { Etiqueta } from "@/components/ui/Etiqueta";
 import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
@@ -19,19 +20,12 @@ export default async function EventosPage() {
   return (
     <div>
       <Header />
-      <section className="max-w-[1000px] mx-auto px-6 py-14">
+      <section className="max-w-[1320px] mx-auto px-6 py-10">
         <Etiqueta>Eventos</Etiqueta>
         <h1 className="font-display text-[clamp(2rem,5vw,2.8rem)] leading-[1.05] mb-6">
           O que rolou pelos nossos núcleos.
         </h1>
-        {fotosEventos.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-10">
-            {fotosEventos.map((f) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={f.id} src={f.url} alt={f.legenda ?? "Evento da Rede Esperançar"} className="aspect-square w-full object-cover rounded-[14px]" />
-            ))}
-          </div>
-        )}
+        {fotosEventos.length > 0 && <div className="mb-10"><MosaicoFotos fotos={fotosEventos} alt="Evento da Rede Esperançar" /></div>}
         <p className="text-lg text-ink-soft mb-10">
           Um pouco dos encontros, mutirões e comemorações da Rede Esperançar — direto do Instagram
           de cada núcleo.

@@ -3,6 +3,7 @@ import { Etiqueta } from "@/components/ui/Etiqueta";
 import Link from "next/link";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { MosaicoFotos } from "@/components/site/MosaicoFotos";
 import { BuscaNucleos } from "@/components/site/BuscaNucleos";
 import { CapaCarrossel } from "@/components/site/CapaCarrossel";
 import { Star } from "@/components/ui/Star";
@@ -105,17 +106,7 @@ export default async function Home() {
 
       {fotosRede.length > 0 && (
         <section className="max-w-[1320px] mx-auto px-6 py-10 w-full">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {fotosRede.slice(0, 4).map((f, i) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={f.id}
-                src={f.url}
-                alt={f.legenda ?? "Momento da Rede Esperançar"}
-                className={`w-full object-cover rounded-[18px] ${i === 0 ? "md:row-span-2 md:h-full aspect-[4/5] md:aspect-auto" : "aspect-square"}`}
-              />
-            ))}
-          </div>
+          <MosaicoFotos fotos={fotosRede.slice(0, 5)} alt="Momento da Rede Esperançar" />
         </section>
       )}
 

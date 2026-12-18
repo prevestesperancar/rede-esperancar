@@ -1,4 +1,5 @@
 import { Header } from "@/components/site/Header";
+import { MosaicoFotos } from "@/components/site/MosaicoFotos";
 import { Etiqueta } from "@/components/ui/Etiqueta";
 import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
@@ -12,7 +13,7 @@ export default async function QuemSomosPage() {
   return (
     <div>
       <Header />
-      <section className="max-w-[760px] mx-auto px-6 py-14">
+      <section className="max-w-[1320px] mx-auto px-6 py-10">
         <Etiqueta>Quem somos nós</Etiqueta>
         <h1 className="font-display text-[clamp(2rem,5vw,2.8rem)] leading-[1.05] mb-6">
           Uma rede de pré-vestibulares sociais e gratuitos.
@@ -77,14 +78,7 @@ export default async function QuemSomosPage() {
             Falar com a Rede
           </Button>
         </div>
-        {fotos.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-10">
-            {fotos.map((f) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={f.id} src={f.url} alt={f.legenda ?? "Estudantes e equipe da Rede Esperançar"} className="aspect-[4/3] w-full object-cover rounded-[14px]" />
-            ))}
-          </div>
-        )}
+        {fotos.length > 0 && <div className="mt-10"><MosaicoFotos fotos={fotos} alt="Estudantes e equipe da Rede Esperançar" /></div>}
       </section>
       <Footer />
     </div>

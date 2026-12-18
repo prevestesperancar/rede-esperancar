@@ -9,6 +9,7 @@ import { Tag } from "@/components/ui/Tag";
 import { Button } from "@/components/ui/Button";
 import {
   getEventosPublicos,
+  getFotosSite,
   getMateriaisPublicos,
   getNucleos,
   getDepoimentosPublicos,
@@ -49,6 +50,7 @@ export default async function Home() {
     getEventosPublicos(),
     getDepoimentosPublicos(),
   ]);
+  const fotosRede = await getFotosSite("eventos");
 
   const fotosCapa = nucleos
     .filter((n) => n.fotoUrl)
@@ -58,7 +60,7 @@ export default async function Home() {
     <div>
       <Header />
 
-      <section className="max-w-[1180px] mx-auto px-6 pt-9 pb-16 w-full">
+      <section className="max-w-[1320px] mx-auto px-6 pt-9 pb-16 w-full">
         <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-14 items-center">
           <div>
             <span className="inline-flex items-center gap-2 font-mono text-xs font-bold tracking-wide text-terracotta uppercase mb-4">
@@ -93,7 +95,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="max-w-[1180px] mx-auto px-6 py-16 w-full">
+      <section className="max-w-[1320px] mx-auto px-6 pt-6 pb-12 w-full">
         <div className="mb-9">
           <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
             <Star className="w-2 h-2" />
@@ -106,7 +108,23 @@ export default async function Home() {
         <BuscaNucleos nucleos={nucleos} />
       </section>
 
-      <section className="max-w-[1180px] mx-auto px-6 py-14 w-full">
+      {fotosRede.length > 0 && (
+        <section className="max-w-[1320px] mx-auto px-6 py-10 w-full">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {fotosRede.slice(0, 4).map((f, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={f.id}
+                src={f.url}
+                alt={f.legenda ?? "Momento da Rede Esperançar"}
+                className={`w-full object-cover rounded-[18px] ${i === 0 ? "md:row-span-2 md:h-full aspect-[4/5] md:aspect-auto" : "aspect-square"}`}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="max-w-[1320px] mx-auto px-6 py-10 w-full">
         <div className="mb-9">
           <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
             <Star className="w-2 h-2" />
@@ -141,7 +159,7 @@ export default async function Home() {
         </ol>
       </section>
 
-      <section className="max-w-[1180px] mx-auto px-6 py-14 w-full">
+      <section className="max-w-[1320px] mx-auto px-6 py-10 w-full">
         <div className="mb-9">
           <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
             <Star className="w-2 h-2" />
@@ -184,7 +202,7 @@ export default async function Home() {
       </section>
 
       {materiais.length > 0 && (
-        <section className="max-w-[1180px] mx-auto px-6 py-14 w-full">
+        <section className="max-w-[1320px] mx-auto px-6 py-10 w-full">
           <div className="mb-9 flex items-end justify-between gap-5 flex-wrap">
             <div>
               <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
@@ -221,7 +239,7 @@ export default async function Home() {
       )}
 
       {eventos.length > 0 && (
-        <section className="max-w-[1180px] mx-auto px-6 py-14 w-full">
+        <section className="max-w-[1320px] mx-auto px-6 py-10 w-full">
           <div className="mb-9">
             <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
               <Star className="w-2 h-2" />
@@ -250,7 +268,7 @@ export default async function Home() {
         </section>
       )}
 
-      <section className="max-w-[1180px] mx-auto px-6 py-14 w-full">
+      <section className="max-w-[1320px] mx-auto px-6 py-10 w-full">
         <blockquote className="max-w-[60ch] mx-auto text-center">
           <p className="font-display text-[clamp(1.2rem,2.6vw,1.6rem)] leading-snug text-ink">
             &ldquo;É preciso ter esperança, mas ter esperança do verbo esperançar; porque tem gente que tem esperança do verbo esperar.&rdquo;
@@ -269,7 +287,7 @@ export default async function Home() {
           aria-hidden="true"
         />
         <div className="absolute inset-0 bg-ink/80" aria-hidden="true" />
-        <div className="relative max-w-[1180px] mx-auto px-6 py-24 text-center text-paper">
+        <div className="relative max-w-[1320px] mx-auto px-6 py-24 text-center text-paper">
           <h2 className="font-display text-[clamp(1.6rem,4vw,2.4rem)] max-w-[22ch] mx-auto text-paper">
             &ldquo;O jovem só perde a luta que ele não faz. Ser rebelde é ter ação, é se movimentar.&rdquo;
             <cite className="block mt-3.5 not-italic font-mono text-[13px] font-bold opacity-80">

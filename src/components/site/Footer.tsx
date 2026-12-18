@@ -4,7 +4,7 @@ import Link from "next/link";
 export function Footer() {
   return (
     <footer className="border-t border-border mt-10 py-10">
-      <div className="max-w-[1180px] mx-auto px-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="max-w-[1320px] mx-auto px-6 flex flex-wrap items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2.5">
           <Image
             src="/images/logo-rede.png"

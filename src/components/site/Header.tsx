@@ -13,7 +13,7 @@ export async function Header() {
   const session = await auth();
 
   return (
-    <header className="flex items-center justify-between py-5 max-w-[1180px] mx-auto px-6">
+    <header className="flex items-center justify-between py-5 max-w-[1320px] mx-auto px-6">
       <Link href="/" className="flex items-center gap-2.5">
         <Image src="/images/logo-rede.png" alt="Rede Esperançar" width={640} height={322} className="h-11 w-auto" priority />
       </Link>

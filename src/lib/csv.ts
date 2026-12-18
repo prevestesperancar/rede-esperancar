@@ -73,14 +73,16 @@ export function parseDataBr(valor: string): Date | null {
   const brasileiro = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if (brasileiro) {
     const [, dia, mes, ano] = brasileiro;
-    const data = new Date(Number(ano), Number(mes) - 1, Number(dia));
+    // UTC: meia-noite fixa, igual ao restante do sistema (independe do fuso).
+    const data = new Date(Date.UTC(Number(ano), Number(mes) - 1, Number(dia)));
     return Number.isNaN(data.getTime()) ? null : data;
   }
 
   const iso = texto.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (iso) {
     const [, ano, mes, dia] = iso;
-    const data = new Date(Number(ano), Number(mes) - 1, Number(dia));
+    // UTC: meia-noite fixa, igual ao restante do sistema (independe do fuso).
+    const data = new Date(Date.UTC(Number(ano), Number(mes) - 1, Number(dia)));
     return Number.isNaN(data.getTime()) ? null : data;
   }
 

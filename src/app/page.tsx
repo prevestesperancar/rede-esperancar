@@ -116,20 +116,29 @@ export default async function Home() {
             Venha fazer parte!
           </h2>
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {PASSOS.map((passo, i) => (
-            <div key={i}>
-              <div className="h-1 w-8 bg-yellow rounded-sm mb-3.5" />
-              <span className="font-mono font-bold text-[13px] text-ink-faint">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <div className="font-extrabold text-base mt-2.5 mb-2">
-                {passo.titulo}
+            <li
+              key={i}
+              className="passo-card relative bg-surface border border-border rounded-[18px] p-6"
+              style={{ animationDelay: `${i * 0.12}s` }}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <span className="font-mono font-bold text-[13px] text-ink-faint">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                {i < PASSOS.length - 1 && (
+                  <span aria-hidden="true" className="passo-seta text-terracotta font-bold text-lg">
+                    →
+                  </span>
+                )}
               </div>
+              <div className="passo-linha h-1 w-12 bg-yellow rounded-sm mb-4" />
+              <div className="font-extrabold text-base mb-2">{passo.titulo}</div>
               <p className="text-sm text-ink-soft">{passo.desc}</p>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
       <section className="max-w-[1180px] mx-auto px-6 py-14 w-full">

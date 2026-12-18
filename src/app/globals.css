@@ -93,3 +93,43 @@ body {
     animation: none;
   }
 }
+
+/* Microinterações do site público (respeitam reduced-motion). */
+@keyframes passo-entrar {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes seta-pulsar {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
+.passo-card {
+  animation: passo-entrar 0.6s ease both;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.passo-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px -18px rgba(15, 27, 33, 0.45);
+}
+.passo-seta {
+  display: inline-block;
+  transition: transform 0.25s ease;
+}
+.passo-card:hover .passo-seta {
+  animation: seta-pulsar 0.9s ease-in-out infinite;
+}
+.passo-linha {
+  transform-origin: left;
+  transform: scaleX(0.25);
+  transition: transform 0.5s ease;
+}
+.passo-card:hover .passo-linha {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .passo-card, .passo-card:hover, .passo-card:hover .passo-seta, .passo-linha {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

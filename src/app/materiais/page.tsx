@@ -1,5 +1,5 @@
 import { Header } from "@/components/site/Header";
-import { Etiqueta } from "@/components/ui/Etiqueta";
+import { PageHero } from "@/components/site/PageHero";
 import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
 import { getMateriaisPublicos } from "@/lib/queries/site";
@@ -37,10 +37,7 @@ export default async function MateriaisPage({
     <div>
       <Header />
       <section className="max-w-[1180px] mx-auto px-6 py-14">
-        <Etiqueta>Acesso livre</Etiqueta>
-        <h1 className="font-display text-[clamp(1.8rem,4.4vw,2.6rem)] mb-6">
-          Materiais gratuitos
-        </h1>
+        <PageHero eyebrow="Acesso livre" title="Materiais gratuitos" foto={null} />
 
         <form className="flex flex-wrap gap-2.5 mb-8">
           <input

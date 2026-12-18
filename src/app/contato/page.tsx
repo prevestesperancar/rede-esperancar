@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Etiqueta } from "@/components/ui/Etiqueta";
+import { PageHero } from "@/components/site/PageHero";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
@@ -13,10 +13,7 @@ export default async function ContatoPage() {
     <div>
       <Header />
       <section className="max-w-[640px] mx-auto px-6 py-14">
-        <Etiqueta>Contato</Etiqueta>
-        <h1 className="font-display text-[clamp(1.8rem,4.4vw,2.6rem)] mb-6">
-          Fala com a gente
-        </h1>
+        <PageHero eyebrow="Contato" title="Fala com a gente" foto={null} />
         <p className="text-base text-ink-soft mb-8">
           Cada núcleo da rede tem sua própria coordenação. O jeito mais rápido
           de tirar uma dúvida é falar direto com o núcleo mais perto de você.

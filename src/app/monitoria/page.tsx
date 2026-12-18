@@ -1,6 +1,6 @@
 import { Header } from "@/components/site/Header";
 import { MosaicoFotos } from "@/components/site/MosaicoFotos";
-import { Etiqueta } from "@/components/ui/Etiqueta";
+import { PageHero } from "@/components/site/PageHero";
 import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
 import { Button } from "@/components/ui/Button";
@@ -14,10 +14,7 @@ export default async function MonitoriaPage() {
     <div>
       <Header />
       <section className="max-w-[1320px] mx-auto px-6 py-10">
-        <Etiqueta>Monitoria</Etiqueta>
-        <h1 className="font-display text-[clamp(2rem,5vw,2.8rem)] leading-[1.05] mb-6">
-          Reforço individual, além da sala de aula.
-        </h1>
+        <PageHero eyebrow="Monitoria" title="Reforço individual, além da sala de aula." foto={fotos[0] ? { url: fotos[0].url, alt: "Monitoria no Esperançar" } : null} />
         {conteudo?.monitoriaTexto ? (
           <p className="text-lg text-ink-soft mb-10 whitespace-pre-line">
             {conteudo.monitoriaTexto}

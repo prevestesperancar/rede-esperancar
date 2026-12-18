@@ -1,6 +1,6 @@
 import { Header } from "@/components/site/Header";
 import { MosaicoFotos } from "@/components/site/MosaicoFotos";
-import { Etiqueta } from "@/components/ui/Etiqueta";
+import { PageHero } from "@/components/site/PageHero";
 import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
 import { Button } from "@/components/ui/Button";
@@ -14,10 +14,7 @@ export default async function QuemSomosPage() {
     <div>
       <Header />
       <section className="max-w-[1320px] mx-auto px-6 py-10">
-        <Etiqueta>Quem somos nós</Etiqueta>
-        <h1 className="font-display text-[clamp(2rem,5vw,2.8rem)] leading-[1.05] mb-6">
-          Uma rede de pré-vestibulares sociais e gratuitos.
-        </h1>
+        <PageHero eyebrow="Quem somos nós" title="Uma rede de pré-vestibulares sociais e gratuitos." foto={fotos[0] ? { url: fotos[0].url, alt: "Estudantes e equipe da Rede Esperançar" } : null} />
         {conteudo?.quemSomosTexto ? (
           <p className="text-lg text-ink-soft mb-10 whitespace-pre-line">
             {conteudo.quemSomosTexto}

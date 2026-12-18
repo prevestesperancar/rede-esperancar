@@ -1,6 +1,6 @@
 import { Header } from "@/components/site/Header";
 import { MosaicoFotos } from "@/components/site/MosaicoFotos";
-import { Etiqueta } from "@/components/ui/Etiqueta";
+import { PageHero } from "@/components/site/PageHero";
 import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
 import { InstagramEmbed } from "@/components/site/InstagramEmbed";
@@ -21,10 +21,7 @@ export default async function EventosPage() {
     <div>
       <Header />
       <section className="max-w-[1320px] mx-auto px-6 py-10">
-        <Etiqueta>Eventos</Etiqueta>
-        <h1 className="font-display text-[clamp(2rem,5vw,2.8rem)] leading-[1.05] mb-6">
-          O que rolou pelos nossos núcleos.
-        </h1>
+        <PageHero eyebrow="Eventos" title="O que rolou pelos nossos núcleos." foto={fotosEventos[0] ? { url: fotosEventos[0].url, alt: "Evento da Rede Esperançar" } : null} />
         {fotosEventos.length > 0 && <div className="mb-10"><MosaicoFotos fotos={fotosEventos} alt="Evento da Rede Esperançar" /></div>}
         <p className="text-lg text-ink-soft mb-10">
           Um pouco dos encontros, mutirões e comemorações da Rede Esperançar — direto do Instagram

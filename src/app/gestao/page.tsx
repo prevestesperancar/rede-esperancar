@@ -80,7 +80,6 @@ export default async function GestaoDashboardPage({
           presencaMediaMes={perfil.presencaMediaMes}
         />
 
-        <FrequenciaDashboard turmas={frequencias} data={dataSelecionada} />
 
         <div className="grid sm:grid-cols-2 gap-4 max-w-xl mt-4">
           <Link
@@ -158,7 +157,6 @@ export default async function GestaoDashboardPage({
           {monitorias.length === 0 && <p className="text-sm text-ink-faint">Nenhuma monitoria ainda.</p>}
         </div>
 
-        <FrequenciaDashboard turmas={frequencias} data={dataSelecionada} />
       </div>
     );
   }
@@ -272,7 +270,6 @@ export default async function GestaoDashboardPage({
         presencaMediaMes={perfil.presencaMediaMes}
       />
 
-      <FrequenciaDashboard turmas={frequencias} data={dataSelecionada} />
 
       <div className="grid lg:grid-cols-[1.3fr_1fr] gap-4 items-start mb-4">
         <div className="bg-surface border border-border rounded-[18px] p-5">

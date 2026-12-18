@@ -133,3 +133,14 @@ body {
     transform: none !important;
   }
 }
+
+/* Selo circular girando (hero da home). Respeita reduced-motion. */
+@keyframes selo-girar {
+  to { transform: rotate(360deg); }
+}
+.selo-girar {
+  animation: selo-girar 22s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .selo-girar { animation: none; }
+}

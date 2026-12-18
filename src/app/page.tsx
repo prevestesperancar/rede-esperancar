@@ -36,7 +36,6 @@ const PASSOS = [
   },
 ];
 
-const DEPOIMENTO_BG = ["bg-ink", "bg-terracotta", "bg-teal"];
 
 function formatDate(d: Date) {
   return d
@@ -66,7 +65,7 @@ export default async function Home() {
         <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-14 items-center">
           <div>
             <Etiqueta>Pré-vestibular social e gratuito</Etiqueta>
-            <h1 className="font-display text-[clamp(2.1rem,5.2vw,3.6rem)] leading-[1.05] text-balance">
+            <h1 className="font-display text-[clamp(3rem,8.5vw,7rem)] leading-[0.92] tracking-tight text-balance">
               Vem <span className="bg-yellow px-2">esperançar</span> com a
               gente!
             </h1>
@@ -77,20 +76,33 @@ export default async function Home() {
               </Button>
             </div>
           </div>
-          {fotosCapa.length > 0 ? (
-            <CapaCarrossel fotos={fotosCapa} />
-          ) : (
-            <div className="relative rounded-[18px] overflow-hidden shadow-lg aspect-[4/5] md:aspect-[5/4]">
-              <Image
-                src="/images/nucleo-maracana.jpg"
-                alt="Turma do Esperançar Maracanã na mobilização Todos Pela UERJ"
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover"
-                priority
-              />
+          <div className="relative">
+            {fotosCapa.length > 0 ? (
+              <CapaCarrossel fotos={fotosCapa} />
+            ) : (
+              <div className="relative rounded-[18px] overflow-hidden shadow-lg aspect-[4/5] md:aspect-[5/4]">
+                <Image
+                  src="/images/nucleo-maracana.jpg"
+                  alt="Turma do Esperançar Maracanã na mobilização Todos Pela UERJ"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  className="object-cover"
+                  priority
+                />
+              </div>
+            )}
+            <div className="absolute -left-6 -bottom-6 hidden md:flex w-32 h-32 items-center justify-center rounded-full bg-yellow text-yellow-ink" aria-hidden="true">
+              <svg viewBox="0 0 120 120" className="selo-girar absolute inset-0 w-full h-full">
+                <defs>
+                  <path id="circulo-selo" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0" />
+                </defs>
+                <text className="font-mono font-bold" style={{ fontSize: 10.5, letterSpacing: 2.2 }}>
+                  <textPath href="#circulo-selo">PRÉ-VESTIBULAR SOCIAL • GRATUITO • ESPERANÇAR •</textPath>
+                </text>
+              </svg>
+              <Star className="w-6 h-6" />
             </div>
-          )}
+          </div>
         </div>
       </section>
 
@@ -142,10 +154,11 @@ export default async function Home() {
         </ol>
       </section>
 
-      <section className="max-w-[1320px] mx-auto px-6 py-10 w-full">
+      <section className="bg-yellow text-yellow-ink">
+      <div className="max-w-[1320px] mx-auto px-6 py-16 w-full">
         <div className="mb-9">
           <Etiqueta>Quem já passou por aqui</Etiqueta>
-          <h2 className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)]">
+          <h2 className="font-display text-[clamp(2rem,4.5vw,3.2rem)] leading-[1] text-ink">
             Histórias da rede
           </h2>
         </div>
@@ -153,7 +166,7 @@ export default async function Home() {
           {depoimentos.map((d, i) => (
             <div
               key={d.id}
-              className={`${DEPOIMENTO_BG[i % DEPOIMENTO_BG.length]} text-paper rounded-[18px] p-6 relative overflow-hidden`}
+              className="bg-paper text-ink rounded-[18px] p-6 relative overflow-hidden shadow-sm"
             >
               <Star className="w-5 h-5 absolute top-4 right-4 opacity-90" />
               <p className="text-[15px] leading-relaxed">&ldquo;{d.quote}&rdquo;</p>
@@ -179,6 +192,7 @@ export default async function Home() {
             <p className="text-sm text-ink-faint">Nenhuma história cadastrada ainda.</p>
           )}
         </div>
+      </div>
       </section>
 
       {materiais.length > 0 && (

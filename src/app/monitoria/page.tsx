@@ -26,15 +26,24 @@ export default async function MonitoriaPage() {
         ) : (
           <>
             <p className="text-lg text-ink-soft mb-6">
-              Além das aulas regulares, todo estudante da Rede Esperançar pode pedir
-              monitoria individual com os professores das disciplinas que está
-              cursando — um espaço combinado só entre o aluno e o professor, para
-              tirar dúvidas com calma e no ritmo de cada um.
+              Além das aulas regulares, a monitoria é um espaço de atendimento
+              individual: o estudante conversa com um professor da disciplina que
+              está cursando, no ritmo dele, para tirar dúvidas que ficaram pelo
+              caminho.
+            </p>
+            <p className="text-base text-ink-soft mb-4">
+              <strong className="text-ink">Como funciona:</strong> o pedido é feito
+              pelo portal do estudante. O professor sugere horários possíveis, o
+              aluno escolhe o que funciona melhor para ele e o encontro acontece por
+              videochamada, pelo link fixo do próprio núcleo.
+            </p>
+            <p className="text-base text-ink-soft mb-4">
+              <strong className="text-ink">Quem participa:</strong> estudantes
+              matriculados nas turmas do núcleo e os professores de cada disciplina.
             </p>
             <p className="text-base text-ink-soft mb-10">
-              O pedido é feito direto pelo portal do estudante: o professor sugere
-              três horários possíveis, o aluno escolhe o que funciona melhor, e o
-              encontro acontece por videochamada, num link fixo do próprio núcleo.
+              <strong className="text-ink">Disciplinas:</strong> as que o núcleo
+              oferece no período, sempre com um professor responsável por cada uma.
             </p>
           </>
         )}

@@ -26,16 +26,22 @@ export default async function QuemSomosPage() {
         ) : (
           <>
             <p className="text-lg text-ink-soft mb-6">
-              A Rede Esperançar reúne pré-vestibulares sociais espalhados pelo Rio
-              de Janeiro, todos tocados por voluntários — ex-alunos, professores e
-              coordenadores que acreditam numa certeza urgente: a universidade
-              pública foi construída pelo povo e precisa ser ocupada pelo povo.
+              A Rede Esperançar reúne pré-vestibulares sociais e gratuitos
+              espalhados pelo Rio de Janeiro. Cada núcleo tem sua própria equipe
+              e seu jeito de funcionar, mas todos caminham juntos, compartilhando
+              aulas, materiais, eventos e apoio entre si.
             </p>
-            <p className="text-base text-ink-soft mb-10">
-              O nome vem de um verbo: esperançar, de Paulo Freire. Não é esperar
-              parado — é se levantar, ir atrás, construir e não desistir, junto
-              com outras pessoas. É assim que a gente entende a preparação para o
-              Enem e os vestibulares: como um mutirão, não uma corrida solitária.
+            <p className="text-lg text-ink-soft mb-6">
+              Quem faz a Rede são pessoas que se dedicam por vontade própria:
+              estudantes que já passaram pelo cursinho e voltam para ajudar,
+              professores, monitores, coordenadores e voluntários de diferentes
+              áreas. Cada um contribui do seu jeito, com o tempo que tem.
+            </p>
+            <p className="text-lg text-ink-soft mb-10">
+              No dia a dia, a atuação inclui aulas regulares, monitorias
+              individuais, simulados, eventos, encontros e mobilizações. O objetivo
+              é que quem chega ao cursinho encontre um lugar onde estudar, tirar
+              dúvidas e se sentir parte de uma turma.
             </p>
           </>
         )}

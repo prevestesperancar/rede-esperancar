@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabaseBrowser, SUPABASE_UPLOADS_BUCKET } from "@/lib/supabase-browser";
+import { enviarArquivo as enviarParaR2 } from "@/lib/enviar-arquivo";
 import type { EstadoImportacao } from "@/lib/importar-cartoes-tipos";
 
 export function ImportarCartoesRespostaForm({ simuladoId }: { simuladoId: string }) {
@@ -20,23 +20,12 @@ export function ImportarCartoesRespostaForm({ simuladoId }: { simuladoId: string
       // O PDF vai direto do navegador pro Supabase Storage (o corpo de uma
       // requisição de função no Vercel tem limite de 4.5MB) — a rota de
       // importação recebe só a URL depois.
-      const respostaUpload = await fetch("/api/upload-prova", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nomeArquivo: arquivo.name }),
-      });
-      const dadosUpload = await respostaUpload.json();
-      if (!respostaUpload.ok) throw new Error(dadosUpload.error ?? "Não foi possível gerar o upload.");
-
-      const { error: erroUpload } = await supabaseBrowser.storage
-        .from(SUPABASE_UPLOADS_BUCKET)
-        .uploadToSignedUrl(dadosUpload.path, dadosUpload.token, arquivo);
-      if (erroUpload) throw new Error(erroUpload.message);
+      const url = await enviarParaR2("/api/upload-prova", arquivo);
 
       const resposta = await fetch("/api/importar-cartoes-resposta", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ simuladoId, url: dadosUpload.publicUrl }),
+        body: JSON.stringify({ simuladoId, url }),
       });
       const dados: EstadoImportacao = await resposta.json();
       setEstado(dados);

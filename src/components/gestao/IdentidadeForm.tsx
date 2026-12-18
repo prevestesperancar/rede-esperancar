@@ -2,30 +2,18 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabaseBrowser, SUPABASE_UPLOADS_BUCKET } from "@/lib/supabase-browser";
+import { enviarArquivo as enviarParaR2 } from "@/lib/enviar-arquivo";
 import { definirLogoNucleo, adicionarFotoNucleo, removerFotoNucleo, definirPaletaNucleo } from "@/actions/identidade";
 import { extrairPaleta } from "@/lib/paleta";
 
 const MAX_FOTOS = 5;
 const TAMANHO_MAX_MB = 8;
 
-async function enviarArquivo(arquivo: File, tipo: "logo" | "foto"): Promise<string> {
+async function enviarIdentidade(arquivo: File, tipo: "logo" | "foto"): Promise<string> {
   if (arquivo.size > TAMANHO_MAX_MB * 1024 * 1024) {
     throw new Error(`O arquivo tem mais de ${TAMANHO_MAX_MB}MB. Reduza o tamanho e tente de novo.`);
   }
-  const resposta = await fetch("/api/upload-identidade", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nomeArquivo: arquivo.name, tipo }),
-  });
-  const dados = await resposta.json();
-  if (!resposta.ok) throw new Error(dados.error ?? "Não foi possível gerar o envio.");
-
-  const { error } = await supabaseBrowser.storage
-    .from(SUPABASE_UPLOADS_BUCKET)
-    .uploadToSignedUrl(dados.path, dados.token, arquivo);
-  if (error) throw new Error(error.message);
-  return dados.publicUrl as string;
+  return enviarParaR2("/api/upload-identidade", arquivo, { tipo });
 }
 
 export function IdentidadeForm({ logoUrl, fotos, paleta }: { logoUrl: string | null; fotos: string[]; paleta: string[] }) {
@@ -40,7 +28,7 @@ export function IdentidadeForm({ logoUrl, fotos, paleta }: { logoUrl: string | n
     setEnviando(true);
     setErro(null);
     try {
-      const url = await enviarArquivo(arquivo, "logo");
+      const url = await enviarIdentidade(arquivo, "logo");
       await definirLogoNucleo(url);
       // Sugere a paleta a partir da nova logo; a coordenação pode alterar depois.
       const sugestao = await extrairPaleta(arquivo);
@@ -63,7 +51,7 @@ export function IdentidadeForm({ logoUrl, fotos, paleta }: { logoUrl: string | n
     setEnviando(true);
     setErro(null);
     try {
-      const url = await enviarArquivo(arquivo, "foto");
+      const url = await enviarIdentidade(arquivo, "foto");
       await adicionarFotoNucleo(url);
       router.refresh();
     } catch (err) {

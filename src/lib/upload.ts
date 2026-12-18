@@ -1,7 +1,7 @@
 import { writeFile, mkdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { supabaseAdmin, SUPABASE_UPLOADS_BUCKET } from "@/lib/supabase";
+import { enviarDoServidor } from "@/lib/r2";
 import { TAMANHO_MAXIMO_FOTO, TAMANHO_MAXIMO_DOCUMENTO } from "@/lib/upload-limits";
 
 export { TAMANHO_MAXIMO_FOTO, TAMANHO_MAXIMO_DOCUMENTO };
@@ -27,20 +27,14 @@ export async function salvarArquivo(
   const ext = path.extname(file.name) || "";
   const nomeArquivo = `${randomUUID()}${ext}`;
 
-  // No Vercel (e em qualquer ambiente com Supabase configurado) o servidor
-  // não permite gravar arquivos no disco — usamos o Supabase Storage.
-  if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  // No Vercel o servidor não grava arquivos no disco — usamos o Cloudflare R2.
+  if (process.env.R2_BUCKET && process.env.R2_ACCESS_KEY_ID) {
     const caminho = `${pasta}/${nomeArquivo}`;
-    const { error } = await supabaseAdmin.storage
-      .from(SUPABASE_UPLOADS_BUCKET)
-      .upload(caminho, file, { contentType: file.type || undefined, upsert: false });
-    if (error) throw new ArquivoInvalidoError(`Não foi possível enviar o arquivo: ${error.message}`);
-
-    const { data } = supabaseAdmin.storage.from(SUPABASE_UPLOADS_BUCKET).getPublicUrl(caminho);
-    return data.publicUrl;
+    const corpo = Buffer.from(await file.arrayBuffer());
+    return enviarDoServidor(caminho, corpo, file.type || "application/octet-stream");
   }
 
-  // Localmente, sem Supabase configurado, continua salvando em public/uploads.
+  // Localmente, sem R2 configurado, continua salvando em public/uploads.
   const bytes = Buffer.from(await file.arrayBuffer());
   const dir = path.join(process.cwd(), "public", "uploads", pasta);
   await mkdir(dir, { recursive: true });

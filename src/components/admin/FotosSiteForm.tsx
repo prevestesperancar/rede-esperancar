@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabaseBrowser, SUPABASE_UPLOADS_BUCKET } from "@/lib/supabase-browser";
+import { enviarArquivo as enviarParaR2 } from "@/lib/enviar-arquivo";
 import { SECOES_FOTO, type SecaoFoto } from "@/lib/fotos-site";
 import { adicionarFotoSite, removerFotoSite } from "@/actions/fotos-site";
 
@@ -22,18 +22,8 @@ export function FotosSiteForm({ fotosPorSecao }: { fotosPorSecao: Record<SecaoFo
     try {
       for (const arquivo of arquivos) {
         if (arquivo.size > 8 * 1024 * 1024) throw new Error(`"${arquivo.name}" tem mais de 8MB.`);
-        const r = await fetch("/api/upload-site-foto", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ nomeArquivo: arquivo.name, secao }),
-        });
-        const dados = await r.json();
-        if (!r.ok) throw new Error(dados.error ?? "Falha ao gerar o envio.");
-        const { error } = await supabaseBrowser.storage
-          .from(SUPABASE_UPLOADS_BUCKET)
-          .uploadToSignedUrl(dados.path, dados.token, arquivo);
-        if (error) throw new Error(error.message);
-        await adicionarFotoSite(secao, dados.publicUrl, null);
+        const url = await enviarParaR2("/api/upload-site-foto", arquivo, { secao });
+        await adicionarFotoSite(secao, url, null);
       }
       router.refresh();
     } catch (err) {

@@ -106,3 +106,11 @@ export async function getSiteStats() {
 export async function getFotosSite(secao: string) {
   return prisma.fotoSite.findMany({ where: { secao }, orderBy: { ordem: "asc" } });
 }
+
+// Histórias cadastradas pelo coordenador do núcleo (aparecem também na página geral).
+export async function getHistoriasDoNucleo(nucleoId: string) {
+  return prisma.depoimento.findMany({
+    where: { nucleoId },
+    orderBy: { createdAt: "desc" },
+  });
+}

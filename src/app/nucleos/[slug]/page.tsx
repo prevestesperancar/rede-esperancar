@@ -6,7 +6,31 @@ import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
 import { Tag } from "@/components/ui/Tag";
 import { Button } from "@/components/ui/Button";
-import { getNucleoBySlug } from "@/lib/queries/site";
+import { getNucleoBySlug, getHistoriasDoNucleo } from "@/lib/queries/site";
+import type { Metadata } from "next";
+
+const SITE = "https://rede-esperancar.vercel.app";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const nucleo = await getNucleoBySlug(slug);
+  if (!nucleo) return { title: "Pré-vestibular não encontrado" };
+  const descricao = `Pré-vestibular social e gratuito em ${nucleo.bairro}, ${nucleo.cidade}. Conheça o núcleo e veja como participar.`;
+  return {
+    title: `${nucleo.nome} · Rede Esperançar`,
+    description: descricao,
+    alternates: { canonical: `${SITE}/nucleos/${nucleo.slug}` },
+    openGraph: {
+      title: `${nucleo.nome} · Rede Esperançar`,
+      description: descricao,
+      url: `${SITE}/nucleos/${nucleo.slug}`,
+      siteName: "Rede Esperançar",
+      locale: "pt_BR",
+      type: "website",
+      images: nucleo.fotoUrl ? [{ url: nucleo.fotoUrl, alt: nucleo.nome }] : undefined,
+    },
+  };
+}
 
 export default async function NucleoPage({
   params,
@@ -15,6 +39,7 @@ export default async function NucleoPage({
 }) {
   const { slug } = await params;
   const nucleo = await getNucleoBySlug(slug);
+  const historias = nucleo ? await getHistoriasDoNucleo(nucleo.id) : [];
 
   if (!nucleo) notFound();
 
@@ -255,6 +280,31 @@ export default async function NucleoPage({
           </div>
         </div>
       </section>
+
+      {historias.length > 0 && (
+        <section className="max-w-[1180px] mx-auto px-6 py-14 w-full">
+          <div className="mb-9">
+            <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-teal uppercase tracking-wide mb-2.5">
+              <Star className="w-2 h-2" />
+              Histórias daqui
+            </span>
+            <h2 className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)]">Quem passou por este núcleo</h2>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {historias.map((h) => (
+              <div key={h.id} className="bg-surface border border-border rounded-[18px] p-6">
+                <p className="text-[15px] leading-relaxed">&ldquo;{h.quote}&rdquo;</p>
+                <div className="mt-5">
+                  <div className="font-extrabold text-sm">{h.nome}</div>
+                  <div className="text-xs text-ink-faint font-mono">
+                    {[h.curso, h.universidade].filter(Boolean).join(" · ")}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <Footer />
     </div>

@@ -41,6 +41,11 @@ export default async function MonitoriaPage() {
               <strong className="text-ink">Quem participa:</strong> estudantes
               matriculados nas turmas do núcleo e os professores de cada disciplina.
             </p>
+            <p className="text-base text-ink-soft mb-4">
+              <strong className="text-ink">Modalidades:</strong> há monitorias do
+              próprio núcleo, para os estudantes das suas turmas, e monitorias
+              globais, abertas a estudantes de toda a Rede Esperançar.
+            </p>
             <p className="text-base text-ink-soft mb-10">
               <strong className="text-ink">Disciplinas:</strong> as que o núcleo
               oferece no período, sempre com um professor responsável por cada uma.

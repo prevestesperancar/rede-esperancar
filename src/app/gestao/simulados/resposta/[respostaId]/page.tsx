@@ -38,7 +38,7 @@ export default async function RespostaSimuladoPage({
 
       <div className="flex items-start justify-between gap-4 flex-wrap mt-3 mb-6">
         <div>
-          <h1 className="font-display text-2xl mb-1">{resposta.nomeCompleto}</h1>
+          <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-1">{resposta.nomeCompleto}</h1>
           <p className="text-sm text-ink-soft">
             {resposta.simulado.nome} · {resposta.simulado.data.toLocaleDateString("pt-BR")}
             {resposta.linguaEscolhida && ` · Língua: ${resposta.linguaEscolhida}`}

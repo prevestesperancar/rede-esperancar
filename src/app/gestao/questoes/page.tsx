@@ -35,7 +35,7 @@ export default async function GestaoQuestoesPage({
 
   return (
     <div>
-      <h1 className="font-display text-2xl mb-1">Banco de questões</h1>
+      <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-1">Banco de questões</h1>
       <p className="text-sm text-ink-soft mb-7">
         Questões de múltipla escolha (ENEM/UERJ) usadas no simulado dinâmico do portal do aluno.
         {disciplinasDoProfessor

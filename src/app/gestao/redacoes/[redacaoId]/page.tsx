@@ -27,7 +27,7 @@ export default async function CorrigirRedacaoPage({
       </Link>
       <div className="mb-5 mt-3">
         <span className="font-mono text-[10px] font-bold uppercase text-terracotta">{redacao.tema.prova}</span>
-        <h1 className="font-display text-2xl">{redacao.estudante.user.nome}</h1>
+        <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">{redacao.estudante.user.nome}</h1>
         <p className="text-sm text-ink-soft">{redacao.tema.titulo}</p>
       </div>
 

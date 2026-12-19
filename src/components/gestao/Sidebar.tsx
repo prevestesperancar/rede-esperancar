@@ -105,12 +105,13 @@ export function Sidebar({
     <aside className="w-[230px] flex-shrink-0 bg-ink text-paper p-[18px] flex flex-col sticky top-0 h-screen">
       <div className="flex items-center justify-between gap-2.5 mb-7">
         <div className="flex items-center gap-2.5">
-          <Image
-            src="/images/logo-rede.png"
-            alt="Rede Esperançar"
-            width={160} height={80} className="h-9 w-auto"
-          />
-          <span className="font-display text-sm">Esperançar</span>
+          <span className="rounded-xl bg-paper px-3 py-2 flex items-center">
+            <Image
+              src="/images/logo-rede.png"
+              alt="Rede Esperançar"
+              width={160} height={80} className="h-8 w-auto"
+            />
+          </span>
         </div>
         <NotificationBell notificacoes={notificacoes} naoLidas={naoLidas} dark />
       </div>

@@ -22,7 +22,7 @@ export default async function GestaoPerfilPage() {
 
   return (
     <div className="max-w-lg">
-      <h1 className="font-display text-2xl mb-1">Meu perfil</h1>
+      <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-1">Meu perfil</h1>
       <p className="text-sm text-ink-soft mb-7">
         {user.email} · {user.role === "COORDENACAO" ? "Coordenação" : user.role}
       </p>

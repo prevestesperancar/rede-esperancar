@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import {
@@ -47,10 +48,8 @@ export default async function GestaoDashboardPage({
 
     return (
       <div>
-        <div className="font-mono text-xs font-bold text-terracotta uppercase tracking-wide mb-1.5">
-          {nucleoNome}
-        </div>
-        <h1 className="font-display text-2xl mb-6">Apoio psicossocial</h1>
+        <CabecalhoNucleo nome={nucleoNome} />
+        <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-6">Apoio psicossocial</h1>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 mb-7">
           <div className="bg-surface border border-border rounded-2xl p-4">
@@ -116,10 +115,8 @@ export default async function GestaoDashboardPage({
 
     return (
       <div>
-        <div className="font-mono text-xs font-bold text-terracotta uppercase tracking-wide mb-1.5">
-          {nucleoNome}
-        </div>
-        <h1 className="font-display text-2xl mb-6">Meu painel</h1>
+        <CabecalhoNucleo nome={nucleoNome} />
+        <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-6">Meu painel</h1>
 
         <div className="bg-surface border border-border rounded-[18px] p-5 mb-4">
           <h3 className="font-extrabold text-[15px] mb-3.5">Meu horário de aula</h3>
@@ -195,10 +192,8 @@ export default async function GestaoDashboardPage({
     <div>
       <div className="flex items-start justify-between mb-7 gap-4 flex-wrap">
         <div>
-          <div className="font-mono text-xs font-bold text-terracotta uppercase tracking-wide mb-1.5">
-            {nucleoNome}
-          </div>
-          <h1 className="font-display text-2xl">Painel da coordenação</h1>
+          <CabecalhoNucleo nome={nucleoNome} />
+          <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">Painel da coordenação</h1>
         </div>
         <Link
           href="/gestao/avisos"

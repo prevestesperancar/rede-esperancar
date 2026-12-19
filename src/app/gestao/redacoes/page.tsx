@@ -32,7 +32,7 @@ export default async function GestaoRedacoesPage() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl mb-1">Redação</h1>
+      <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-1">Redação</h1>
       <p className="text-sm text-ink-soft mb-6">
         Crie temas de redação (ENEM ou UERJ) e corrija os textos enviados pelos estudantes.
       </p>

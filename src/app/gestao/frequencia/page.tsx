@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { auth } from "@/lib/auth";
 import { getFrequenciaDetalhadaDoNucleo, getNucleoNome } from "@/lib/queries/gestao";
 import { FiltroTurmaFrequencia } from "@/components/gestao/FiltroTurmaFrequencia";
@@ -49,10 +50,8 @@ export default async function FrequenciaDetalhadaPage({
     <div>
       <div className="flex items-start justify-between mb-6 gap-4 flex-wrap">
         <div>
-          <div className="font-mono text-xs font-bold text-terracotta uppercase tracking-wide mb-1.5">
-            {nucleoNome}
-          </div>
-          <h1 className="font-display text-2xl">Frequência detalhada</h1>
+          <CabecalhoNucleo nome={nucleoNome} />
+          <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">Frequência detalhada</h1>
         </div>
         <FiltroTurmaFrequencia turmas={turmasDisponiveis} turmaAtual={turmaFiltro} />
         <FiltroNivelFrequencia nivelAtual={nivelFiltro} />

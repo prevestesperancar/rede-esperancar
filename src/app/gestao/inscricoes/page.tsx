@@ -31,7 +31,7 @@ export default async function InscricoesPage() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl mb-1">Inscrições pendentes</h1>
+      <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-1">Inscrições pendentes</h1>
       <p className="text-sm text-ink-soft mb-7">
         {pendentes.length} aguardando decisão — dados sensíveis (CPF, RG,
         dados bancários) ficam só na planilha de inscrição, não aqui.

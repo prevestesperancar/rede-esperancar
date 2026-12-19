@@ -31,7 +31,7 @@ export default async function FormularioDetalhePage({
       <Link href="/gestao/formularios" className="text-sm font-bold text-ink-soft hover:text-ink">
         ← Formulários
       </Link>
-      <h1 className="font-display text-2xl mt-3 mb-1">{formulario.titulo}</h1>
+      <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mt-3 mb-1">{formulario.titulo}</h1>
       {formulario.descricao && <p className="text-sm text-ink-soft mb-3">{formulario.descricao}</p>}
 
       <div className="bg-surface border border-border rounded-2xl p-4 mb-6 flex items-center justify-between flex-wrap gap-3">

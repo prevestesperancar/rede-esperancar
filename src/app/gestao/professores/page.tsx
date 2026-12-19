@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -21,10 +22,8 @@ export default async function ProfessoresPage() {
     <div>
       <div className="flex items-start justify-between mb-7 gap-4 flex-wrap">
         <div>
-          <div className="font-mono text-xs font-bold text-terracotta uppercase tracking-wide mb-1.5">
-            {nucleoNome}
-          </div>
-          <h1 className="font-display text-2xl">Professores</h1>
+          <CabecalhoNucleo nome={nucleoNome} />
+          <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">Professores</h1>
         </div>
       </div>
 

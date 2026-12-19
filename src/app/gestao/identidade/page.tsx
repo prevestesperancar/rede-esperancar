@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getNucleoNome } from "@/lib/queries/gestao";
@@ -16,8 +17,8 @@ export default async function IdentidadePage() {
 
   return (
     <div>
-      <div className="font-mono text-xs font-bold text-terracotta uppercase tracking-wide mb-1.5">{nucleoNome}</div>
-      <h1 className="font-display text-2xl mb-1">Identidade do núcleo</h1>
+      <CabecalhoNucleo nome={nucleoNome} />
+      <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-1">Identidade do núcleo</h1>
       <p className="text-sm text-ink-soft mb-7">
         Logo e fotos do pré-vestibular, usadas pra montar as artes das redes sociais.
       </p>

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -70,10 +71,8 @@ export default async function SimuladosPage() {
 
   return (
     <div>
-      <div className="font-mono text-xs font-bold text-terracotta uppercase tracking-wide mb-1.5">
-        {nucleoNome}
-      </div>
-      <h1 className="font-display text-2xl mb-6">
+      <CabecalhoNucleo nome={nucleoNome} />
+      <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-6">
         {somenteLeitura ? "Desempenho em simulados" : "Simulados"}
       </h1>
       <p className="text-xs text-ink-faint mb-6 -mt-4">

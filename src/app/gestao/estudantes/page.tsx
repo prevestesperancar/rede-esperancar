@@ -3,6 +3,7 @@ import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getEstudantesDoNucleo, getNucleoInfo, getTurmasDoNucleo } from "@/lib/queries/gestao";
+import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { ImportarPlanilhaForm } from "@/components/gestao/ImportarPlanilhaForm";
 import { FiltroStatusEstudantes } from "@/components/gestao/FiltroStatusEstudantes";
 import { formatarCodigoEstudante } from "@/lib/codigo-estudante";
@@ -128,7 +129,7 @@ export default async function EstudantesPage({
       </div>
 
       {(session.user.role === "COORDENACAO" || session.user.role === "ADMIN") && (
-        <div className="bg-surface border border-border rounded-[18px] p-5 mb-4">
+        <AbrirNovoForm rotulo="Importar planilha">
           <ImportarPlanilhaForm turmas={turmas} />
           <p className="text-xs text-ink-faint mt-2">
             No Google Sheets: Arquivo → Fazer download → Valores separados por vírgula (.csv).
@@ -136,7 +137,7 @@ export default async function EstudantesPage({
             assim nenhum dado cai no campo errado. Nunca importe CPF, RG ou dados bancários.
             Nada é publicado na internet.
           </p>
-        </div>
+        </AbrirNovoForm>
       )}
 
       <div className="bg-surface border border-border rounded-[18px] p-5">

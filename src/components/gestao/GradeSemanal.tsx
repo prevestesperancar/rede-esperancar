@@ -23,7 +23,7 @@ export function GradeSemanal({ aulas }: { aulas: Aula[] }) {
   const dias = [...new Set(aulas.map((a) => a.diaSemana))];
   const inicio = Math.floor(Math.min(...aulas.map((a) => minutos(a.horaInicio))) / 60) * 60;
   const fim = Math.ceil(Math.max(...aulas.map((a) => minutos(a.horaFim))) / 60) * 60;
-  const alturaHora = 56;
+  const alturaHora = 96;
   const total = ((fim - inicio) / 60) * alturaHora;
   const horas: number[] = [];
   for (let h = inicio; h <= fim; h += 60) horas.push(h);
@@ -56,11 +56,11 @@ export function GradeSemanal({ aulas }: { aulas: Aula[] }) {
               .filter((a) => a.diaSemana === dia)
               .map((a) => {
                 const topo = ((minutos(a.horaInicio) - inicio) / 60) * alturaHora + 36;
-                const altura = Math.max(((minutos(a.horaFim) - minutos(a.horaInicio)) / 60) * alturaHora - 4, 28);
+                const altura = Math.max(((minutos(a.horaFim) - minutos(a.horaInicio)) / 60) * alturaHora - 4, 72);
                 return (
                   <div
                     key={a.id}
-                    className="absolute left-1.5 right-1.5 rounded-[10px] bg-yellow text-ink p-2 overflow-hidden shadow-[0_1px_0_rgba(15,27,33,0.15)]"
+                    className="absolute left-1.5 right-1.5 rounded-[10px] bg-yellow text-ink p-2 shadow-[0_1px_0_rgba(15,27,33,0.15)]"
                     style={{ top: topo, height: altura }}
                   >
                     <div className="font-mono text-[10px] font-bold">

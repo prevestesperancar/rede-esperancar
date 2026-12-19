@@ -14,7 +14,7 @@ const COL = 250; // largura de cada dia
 const EIXO = 64; // coluna de horas
 const CABECALHO = 44; // linha com o nome do dia
 const TOPO = 88; // título
-const HORA = 64; // altura de uma hora
+const HORA = 96; // altura de uma hora
 const PAD = 28;
 
 const minutos = (h: string) => {
@@ -78,7 +78,7 @@ export function montarSvgGrade(titulo: string, aulas: AulaGrade[]) {
       .forEach((a) => {
         const topo = y(minutos(a.horaInicio));
         const altBloco = Math.max(((minutos(a.horaFim) - minutos(a.horaInicio)) / 60) * HORA - 4, 40);
-        const linhas = quebrar(a.disciplina, 24);
+        const linhas = quebrar(a.disciplina, 26);
         const prof = primeiroESegundoNome(a.professor);
         partes.push(
           `<rect x="${x0 + 8}" y="${topo + 2}" width="${COL - 16}" height="${altBloco}" rx="10" fill="#f19700"/>`,
@@ -90,7 +90,7 @@ export function montarSvgGrade(titulo: string, aulas: AulaGrade[]) {
           )
         );
         partes.push(
-          `<text x="${x0 + 18}" y="${topo + 36 + Math.min(linhas.length, 3) * 16 + 2}" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#14161f">${escapar(prof)}</text>`
+          `<text x="${x0 + 18}" y="${topo + 36 + Math.min(linhas.length, 3) * 16 + 6}" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#14161f">${escapar(prof)}</text>`
         );
       });
   });

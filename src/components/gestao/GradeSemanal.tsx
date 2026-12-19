@@ -7,6 +7,9 @@ type Aula = {
   professor: string;
 };
 
+// "Maria Clara da Silva" -> "Maria Clara"
+const primeiroESegundoNome = (nome: string) => nome.trim().split(/\s+/).slice(0, 2).join(" ");
+
 const minutos = (h: string) => {
   const [a, b] = h.split(":").map(Number);
   return (a || 0) * 60 + (b || 0);
@@ -26,9 +29,9 @@ export function GradeSemanal({ aulas }: { aulas: Aula[] }) {
   for (let h = inicio; h <= fim; h += 60) horas.push(h);
 
   return (
-    <div className="overflow-x-auto">
-      <div className="flex min-w-max">
-        <div className="relative w-14 flex-shrink-0" style={{ height: total + 36 }}>
+    <div>
+      <div className="flex">
+        <div className="relative w-12 flex-shrink-0" style={{ height: total + 36 }}>
           {horas.map((h) => (
             <div
               key={h}
@@ -40,7 +43,7 @@ export function GradeSemanal({ aulas }: { aulas: Aula[] }) {
           ))}
         </div>
         {dias.map((dia) => (
-          <div key={dia} className="relative w-[200px] flex-shrink-0 border-l border-border" style={{ height: total + 36 }}>
+          <div key={dia} className="relative flex-1 min-w-0 border-l border-border" style={{ height: total + 36 }}>
             <div className="sticky top-0 h-9 flex items-center px-2 font-display text-sm bg-surface z-10">{dia}</div>
             {horas.map((h) => (
               <div
@@ -63,8 +66,8 @@ export function GradeSemanal({ aulas }: { aulas: Aula[] }) {
                     <div className="font-mono text-[10px] font-bold">
                       {a.horaInicio}–{a.horaFim}
                     </div>
-                    <div className="text-xs font-extrabold leading-tight">{a.disciplina}</div>
-                    <div className="text-[10px] text-ink/75 truncate">{a.professor}</div>
+                    <div className="text-xs font-extrabold leading-tight break-words">{a.disciplina}</div>
+                    <div className="text-[10px] text-ink/75 leading-tight">{primeiroESegundoNome(a.professor)}</div>
                   </div>
                 );
               })}

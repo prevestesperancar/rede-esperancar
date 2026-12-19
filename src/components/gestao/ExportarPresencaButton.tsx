@@ -1,35 +1,23 @@
 "use client";
 
-import { CONTROLE_SELECT, CONTROLE_BOTAO } from "@/components/gestao/controles";
+import { CONTROLE_BOTAO } from "@/components/gestao/controles";
 
-import { useState } from "react";
-
-export function ExportarPresencaButton({ turmas }: { turmas: { id: string; nome: string }[] }) {
-  const [turmaId, setTurmaId] = useState(turmas[0]?.id ?? "");
-
-  if (turmas.length === 0) {
-    return <p className="text-sm text-ink-faint">Nenhuma turma cadastrada ainda.</p>;
+// Exporta a lista de presença da turma escolhida no filtro da própria página.
+// Sem turma escolhida, o botão fica desativado (não há um segundo seletor).
+export function ExportarPresencaButton({ turmaAtual }: { turmaAtual?: string }) {
+  if (!turmaAtual) {
+    return (
+      <span
+        title="Escolha uma turma no filtro para exportar a lista de presença"
+        className={`${CONTROLE_BOTAO} opacity-50 cursor-not-allowed`}
+      >
+        Exportar lista de presença
+      </span>
+    );
   }
-
   return (
-    <div className="flex items-center gap-2">
-      <select
-        value={turmaId}
-        onChange={(e) => setTurmaId(e.target.value)}
-        className={CONTROLE_SELECT}
-      >
-        {turmas.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.nome}
-          </option>
-        ))}
-      </select>
-      <a
-        href={`/api/exportar-estudantes?turmaId=${turmaId}`}
-        className={CONTROLE_BOTAO}
-      >
-         Exportar lista de presença
-      </a>
-    </div>
+    <a href={`/api/exportar-estudantes?turmaId=${turmaAtual}`} className={CONTROLE_BOTAO}>
+      Exportar lista de presença
+    </a>
   );
 }

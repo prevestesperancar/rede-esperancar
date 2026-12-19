@@ -70,7 +70,7 @@ export default async function EstudantesPage({
             <CabecalhoNucleo nome={nucleoNome} />
             <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">Estudantes</h1>
           </div>
-          <ExportarPresencaButton turmas={turmas.map((t) => ({ id: t.id, nome: t.nome }))} />
+          <ExportarPresencaButton turmaAtual={turmaId} />
         </div>
 
         <div className="bg-surface border border-border rounded-[18px] p-5">
@@ -119,7 +119,7 @@ export default async function EstudantesPage({
         <FiltroStatusEstudantes statusAtual={status} />
         <FiltroBolsistaEstudantes bolsistaAtual={bolsista} />
         <FiltroTurmaEstudantes turmas={turmas.map((t) => ({ id: t.id, nome: t.nome, periodo: t.periodo }))} turmaAtual={turmaId} />
-        <ExportarPresencaButton turmas={turmas.map((t) => ({ id: t.id, nome: t.nome }))} />
+        <ExportarPresencaButton turmaAtual={turmaId} />
         {nucleoInfo?.googleSheetsUrl && (
           <a
             href={nucleoInfo.googleSheetsUrl}

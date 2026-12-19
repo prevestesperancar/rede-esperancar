@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { Icone } from "@/components/ui/Icone";
 import { usePathname } from "next/navigation";
 
 const ITEMS = [
-  { href: "/aluno", label: "Início", icon: "🏠" },
-  { href: "/aluno/turma", label: "Turma", icon: "👥" },
-  { href: "/aluno/materiais", label: "Materiais", icon: "📚" },
-  { href: "/aluno/monitorias", label: "Monitorias", icon: "🧩" },
-  { href: "/aluno/reunioes", label: "Reuniões", icon: "🗓️" },
-  { href: "/aluno/questoes", label: "Questões", icon: "📝" },
-  { href: "/aluno/perfil", label: "Perfil", icon: "👤" },
+  { href: "/aluno", label: "Início", icon: "home" },
+  { href: "/aluno/turma", label: "Turma", icon: "turma" },
+  { href: "/aluno/materiais", label: "Materiais", icon: "materiais" },
+  { href: "/aluno/monitorias", label: "Monitorias", icon: "monitorias" },
+  { href: "/aluno/reunioes", label: "Reuniões", icon: "eventos" },
+  { href: "/aluno/questoes", label: "Questões", icon: "simulados" },
+  { href: "/aluno/perfil", label: "Perfil", icon: "perfil" },
 ];
 
 export function BottomNav() {
@@ -37,7 +38,7 @@ export function BottomNav() {
                   active ? "bg-yellow" : ""
                 }`}
               >
-                {item.icon}
+                <Icone nome={item.icon} className="w-5 h-5 mx-auto" />
               </span>
               {item.label}
             </Link>

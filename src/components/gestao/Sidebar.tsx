@@ -1,56 +1,57 @@
 "use client";
 
 import Image from "next/image";
+import { Icone } from "@/components/ui/Icone";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/common/NotificationBell";
 import { ehProfessorDeRedacao } from "@/lib/redacao-professor";
 
 const ITEMS_COORDENACAO = [
-  { href: "/gestao", label: "Dashboard", icon: "🏠" },
-  { href: "/gestao/estudantes", label: "Estudantes", icon: "🧑‍🎓" },
-  { href: "/gestao/turmas", label: "Turmas", icon: "🏫" },
-  { href: "/gestao/professores", label: "Professores", icon: "🧑‍🏫" },
-  { href: "/gestao/materiais", label: "Materiais", icon: "📚" },
-  { href: "/gestao/historias", label: "Histórias", icon: "💬" },
-  { href: "/gestao/monitorias", label: "Monitorias", icon: "🧩" },
-  { href: "/gestao/redacoes", label: "Redação", icon: "✍️" },
-  { href: "/gestao/eventos", label: "Eventos", icon: "📅" },
-  { href: "/gestao/avisos", label: "Avisos", icon: "📢" },
-  { href: "/gestao/simulados", label: "Simulados", icon: "📝" },
-  { href: "/gestao/questoes", label: "Banco de questões", icon: "❓" },
-  { href: "/gestao/identidade", label: "Identidade", icon: "🎨" },
-  { href: "/gestao/artes", label: "Gerar arte", icon: "🖼️" },
-  { href: "/gestao/frequencia", label: "Frequência detalhada", icon: "📊" },
-  { href: "/gestao/formularios", label: "Formulários", icon: "🗂️" },
-  { href: "/gestao/inscricoes", label: "Inscrições", icon: "📋" },
-  { href: "/gestao/usuarios", label: "Usuários", icon: "🔑" },
+  { href: "/gestao", label: "Dashboard", icon: "home" },
+  { href: "/gestao/estudantes", label: "Estudantes", icon: "estudantes" },
+  { href: "/gestao/turmas", label: "Turmas", icon: "turmas" },
+  { href: "/gestao/professores", label: "Professores", icon: "professores" },
+  { href: "/gestao/materiais", label: "Materiais", icon: "materiais" },
+  { href: "/gestao/historias", label: "Histórias", icon: "historias" },
+  { href: "/gestao/monitorias", label: "Monitorias", icon: "monitorias" },
+  { href: "/gestao/redacoes", label: "Redação", icon: "redacao" },
+  { href: "/gestao/eventos", label: "Eventos", icon: "eventos" },
+  { href: "/gestao/avisos", label: "Avisos", icon: "avisos" },
+  { href: "/gestao/simulados", label: "Simulados", icon: "simulados" },
+  { href: "/gestao/questoes", label: "Banco de questões", icon: "questoes" },
+  { href: "/gestao/identidade", label: "Identidade", icon: "identidade" },
+  { href: "/gestao/artes", label: "Gerar arte", icon: "artes" },
+  { href: "/gestao/frequencia", label: "Frequência detalhada", icon: "frequencia" },
+  { href: "/gestao/formularios", label: "Formulários", icon: "formularios" },
+  { href: "/gestao/inscricoes", label: "Inscrições", icon: "inscricoes" },
+  { href: "/gestao/usuarios", label: "Usuários", icon: "usuarios" },
 ];
 
 const ITEMS_PROFESSOR = [
-  { href: "/gestao", label: "Dashboard", icon: "🏠" },
-  { href: "/gestao/estudantes", label: "Estudantes", icon: "🧑‍🎓" },
-  { href: "/gestao/materiais", label: "Materiais", icon: "📚" },
-  { href: "/gestao/monitorias", label: "Minha grade", icon: "🧩" },
-  { href: "/gestao/solicitacoes", label: "Solicitações", icon: "💬" },
-  { href: "/gestao/redacoes", label: "Redação", icon: "✍️" },
-  { href: "/gestao/eventos", label: "Eventos", icon: "📅" },
-  { href: "/gestao/avisos", label: "Avisos", icon: "📢" },
-  { href: "/gestao/simulados/minhas-questoes", label: "Simulados", icon: "📝" },
-  { href: "/gestao/questoes", label: "Banco de questões", icon: "❓" },
+  { href: "/gestao", label: "Dashboard", icon: "home" },
+  { href: "/gestao/estudantes", label: "Estudantes", icon: "estudantes" },
+  { href: "/gestao/materiais", label: "Materiais", icon: "materiais" },
+  { href: "/gestao/monitorias", label: "Minha grade", icon: "monitorias" },
+  { href: "/gestao/solicitacoes", label: "Solicitações", icon: "historias" },
+  { href: "/gestao/redacoes", label: "Redação", icon: "redacao" },
+  { href: "/gestao/eventos", label: "Eventos", icon: "eventos" },
+  { href: "/gestao/avisos", label: "Avisos", icon: "avisos" },
+  { href: "/gestao/simulados/minhas-questoes", label: "Simulados", icon: "simulados" },
+  { href: "/gestao/questoes", label: "Banco de questões", icon: "questoes" },
 ];
 
 const ITEMS_APOIO = [
-  { href: "/gestao", label: "Dashboard", icon: "🏠" },
-  { href: "/gestao/solicitacoes", label: "Solicitações", icon: "💬" },
-  { href: "/gestao/estudantes", label: "Estudantes", icon: "🧑‍🎓" },
-  { href: "/gestao/identidade", label: "Identidade", icon: "🎨" },
-  { href: "/gestao/artes", label: "Gerar arte", icon: "🖼️" },
-  { href: "/gestao/frequencia", label: "Frequência detalhada", icon: "📊" },
-  { href: "/gestao/simulados", label: "Desempenho em simulados", icon: "📝" },
+  { href: "/gestao", label: "Dashboard", icon: "home" },
+  { href: "/gestao/solicitacoes", label: "Solicitações", icon: "historias" },
+  { href: "/gestao/estudantes", label: "Estudantes", icon: "estudantes" },
+  { href: "/gestao/identidade", label: "Identidade", icon: "identidade" },
+  { href: "/gestao/artes", label: "Gerar arte", icon: "artes" },
+  { href: "/gestao/frequencia", label: "Frequência detalhada", icon: "frequencia" },
+  { href: "/gestao/simulados", label: "Desempenho em simulados", icon: "simulados" },
 ];
 
-const ITEMS_ADMIN = [{ href: "/admin/usuarios", label: "Usuários", icon: "🔑" }];
+const ITEMS_ADMIN = [{ href: "/admin/usuarios", label: "Usuários", icon: "usuarios" }];
 
 const ROLE_LABEL: Record<string, string> = {
   COORDENACAO: "Coordenação",
@@ -131,7 +132,7 @@ export function Sidebar({
               }`}
             >
               <span>
-                {item.icon} {item.label}
+                <span className="flex items-center gap-2.5"><Icone nome={item.icon} className="w-[18px] h-[18px]" />{item.label}</span>
               </span>
               {((item.href === "/gestao/inscricoes" && pendentesCount > 0) ||
                 (item.href === "/gestao/solicitacoes" && solicitacoesPendentesCount > 0)) && (

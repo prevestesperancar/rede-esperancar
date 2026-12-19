@@ -128,13 +128,7 @@ export default async function TurmasPage({
               />
             </div>
 
-            <EditarTurmaForm
-              turmaId={turma.id}
-              nome={turma.nome}
-              periodo={turma.periodo}
-              capacidade={turma.capacidade}
-              whatsappLink={turma.whatsappLink}
-            />
+
 
             <div className="grid sm:grid-cols-2 gap-4 mb-4 mt-4">
               <div className="bg-paper rounded-2xl p-3.5">
@@ -159,41 +153,58 @@ export default async function TurmasPage({
               </div>
             </div>
 
-            <div className="text-sm font-bold mb-2">Grade de horários</div>
-            <div className="flex flex-col">
-              {turma.disciplinas.map((d) => (
-                <div
-                  key={d.id}
-                  className="grid grid-cols-[100px_90px_minmax(0,1.2fr)_minmax(0,1fr)_auto] items-center gap-2.5 py-2.5 border-b border-border last:border-b-0 text-sm"
-                >
-                  <span className="font-mono text-xs text-ink-faint">
-                    {d.diaSemana}
-                  </span>
-                  <span className="font-mono text-xs text-ink-faint">
-                    {d.horaInicio}–{d.horaFim}
-                  </span>
-                  <span className="font-bold min-w-0 [overflow-wrap:anywhere]">
-                    {d.disciplina.nome}
-                  </span>
-                  <span className="text-ink-soft text-xs min-w-0 [overflow-wrap:anywhere]">
-                    {d.professor.nome}
-                  </span>
-                  <ApagarItemButton
-                    id={d.id}
-                    action={apagarDisciplinaGrade}
-                    confirmMessage="Remover esta aula da grade?"
+
+
+            <details className="mt-4 group">
+              <summary className="cursor-pointer list-none inline-flex items-center gap-2 text-sm font-bold px-4 py-2 rounded-full border border-border-strong text-ink-soft hover:text-ink">
+                Editar turma
+              </summary>
+              <div className="mt-4 flex flex-col gap-5">
+                            <EditarTurmaForm
+                turmaId={turma.id}
+                nome={turma.nome}
+                periodo={turma.periodo}
+                capacidade={turma.capacidade}
+                whatsappLink={turma.whatsappLink}
+              />
+                <div>
+                  <div className="text-sm font-bold mb-2">Aulas cadastradas</div>
+                  <div className="flex flex-col">
+                    {turma.disciplinas.map((d) => (
+                      <div
+                        key={d.id}
+                        className="grid grid-cols-[100px_90px_minmax(0,1.2fr)_minmax(0,1fr)_auto] items-center gap-2.5 py-2.5 border-b border-border last:border-b-0 text-sm"
+                      >
+                        <span className="font-mono text-xs text-ink-faint">
+                          {d.diaSemana}
+                        </span>
+                        <span className="font-mono text-xs text-ink-faint">
+                          {d.horaInicio}–{d.horaFim}
+                        </span>
+                        <span className="font-bold min-w-0 [overflow-wrap:anywhere]">
+                          {d.disciplina.nome}
+                        </span>
+                        <span className="text-ink-soft text-xs min-w-0 [overflow-wrap:anywhere]">
+                          {d.professor.nome}
+                        </span>
+                        <ApagarItemButton
+                          id={d.id}
+                          action={apagarDisciplinaGrade}
+                          confirmMessage="Remover esta aula da grade?"
+                        />
+                      </div>
+                    ))}
+                    {turma.disciplinas.length === 0 && (
+                      <p className="text-sm text-ink-faint">Grade ainda vazia.</p>
+                    )}
+                  </div>
+                  <NovaDisciplinaGradeForm
+                    turmaId={turma.id}
+                    professores={professores.map((p) => ({ id: p.id, nome: p.nome }))}
                   />
                 </div>
-              ))}
-              {turma.disciplinas.length === 0 && (
-                <p className="text-sm text-ink-faint">Grade ainda vazia.</p>
-              )}
-            </div>
-            <NovaDisciplinaGradeForm
-              turmaId={turma.id}
-              professores={professores.map((p) => ({ id: p.id, nome: p.nome }))}
-            />
-
+              </div>
+            </details>
             <div className="mt-5 flex items-center justify-between gap-3 flex-wrap">
               <span className="text-sm font-bold">
                 {turma.matriculas.length} matriculado(s)

@@ -21,7 +21,7 @@ export default async function AlunoLayout({
 
   return (
     <div className="min-h-screen bg-paper pb-24">
-      <div className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-5 pt-6">
+      <div className="max-w-md mx-auto px-5 pt-6">
         <div className="flex items-center justify-between mb-8">
           <Link href="/aluno" className="flex items-center">
             <Image src="/images/logo-rede.png" alt="Rede Esperançar" width={160} height={80} className="h-9 w-auto" />

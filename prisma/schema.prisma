@@ -194,6 +194,9 @@ model Turma {
   capacidade   Int
   whatsappLink String?
   ativo        Boolean @default(true)
+  // Turma arquivada: sai da lista principal; matrículas e histórico são mantidos.
+  arquivada    Boolean   @default(false)
+  arquivadaEm  DateTime?
 
   nucleoId String
   nucleo   Nucleo @relation(fields: [nucleoId], references: [id])
@@ -215,6 +218,13 @@ model Estudante {
   // Ex-aluno: sai da lista principal, mas o cadastro e o histórico são mantidos.
   arquivado   Boolean  @default(false)
   arquivadoEm DateTime?
+  // Mapeamento acompanhado pela coordenação e pelo apoio psicossocial (null = não informado).
+  conseguiuCota     Boolean?
+  fezExameQualif1   Boolean?
+  fezExameQualif2   Boolean?
+  fezDiscursivaUerj Boolean?
+  conseguiuIsencao  Boolean?
+  fezEnem           Boolean?
   user   User   @relation(fields: [userId], references: [id])
 
   status              StatusEstudante @default(EM_AVALIACAO)

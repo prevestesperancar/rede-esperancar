@@ -72,14 +72,14 @@ export default async function GestaoQuestoesPage({
         </button>
       </form>
 
-      <div className="bg-surface border border-border rounded-[18px] divide-y divide-border">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {questoes.map((q) => (
           <QuestaoDaListaComEdicao key={q.id} questao={q} disciplinas={disciplinas} />
         ))}
-        {questoes.length === 0 && (
-          <p className="text-sm text-ink-faint p-4">Nenhuma questão encontrada.</p>
-        )}
       </div>
+      {questoes.length === 0 && (
+        <p className="text-sm text-ink-faint">Nenhuma questão encontrada.</p>
+      )}
     </div>
   );
 }

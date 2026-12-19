@@ -26,13 +26,14 @@ function correspondeAoNivel(percentual: number | null, nivel?: string) {
 export default async function FrequenciaDetalhadaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ turma?: string; nivel?: string }>;
+  searchParams: Promise<{ turma?: string; nivel?: string; busca?: string }>;
 }) {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
   if (!PERMITIDOS.includes(session.user.role)) redirect("/gestao");
 
-  const { turma: turmaFiltro, nivel: nivelFiltro } = await searchParams;
+  const { turma: turmaFiltro, nivel: nivelFiltro, busca } = await searchParams;
+  const termo = busca?.trim().toLowerCase() ?? "";
 
   const [todosEstudantes, nucleoNome] = await Promise.all([
     getFrequenciaDetalhadaDoNucleo(session.user.nucleoId),
@@ -42,7 +43,8 @@ export default async function FrequenciaDetalhadaPage({
   const turmasDisponiveis = [...new Set(todosEstudantes.map((e) => e.turmaNome))].sort();
   const estudantes = todosEstudantes
     .filter((e) => !turmaFiltro || e.turmaNome === turmaFiltro)
-    .filter((e) => correspondeAoNivel(e.percentual, nivelFiltro));
+    .filter((e) => correspondeAoNivel(e.percentual, nivelFiltro))
+    .filter((e) => !termo || e.nome.toLowerCase().includes(termo));
 
   const baixaFrequencia = estudantes.filter((e) => e.percentual !== null && e.percentual < 50);
 
@@ -53,20 +55,30 @@ export default async function FrequenciaDetalhadaPage({
           <CabecalhoNucleo nome={nucleoNome} />
           <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">Frequência detalhada</h1>
         </div>
+        <form className="flex flex-wrap items-center gap-2.5">
+          {turmaFiltro && <input type="hidden" name="turma" value={turmaFiltro} />}
+          {nivelFiltro && <input type="hidden" name="nivel" value={nivelFiltro} />}
+          <input
+            name="busca"
+            defaultValue={busca ?? ""}
+            placeholder="Buscar estudante"
+            className="text-sm font-semibold px-4 py-2.5 rounded-full border border-border-strong bg-surface min-w-[220px]"
+          />
+        </form>
         <FiltroTurmaFrequencia turmas={turmasDisponiveis} turmaAtual={turmaFiltro} />
         <FiltroNivelFrequencia nivelAtual={nivelFiltro} />
         <a
           href="/api/exportar-frequencia"
           className="font-bold text-sm px-4 py-2.5 rounded-full border border-border-strong text-ink-soft hover:text-ink"
         >
-          ⬇️ Exportar Excel
+           Exportar Excel
         </a>
       </div>
 
       {baixaFrequencia.length > 0 && (
         <div className="bg-terracotta/5 border border-terracotta/30 rounded-[18px] p-5 mb-6">
           <h3 className="font-extrabold text-[15px] text-terracotta mb-1">
-            ⚠️ Estudantes com frequência abaixo de 50%
+             Estudantes com frequência abaixo de 50%
           </h3>
           <p className="text-xs text-ink-soft mb-3">
             Requerem atenção — considere registrar contato pelo acompanhamento do estudante.
@@ -88,7 +100,7 @@ export default async function FrequenciaDetalhadaPage({
         </div>
       )}
 
-      <div className="flex flex-col gap-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {estudantes.map((e) => (
           <div key={e.estudanteId} className="bg-surface border border-border rounded-[18px] p-5">
             <div className="flex items-center justify-between mb-3 flex-wrap gap-2">

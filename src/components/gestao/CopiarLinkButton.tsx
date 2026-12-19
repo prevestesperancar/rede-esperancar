@@ -15,7 +15,7 @@ export function CopiarLinkButton({ link }: { link: string }) {
       }}
       className="font-bold text-sm px-4 py-2 rounded-full border border-border-strong text-ink-soft hover:text-ink flex-shrink-0"
     >
-      {copiado ? "Copiado! ✓" : "Copiar link 🔗"}
+      {copiado ? "Copiado! ✓" : "Copiar link"}
     </button>
   );
 }

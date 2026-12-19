@@ -122,7 +122,7 @@ export default async function EstudantesPage({
             rel="noopener noreferrer"
             className="font-bold text-sm px-4 py-2.5 rounded-full border border-border-strong text-ink-soft hover:text-ink"
           >
-            📊 Ver planilha de inscritos
+             Ver planilha de inscritos
           </a>
         )}
       </div>
@@ -181,7 +181,7 @@ export default async function EstudantesPage({
             </div>
             {m.estudante.bolsista && (
               <span className="text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-yellow/20 text-yellow-ink flex-shrink-0">
-                🎓 Bolsista
+                 Bolsista
               </span>
             )}
             <span

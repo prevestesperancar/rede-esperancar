@@ -85,7 +85,7 @@ export default async function GestaoDashboardPage({
             href="/gestao/frequencia"
             className="bg-surface border border-border rounded-[18px] p-5 hover:-translate-y-0.5 transition-transform"
           >
-            <div className="font-extrabold text-base mb-1">📊 Frequência detalhada</div>
+            <div className="font-extrabold text-base mb-1"> Frequência detalhada</div>
             <p className="text-sm text-ink-soft">
               Veja o histórico dia a dia de presença de cada estudante.
             </p>
@@ -94,7 +94,7 @@ export default async function GestaoDashboardPage({
             href="/gestao/simulados"
             className="bg-surface border border-border rounded-[18px] p-5 hover:-translate-y-0.5 transition-transform"
           >
-            <div className="font-extrabold text-base mb-1">📝 Desempenho em simulados</div>
+            <div className="font-extrabold text-base mb-1"> Desempenho em simulados</div>
             <p className="text-sm text-ink-soft">
               Acompanhe as notas dos estudantes nos simulados aplicados.
             </p>

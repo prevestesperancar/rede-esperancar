@@ -30,17 +30,17 @@ export function QuestaoDaListaComEdicao({
   const [editando, setEditando] = useState(false);
 
   return (
-    <div className="p-4">
+    <div className="bg-surface border border-border rounded-[18px] p-4 flex flex-col gap-3">
       <div className="flex items-start justify-between gap-4">
         <button type="button" onClick={() => setEditando((v) => !v)} className="min-w-0 text-left flex-1">
           <div className="font-mono text-[11px] font-bold text-terracotta uppercase tracking-wide mb-1">
             {questao.prova} · {questao.materia} {questao.ano ? `· ${questao.ano}` : ""}{" "}
             {questao.subtema ? `· ${questao.subtema}` : ""}
           </div>
-          <div className="text-sm line-clamp-2">{questao.enunciado}</div>
+          <div className="text-sm line-clamp-3">{questao.enunciado}</div>
           <div className="text-xs text-ink-faint mt-1 flex items-center gap-2">
             <span>Resposta: {questao.respostaCorreta}</span>
-            {questao.imagemUrl && <span className="text-teal font-semibold">📷 tem imagem</span>}
+            {questao.imagemUrl && <span className="text-teal font-semibold">Tem imagem</span>}
           </div>
         </button>
         <div className="flex items-center gap-2 flex-shrink-0">

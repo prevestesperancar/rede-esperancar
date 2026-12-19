@@ -16,7 +16,7 @@ export function DiagnosticoIAButton({
   return (
     <div className="bg-ink text-paper rounded-2xl p-4 mb-5">
       <div className="flex items-center justify-between gap-3 mb-2">
-        <div className="font-extrabold text-sm">🤖 Diagnóstico da IA (rascunho — só a equipe vê)</div>
+        <div className="font-extrabold text-sm"> Diagnóstico da IA (rascunho — só a equipe vê)</div>
         <button
           type="button"
           disabled={pending}

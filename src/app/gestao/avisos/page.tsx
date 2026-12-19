@@ -27,26 +27,30 @@ export default async function GestaoAvisosPage() {
 
       <AbrirNovoForm rotulo="Novo aviso"><NovoAvisoForm turmas={turmas.map((t) => ({ id: t.id, nome: t.nome }))} /></AbrirNovoForm>
 
-      <div className="bg-surface border border-border rounded-[18px] p-5">
-        {avisos.map((a) => (
-          <div key={a.id} className="flex items-start gap-2.5 py-3 border-b border-border last:border-b-0">
-            <div className="w-1.5 h-1.5 rounded-full bg-terracotta mt-1.5 flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <div className="text-sm">
-                <b>{a.titulo}</b> — {a.corpo}
-              </div>
-              <div className="text-[11px] text-ink-faint font-mono mt-0.5">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {avisos.map((a, i) => (
+          <div
+            key={a.id}
+            className={`relative flex flex-col gap-2 p-5 pb-4 min-h-[170px] shadow-[0_8px_18px_-10px_rgba(15,27,33,0.45)] ${
+              ["bg-yellow", "bg-[#FDE68A]", "bg-[#FBCFE8]", "bg-[#BAE6FD]"][i % 4]
+            } ${i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"}`}
+          >
+            <span aria-hidden="true" className="absolute -top-2 left-1/2 -translate-x-1/2 w-16 h-4 rounded-sm bg-ink/10" />
+            <div className="font-display text-lg leading-tight text-ink">{a.titulo}</div>
+            <p className="text-sm text-ink/85 whitespace-pre-line flex-1">{a.corpo}</p>
+            <div className="flex items-end justify-between gap-2 pt-2 border-t border-ink/15">
+              <div className="font-mono text-[11px] text-ink/70">
                 {a.createdAt.toLocaleDateString("pt-BR")}
                 {a.turma ? ` · ${a.turma.nome}` : ""}
               </div>
+              <ApagarAvisoButton avisoId={a.id} />
             </div>
-            <ApagarAvisoButton avisoId={a.id} />
           </div>
         ))}
-        {avisos.length === 0 && (
-          <p className="text-sm text-ink-faint">Nenhum aviso ainda.</p>
-        )}
       </div>
+      {avisos.length === 0 && (
+        <p className="text-sm text-ink-faint">Nenhum aviso ainda.</p>
+      )}
     </div>
   );
 }

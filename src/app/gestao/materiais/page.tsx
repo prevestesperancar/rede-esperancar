@@ -8,10 +8,10 @@ import { NovoMaterialForm } from "@/components/gestao/NovoMaterialForm";
 import { ApagarItemButton } from "@/components/gestao/ApagarItemButton";
 
 const TIPO_LABEL: Record<string, string> = {
-  SLIDE: "📊 Slide",
-  EXERCICIO: "📝 Exercício",
-  VIDEO: "🎬 Vídeo",
-  OUTRO: "📎 Outro",
+  SLIDE: " Slide",
+  EXERCICIO: " Exercício",
+  VIDEO: " Vídeo",
+  OUTRO: " Outro",
 };
 
 export default async function GestaoMateriaisPage() {

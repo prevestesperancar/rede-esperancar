@@ -13,7 +13,7 @@ export function AniversariantesCard({
 
   return (
     <div className="bg-yellow/10 border border-yellow/40 rounded-[18px] p-5 mb-4">
-      <h3 className="font-extrabold text-[15px] mb-3">🎂 Aniversariantes da semana</h3>
+      <h3 className="font-extrabold text-[15px] mb-3"> Aniversariantes da semana</h3>
       <div className="flex flex-col gap-2">
         {aniversariantes.map((a) => (
           <div key={a.estudanteId} className="flex items-center justify-between text-sm">

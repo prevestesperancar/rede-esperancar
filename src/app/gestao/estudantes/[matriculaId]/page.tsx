@@ -42,10 +42,15 @@ function whatsappLink(telefone: string | null) {
 
 export default async function EstudanteDetalhePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ matriculaId: string }>;
+  searchParams: Promise<{ voltar?: string }>;
 }) {
   const { matriculaId } = await params;
+  const { voltar } = await searchParams;
+  // Retorno só para rotas internas da gestão (evita redirecionar para fora).
+  const voltarSeguro = voltar && voltar.startsWith("/gestao/") && !voltar.startsWith("//") ? voltar : null;
   const session = await auth();
   if (!session?.user) redirect("/login");
   if (session.user.role === "PROFESSOR") redirect("/gestao/estudantes");
@@ -64,10 +69,10 @@ export default async function EstudanteDetalhePage({
   return (
     <div className="max-w-2xl">
       <Link
-        href={session.user.role === "ADMIN" ? "/admin/usuarios" : "/gestao/estudantes"}
+        href={voltarSeguro ?? (session.user.role === "ADMIN" ? "/admin/usuarios" : "/gestao/estudantes")}
         className="text-sm font-bold text-ink-soft hover:text-ink"
       >
-        {session.user.role === "ADMIN" ? "← Usuários" : "← Estudantes"}
+        {voltarSeguro?.startsWith("/gestao/usuarios") ? "← Usuários" : session.user.role === "ADMIN" ? "← Usuários" : "← Estudantes"}
       </Link>
 
       <div className="flex items-center gap-3.5 mt-3 mb-7">

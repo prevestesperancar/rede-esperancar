@@ -88,7 +88,7 @@ export default async function GestaoUsuariosPage({
                   <EditarEmailEstudanteForm estudanteId={u.estudante.id} email={u.email} />
                   {u.estudante.matriculas[0] && (
                     <Link
-                      href={`/gestao/estudantes/${u.estudante.matriculas[0].id}`}
+                      href={`/gestao/estudantes/${u.estudante.matriculas[0].id}?voltar=${encodeURIComponent("/gestao/usuarios")}`}
                       className="text-xs font-bold text-terracotta"
                     >
                       Ver ficha completa →

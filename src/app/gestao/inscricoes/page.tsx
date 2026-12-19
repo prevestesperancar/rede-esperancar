@@ -108,7 +108,7 @@ export default async function InscricoesPage() {
         {pendentes.length === 0 && (
           <div className="bg-surface border border-border rounded-[18px] p-5">
             <p className="text-sm text-ink-faint py-2">
-              Nenhuma inscrição pendente. 🎉
+              Nenhuma inscrição pendente. 
             </p>
           </div>
         )}

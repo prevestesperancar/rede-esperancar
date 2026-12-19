@@ -26,7 +26,7 @@ export function ExportarPresencaButton({ turmas }: { turmas: { id: string; nome:
         href={`/api/exportar-estudantes?turmaId=${turmaId}`}
         className="font-bold text-sm px-4 py-2.5 rounded-full border border-border-strong text-ink-soft hover:text-ink"
       >
-        ⬇️ Exportar lista de presença
+         Exportar lista de presença
       </a>
     </div>
   );

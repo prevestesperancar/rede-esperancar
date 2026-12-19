@@ -58,7 +58,7 @@ export default async function MinhasQuestoesSimuladoPage() {
                         rel="noopener noreferrer"
                         className="font-bold text-xs px-4 py-2 rounded-full bg-yellow text-yellow-ink"
                       >
-                        📄 Ver prova completa (PDF)
+                         Ver prova completa (PDF)
                       </a>
                     )}
                   </div>

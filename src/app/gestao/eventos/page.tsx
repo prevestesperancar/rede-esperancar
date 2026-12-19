@@ -85,7 +85,7 @@ export default async function GestaoEventosPage() {
                   rel="noopener noreferrer"
                   className="w-full h-32 flex items-center justify-center text-3xl bg-paper"
                 >
-                  📷
+                  
                 </a>
               )}
               <div className="absolute top-1.5 right-1.5 bg-surface rounded-full shadow">
@@ -99,7 +99,7 @@ export default async function GestaoEventosPage() {
                   className="absolute top-1.5 left-1.5 bg-surface rounded-full w-6 h-6 flex items-center justify-center text-xs shadow"
                   title="Ver post no Instagram"
                 >
-                  📸
+                  
                 </a>
               )}
               {g.legenda && (

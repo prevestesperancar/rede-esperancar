@@ -1,5 +1,6 @@
-import { CONTROLE_SELECT, CONTROLE_BOTAO } from "@/components/gestao/controles";
 "use client";
+
+import { CONTROLE_SELECT, CONTROLE_BOTAO } from "@/components/gestao/controles";
 
 import { useState } from "react";
 

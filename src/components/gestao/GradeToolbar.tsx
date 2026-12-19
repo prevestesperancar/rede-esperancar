@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { montarSvgGrade, type AulaGrade } from "@/lib/grade-imagem";
+import { CONTROLE_SELECT } from "@/components/gestao/controles";
 
 type Opcao = { id: string; rotulo: string; titulo: string; aulas: AulaGrade[] };
 
@@ -58,7 +59,7 @@ export function GradeToolbar({ opcoes, selecionadaId }: { opcoes: Opcao[]; selec
       <select
         value={atual?.id}
         onChange={(e) => router.replace(`?turma=${e.target.value}`, { scroll: false })}
-        className="text-sm font-semibold px-4 py-2 rounded-full border border-border-strong bg-paper"
+        className={CONTROLE_SELECT}
       >
         {opcoes.map((o) => (
           <option key={o.id} value={o.id}>
@@ -70,7 +71,7 @@ export function GradeToolbar({ opcoes, selecionadaId }: { opcoes: Opcao[]; selec
         type="button"
         onClick={baixar}
         disabled={baixando || !atual || atual.aulas.length === 0}
-        className="text-sm font-bold px-4 py-2 rounded-full bg-ink text-paper disabled:opacity-40"
+        className="h-10 inline-flex items-center px-4 rounded-full bg-ink text-paper text-sm font-bold disabled:opacity-40"
       >
         {baixando ? "Gerando…" : "Baixar grade"}
       </button>

@@ -52,30 +52,33 @@ export default async function TurmasPage({
         </div>
       </div>
 
-      <AbrirNovoForm rotulo="Nova turma"><NovaTurmaForm /></AbrirNovoForm>
+      <div className="flex items-center justify-end gap-2.5 flex-wrap mb-4">
+        <GradeToolbar
+          selecionadaId={turmaSelecionada?.id ?? "todas"}
+          opcoes={[
+            { id: "todas", rotulo: "Todas as turmas", titulo: "", aulas: [] },
+            ...turmas.map((t) => ({
+              id: t.id,
+              rotulo: `${t.nome} — ${t.periodo}`,
+              titulo: `${t.nome} — ${t.periodo}`,
+              aulas: t.disciplinas.map((d) => ({
+                id: d.id,
+                diaSemana: d.diaSemana,
+                horaInicio: d.horaInicio,
+                horaFim: d.horaFim,
+                disciplina: d.disciplina.nome,
+                professor: d.professor.nome,
+              })),
+            })),
+          ]}
+        />
+        <AbrirNovoForm inline rotulo="Nova turma"><NovaTurmaForm /></AbrirNovoForm>
+      </div>
 
       <section className="bg-surface border border-border rounded-[18px] p-5 mb-6">
         <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
           <h2 className="font-display text-xl">{turmaSelecionada ? "Turma e grade semanal" : "Turmas"}</h2>
-            <GradeToolbar
-              selecionadaId={turmaSelecionada?.id ?? "todas"}
-              opcoes={[
-                { id: "todas", rotulo: "Todas as turmas", titulo: "", aulas: [] },
-                ...turmas.map((t) => ({
-                  id: t.id,
-                  rotulo: `${t.nome} — ${t.periodo}`,
-                  titulo: `${t.nome} — ${t.periodo}`,
-                  aulas: t.disciplinas.map((d) => ({
-                    id: d.id,
-                    diaSemana: d.diaSemana,
-                    horaInicio: d.horaInicio,
-                    horaFim: d.horaFim,
-                    disciplina: d.disciplina.nome,
-                    professor: d.professor.nome,
-                  })),
-                })),
-              ]}
-            />
+
         </div>
         {turmaSelecionada && (
           <GradeSemanal

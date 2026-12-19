@@ -15,8 +15,13 @@ import { NovaTurmaForm } from "@/components/gestao/NovaTurmaForm";
 import { EditarTurmaForm } from "@/components/gestao/EditarTurmaForm";
 import { ToggleTurmaAtivaButton } from "@/components/gestao/ToggleTurmaAtivaButton";
 import { ApagarItemButton } from "@/components/gestao/ApagarItemButton";
+import { GradeSemanal } from "@/components/gestao/GradeSemanal";
 
-export default async function TurmasPage() {
+export default async function TurmasPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ turma?: string }>;
+}) {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
 
@@ -26,13 +31,16 @@ export default async function TurmasPage() {
     getNucleoNome(session.user.nucleoId),
   ]);
 
+  const { turma: turmaParam } = await searchParams;
+  const turmaSelecionada = turmas.find((t) => t.id === turmaParam) ?? turmas[0];
+
   const frequencias = await Promise.all(
     turmas.map((t) => getFrequenciaGeralTurma(t.id))
   );
 
   return (
     <div>
-      <div className="flex items-start justify-between mb-7 gap-4 flex-wrap">
+      <div className="flex items-start justify-between mb-4 gap-4 flex-wrap">
         <div>
           <CabecalhoNucleo nome={nucleoNome} />
           <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">Turmas</h1>
@@ -40,6 +48,40 @@ export default async function TurmasPage() {
       </div>
 
       <AbrirNovoForm rotulo="Nova turma"><NovaTurmaForm /></AbrirNovoForm>
+
+      {turmaSelecionada && (
+        <section className="bg-surface border border-border rounded-[18px] p-5 mb-6">
+          <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+            <h2 className="font-display text-xl">Grade semanal</h2>
+            <form className="flex items-center gap-2">
+              <select
+                name="turma"
+                defaultValue={turmaSelecionada.id}
+                className="text-sm font-semibold px-4 py-2 rounded-full border border-border-strong bg-paper"
+              >
+                {turmas.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nome} — {t.periodo}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" className="text-sm font-bold px-4 py-2 rounded-full bg-ink text-paper">
+                Ver grade
+              </button>
+            </form>
+          </div>
+          <GradeSemanal
+            aulas={turmaSelecionada.disciplinas.map((d) => ({
+              id: d.id,
+              diaSemana: d.diaSemana,
+              horaInicio: d.horaInicio,
+              horaFim: d.horaFim,
+              disciplina: d.disciplina.nome,
+              professor: d.professor.nome,
+            }))}
+          />
+        </section>
+      )}
 
       {turmas.map((turma, i) => {
         const pct = Math.min(

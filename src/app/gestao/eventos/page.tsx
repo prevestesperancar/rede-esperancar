@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
+import { CalendarioMensal } from "@/components/gestao/CalendarioMensal";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
 import { getEventosDoNucleo, getNucleoNome, getGaleriaEventosDoNucleo } from "@/lib/queries/gestao";
@@ -8,7 +10,17 @@ import { NovoEventoForm } from "@/components/gestao/NovoEventoForm";
 import { NovaFotoEventoForm } from "@/components/gestao/NovaFotoEventoForm";
 import { ApagarItemButton } from "@/components/gestao/ApagarItemButton";
 
-export default async function GestaoEventosPage() {
+export default async function GestaoEventosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ vista?: string; mes?: string }>;
+}) {
+  const { vista, mes } = await searchParams;
+  const calendario = vista === "calendario";
+  const agora = new Date();
+  const mesAtual = agora.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
+  const mesVisto = mes && /^\d{4}-\d{2}$/.test(mes) ? mes : mesAtual;
+
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
 
@@ -20,15 +32,30 @@ export default async function GestaoEventosPage() {
 
   return (
     <div>
-      <div className="flex items-start justify-between mb-7 gap-4 flex-wrap">
+      <div className="flex items-start justify-between mb-4 gap-4 flex-wrap">
         <div>
           <CabecalhoNucleo nome={nucleoNome} />
           <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">Eventos</h1>
         </div>
       </div>
 
-      <AbrirNovoForm rotulo="Novo evento"><NovoEventoForm  /></AbrirNovoForm>
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+        <AbrirNovoForm rotulo="Novo evento"><NovoEventoForm  /></AbrirNovoForm>
+        <div className="flex gap-2">
+          <Link href="/gestao/eventos" className={`text-sm font-bold px-4 py-2 rounded-full border ${!calendario ? "bg-ink text-paper border-ink" : "border-border-strong"}`}>Lista</Link>
+          <Link href={`/gestao/eventos?vista=calendario&mes=${mesVisto}`} className={`text-sm font-bold px-4 py-2 rounded-full border ${calendario ? "bg-ink text-paper border-ink" : "border-border-strong"}`}>Calendário</Link>
+        </div>
+      </div>
 
+      {calendario ? (
+        <div className="bg-paper rounded-[18px]">
+          <CalendarioMensal
+            mes={mesVisto}
+            base="/gestao/eventos?vista=calendario"
+            itens={eventos.map((e) => ({ id: e.id, titulo: e.titulo, data: e.data }))}
+          />
+        </div>
+      ) : (
       <div className="bg-surface border border-border rounded-[18px] overflow-hidden">
         {eventos.map((e) => (
           <div
@@ -65,6 +92,7 @@ export default async function GestaoEventosPage() {
           <p className="text-sm text-ink-faint p-5">Nenhum evento ainda.</p>
         )}
       </div>
+      )}
 
       <div className="mt-9">
         <h2 className="font-display text-xl mb-1">Galeria de eventos</h2>

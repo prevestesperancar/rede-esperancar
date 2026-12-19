@@ -190,7 +190,7 @@ export default async function GestaoDashboardPage({
 
   return (
     <div>
-      <div className="flex items-start justify-between mb-7 gap-4 flex-wrap">
+      <div className="flex items-start justify-between mb-4 gap-4 flex-wrap">
         <div>
           <CabecalhoNucleo nome={nucleoNome} />
           <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">Painel da coordenação</h1>

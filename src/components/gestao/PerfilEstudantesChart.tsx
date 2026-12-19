@@ -1,27 +1,4 @@
-const CORES = ["bg-teal", "bg-terracotta", "bg-yellow", "bg-ink", "bg-ink-faint", "bg-border-strong"];
-
-function Barra({ dados }: { dados: { label: string; total: number }[] }) {
-  const max = Math.max(1, ...dados.map((d) => d.total));
-  return (
-    <div className="flex flex-col gap-2">
-      {dados.map((d, i) => (
-        <div key={d.label} className="flex items-center gap-2.5">
-          <span className="text-xs text-ink-soft w-[120px] flex-shrink-0 truncate">{d.label}</span>
-          <div className="flex-1 h-2 rounded-full bg-border overflow-hidden">
-            <div
-              className={`h-full rounded-full ${CORES[i % CORES.length]}`}
-              style={{ width: `${(d.total / max) * 100}%` }}
-            />
-          </div>
-          <span className="font-mono text-xs text-ink-faint w-8 text-right flex-shrink-0">
-            {d.total}
-          </span>
-        </div>
-      ))}
-      {dados.length === 0 && <p className="text-xs text-ink-faint">Sem dados ainda.</p>}
-    </div>
-  );
-}
+import { GraficoBarras } from "@/components/gestao/GraficoBarras";
 
 export function PerfilEstudantesChart({
   total,
@@ -71,39 +48,39 @@ export function PerfilEstudantesChart({
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-5 mb-5">
+          <div className="grid sm:grid-cols-3 gap-6 mb-6">
             <div>
-              <div className="text-xs font-bold text-ink-faint uppercase tracking-wide mb-2.5">
+              <div className="text-[11px] font-extrabold text-ink-soft uppercase tracking-wider mb-3">
                 Gênero
               </div>
-              <Barra dados={genero} />
+              <GraficoBarras dados={genero} />
             </div>
             <div>
-              <div className="text-xs font-bold text-ink-faint uppercase tracking-wide mb-2.5">
+              <div className="text-[11px] font-extrabold text-ink-soft uppercase tracking-wider mb-3">
                 Raça/cor
               </div>
-              <Barra dados={racaCor} />
+              <GraficoBarras dados={racaCor} />
             </div>
             <div>
-              <div className="text-xs font-bold text-ink-faint uppercase tracking-wide mb-2.5">
+              <div className="text-[11px] font-extrabold text-ink-soft uppercase tracking-wider mb-3">
                 Renda familiar
               </div>
-              <Barra dados={rendaFamiliar} />
+              <GraficoBarras dados={rendaFamiliar} />
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-5">
+          <div className="grid sm:grid-cols-2 gap-6 pt-6 border-t border-border">
             <div>
-              <div className="text-xs font-bold text-ink-faint uppercase tracking-wide mb-2.5">
+              <div className="text-[11px] font-extrabold text-ink-soft uppercase tracking-wider mb-3">
                 Curso desejado
               </div>
-              <Barra dados={cursoDesejado} />
+              <GraficoBarras dados={cursoDesejado} />
             </div>
             <div>
-              <div className="text-xs font-bold text-ink-faint uppercase tracking-wide mb-2.5">
+              <div className="text-[11px] font-extrabold text-ink-soft uppercase tracking-wider mb-3">
                 Bairro/município
               </div>
-              <Barra dados={bairroMunicipio} />
+              <GraficoBarras dados={bairroMunicipio} />
             </div>
           </div>
         </>

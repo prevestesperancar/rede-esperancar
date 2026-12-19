@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
 import { getMateriaisDoNucleoGestao, getNucleoNome, getDisciplinasDoNucleo } from "@/lib/queries/gestao";
 import { apagarMaterial } from "@/actions/gestao";
@@ -40,7 +41,7 @@ export default async function GestaoMateriaisPage() {
         </div>
       </div>
 
-      <NovoMaterialForm disciplinas={disciplinas} />
+      <AbrirNovoForm rotulo="Novo material"><NovoMaterialForm disciplinas={disciplinas} /></AbrirNovoForm>
 
       {materiais.length === 0 && (
         <p className="text-sm text-ink-faint">Nenhum material ainda.</p>

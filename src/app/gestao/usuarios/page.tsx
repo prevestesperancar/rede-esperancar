@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getUsuariosDoNucleo, getNucleoNome } from "@/lib/queries/gestao";
@@ -45,7 +46,7 @@ export default async function GestaoUsuariosPage({
       </div>
       <h1 className="font-display text-2xl mb-6">Usuários do núcleo</h1>
 
-      <NovoUsuarioNucleoForm />
+      <AbrirNovoForm rotulo="Novo usuário"><NovoUsuarioNucleoForm  /></AbrirNovoForm>
 
       <form className="flex flex-wrap gap-2.5 mb-5">
         <input

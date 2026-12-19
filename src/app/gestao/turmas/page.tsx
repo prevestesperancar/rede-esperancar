@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
 import {
   getTurmasDoNucleo,
@@ -38,7 +39,7 @@ export default async function TurmasPage() {
         </div>
       </div>
 
-      <NovaTurmaForm />
+      <AbrirNovoForm rotulo="Nova turma"><NovaTurmaForm /></AbrirNovoForm>
 
       {turmas.map((turma, i) => {
         const pct = Math.min(

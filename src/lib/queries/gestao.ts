@@ -228,13 +228,15 @@ export async function getTurmasDoNucleo(nucleoId: string) {
 export async function getEstudantesDoNucleo(
   nucleoId: string,
   statusFiltro?: string,
-  bolsistaFiltro?: string
+  bolsistaFiltro?: string,
+  arquivados = false
 ) {
   return prisma.matricula.findMany({
     where: {
       status: "APROVADA",
       turma: { nucleoId },
       estudante: {
+        arquivado: arquivados,
         ...(statusFiltro
           ? { status: statusFiltro as "EM_AVALIACAO" | "PRESENTE" | "FALTANTE" | "DESISTENTE" | "TRANSFERIDO" }
           : { status: { notIn: ["DESISTENTE", "TRANSFERIDO"] } }),

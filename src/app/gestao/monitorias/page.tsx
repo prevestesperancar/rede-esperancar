@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
 import {
   getMonitoriasDoNucleo,
@@ -41,11 +42,11 @@ export default async function GestaoMonitoriasPage() {
         </div>
       </div>
 
-      <NovaMonitoriaForm
+      <AbrirNovoForm rotulo="Nova monitoria"><NovaMonitoriaForm
         turmas={turmas.map((t) => ({ id: t.id, nome: t.nome }))}
         disciplinas={disciplinas.map((d) => ({ id: d.id, nome: d.nome }))}
         isProfessor={isProfessor}
-      />
+      /></AbrirNovoForm>
 
       <div className="bg-surface border border-border rounded-[18px] overflow-hidden">
         {monitorias.map((m) => (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getProfessoresDoNucleo, getNucleoNome } from "@/lib/queries/gestao";
@@ -27,7 +28,7 @@ export default async function ProfessoresPage() {
         </div>
       </div>
 
-      <NovoProfessorForm />
+      <AbrirNovoForm rotulo="Novo professor"><NovoProfessorForm  /></AbrirNovoForm>
 
       <div className="bg-surface border border-border rounded-[18px] p-5">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">

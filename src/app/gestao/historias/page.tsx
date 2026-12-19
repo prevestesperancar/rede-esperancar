@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
 import { getDepoimentosDoNucleo, getNucleoNome } from "@/lib/queries/gestao";
 import { apagarDepoimento } from "@/actions/gestao";
@@ -28,7 +29,7 @@ export default async function GestaoHistoriasPage() {
         </div>
       </div>
 
-      <NovoDepoimentoForm />
+      <AbrirNovoForm rotulo="Nova história"><NovoDepoimentoForm  /></AbrirNovoForm>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {depoimentos.map((d) => (

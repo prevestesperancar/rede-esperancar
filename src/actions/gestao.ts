@@ -1504,3 +1504,19 @@ export async function apagarTurma(turmaId: string) {
   revalidatePath("/");
   revalidatePath("/nucleos");
 }
+
+// Arquiva (ou reativa) um estudante do núcleo do coordenador. Nada é apagado:
+// o cadastro, as notas e as frequências continuam guardados.
+export async function arquivarEstudante(estudanteId: string, arquivar: boolean) {
+  const user = await requireCoordenacao();
+  const vinculo = await prisma.matricula.findFirst({
+    where: { estudanteId, turma: { nucleoId: user.nucleoId ?? undefined } },
+    select: { id: true },
+  });
+  if (!vinculo) throw new Error("Estudante não encontrado neste núcleo.");
+  await prisma.estudante.update({
+    where: { id: estudanteId },
+    data: { arquivado: arquivar, arquivadoEm: arquivar ? new Date() : null },
+  });
+  revalidatePath("/gestao/estudantes");
+}

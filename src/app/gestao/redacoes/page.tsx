@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -36,7 +37,7 @@ export default async function GestaoRedacoesPage() {
         Crie temas de redação (ENEM ou UERJ) e corrija os textos enviados pelos estudantes.
       </p>
 
-      <NovoTemaRedacaoForm />
+      <AbrirNovoForm rotulo="Novo tema de redação"><NovoTemaRedacaoForm  /></AbrirNovoForm>
 
       <div className="bg-surface border border-border rounded-[18px] p-5 mb-6">
         <h3 className="font-extrabold text-[15px] mb-3">Temas cadastrados</h3>

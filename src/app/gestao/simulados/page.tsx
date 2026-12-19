@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { normalizarNome } from "@/lib/normalizar-nome";
@@ -80,7 +81,7 @@ export default async function SimuladosPage() {
         corresponder a um aluno cadastrado no portal.
       </p>
 
-      {!somenteLeitura && <NovoSimuladoForm />}
+      {!somenteLeitura && <AbrirNovoForm rotulo="Novo simulado"><NovoSimuladoForm /></AbrirNovoForm>}
 
       <div className="flex flex-col gap-4">
         {simulados.map((s) => {

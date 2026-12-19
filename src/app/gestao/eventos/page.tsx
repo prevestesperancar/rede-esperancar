@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
 import { getEventosDoNucleo, getNucleoNome, getGaleriaEventosDoNucleo } from "@/lib/queries/gestao";
 import { apagarEvento, apagarGaleriaEvento } from "@/actions/gestao";
@@ -27,7 +28,7 @@ export default async function GestaoEventosPage() {
         </div>
       </div>
 
-      <NovoEventoForm />
+      <AbrirNovoForm rotulo="Novo evento"><NovoEventoForm  /></AbrirNovoForm>
 
       <div className="bg-surface border border-border rounded-[18px] overflow-hidden">
         {eventos.map((e) => (

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
 import { getTodasQuestoes, getTodasDisciplinas } from "@/lib/queries/banco";
 import { getDisciplinasDoProfessor } from "@/lib/queries/gestao";
@@ -42,10 +43,7 @@ export default async function GestaoQuestoesPage({
           : " Essas questões são compartilhadas entre todos os núcleos."}
       </p>
 
-      <div className="bg-surface border border-border rounded-[18px] p-5 mb-7">
-        <div className="font-extrabold text-sm mb-3">Nova questão</div>
-        <NovaQuestaoForm disciplinas={disciplinas} />
-      </div>
+      <AbrirNovoForm rotulo="Nova questão"><NovaQuestaoForm disciplinas={disciplinas} /></AbrirNovoForm>
 
       <form className="flex flex-wrap gap-2.5 mb-4">
         <select

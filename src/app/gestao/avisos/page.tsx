@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
 import { getAvisosDoNucleo, getTurmasDoNucleo, getNucleoNome } from "@/lib/queries/gestao";
 import { NovoAvisoForm } from "@/components/gestao/NovoAvisoForm";
@@ -25,7 +26,7 @@ export default async function GestaoAvisosPage() {
         </div>
       </div>
 
-      <NovoAvisoForm turmas={turmas.map((t) => ({ id: t.id, nome: t.nome }))} />
+      <AbrirNovoForm rotulo="Novo aviso"><NovoAvisoForm turmas={turmas.map((t) => ({ id: t.id, nome: t.nome }))} /></AbrirNovoForm>
 
       <div className="bg-surface border border-border rounded-[18px] p-5">
         {avisos.map((a) => (

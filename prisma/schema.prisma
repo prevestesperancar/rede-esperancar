@@ -212,6 +212,9 @@ model Estudante {
   userId String @unique
   // Número de matrícula interno (EST-00001), gerado automaticamente. Não usa dados pessoais.
   codigo Int?   @unique
+  // Ex-aluno: sai da lista principal, mas o cadastro e o histórico são mantidos.
+  arquivado   Boolean  @default(false)
+  arquivadoEm DateTime?
   user   User   @relation(fields: [userId], references: [id])
 
   status              StatusEstudante @default(EM_AVALIACAO)

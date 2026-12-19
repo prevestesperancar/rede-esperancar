@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getFormulariosDoNucleo } from "@/lib/queries/formularios";
@@ -31,7 +32,7 @@ export default async function FormulariosPage() {
         respostas aqui como uma planilha (exportável em CSV).
       </p>
 
-      <NovoFormularioForm />
+      <AbrirNovoForm rotulo="Novo formulário"><NovoFormularioForm  /></AbrirNovoForm>
 
       <div className="flex flex-col gap-3">
         {formularios.map((f) => (

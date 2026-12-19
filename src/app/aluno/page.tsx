@@ -58,12 +58,13 @@ export default async function AlunoDashboardPage() {
     <div>
       <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="font-display text-2xl">Oi, {primeiroNome} 👋</h1>
-          <p className="text-sm font-semibold text-ink-soft mt-1">
+          <span aria-hidden="true" className="block h-1.5 w-12 rounded-full bg-yellow mb-4" />
+          <h1 className="font-display text-[clamp(2.4rem,7vw,3.6rem)] leading-[0.95]">Oi, {primeiroNome}.</h1>
+          <p className="text-base font-semibold text-ink-soft mt-2">
             Bora esperançar?
           </p>
         </div>
-        <div className="w-11 h-11 rounded-full bg-terracotta text-white flex items-center justify-center font-display text-sm flex-shrink-0">
+        <div className="w-12 h-12 rounded-full bg-yellow text-ink flex items-center justify-center font-display text-sm flex-shrink-0">
           {primeiroNome[0]}
         </div>
       </div>

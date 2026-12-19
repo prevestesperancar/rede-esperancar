@@ -115,7 +115,7 @@ export function Sidebar({
         <NotificationBell notificacoes={notificacoes} naoLidas={naoLidas} dark />
       </div>
 
-      <nav className="flex flex-col gap-1 flex-1 min-h-0 overflow-y-auto">
+      <nav className="flex flex-col gap-0.5 flex-1 min-h-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((item) => {
           const active =
             item.href === "/gestao"
@@ -125,7 +125,7 @@ export function Sidebar({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-[10px] text-sm font-semibold transition-colors ${
+              className={`flex items-center justify-between gap-2.5 px-3 py-2 rounded-[10px] text-sm font-semibold transition-colors ${
                 active
                   ? "bg-yellow text-yellow-ink font-extrabold"
                   : "text-paper/65 hover:bg-white/5 hover:text-paper"

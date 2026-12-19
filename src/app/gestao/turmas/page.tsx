@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { ArquivarEstudantesTurmaButton } from "@/components/gestao/ArquivarEstudantesTurmaButton";
@@ -33,11 +34,14 @@ export default async function TurmasPage({
   ]);
 
   const { turma: turmaParam } = await searchParams;
-  const turmaSelecionada = turmas.find((t) => t.id === turmaParam) ?? turmas[0];
+  const todasSelecionadas = turmaParam === "todas";
+  const turmaSelecionada = todasSelecionadas ? undefined : turmas.find((t) => t.id === turmaParam) ?? turmas[0];
+  const turmasVisiveis = turmaSelecionada ? [turmaSelecionada] : turmas;
 
   const frequencias = await Promise.all(
     turmas.map((t) => getFrequenciaGeralTurma(t.id))
   );
+  const frequenciaPorTurma = Object.fromEntries(turmas.map((t, i) => [t.id, frequencias[i]]));
 
   return (
     <div>
@@ -50,27 +54,30 @@ export default async function TurmasPage({
 
       <AbrirNovoForm rotulo="Nova turma"><NovaTurmaForm /></AbrirNovoForm>
 
-      {turmaSelecionada && (
-        <section className="bg-surface border border-border rounded-[18px] p-5 mb-6">
-          <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
-            <h2 className="font-display text-xl">Grade semanal</h2>
+      <section className="bg-surface border border-border rounded-[18px] p-5 mb-6">
+        <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+          <h2 className="font-display text-xl">{turmaSelecionada ? "Turma e grade semanal" : "Turmas"}</h2>
             <GradeToolbar
-              selecionadaId={turmaSelecionada.id}
-              opcoes={turmas.map((t) => ({
-                id: t.id,
-                rotulo: `${t.nome} — ${t.periodo}`,
-                titulo: `${t.nome} — ${t.periodo}`,
-                aulas: t.disciplinas.map((d) => ({
-                  id: d.id,
-                  diaSemana: d.diaSemana,
-                  horaInicio: d.horaInicio,
-                  horaFim: d.horaFim,
-                  disciplina: d.disciplina.nome,
-                  professor: d.professor.nome,
+              selecionadaId={turmaSelecionada?.id ?? "todas"}
+              opcoes={[
+                { id: "todas", rotulo: "Todas as turmas", titulo: "", aulas: [] },
+                ...turmas.map((t) => ({
+                  id: t.id,
+                  rotulo: `${t.nome} — ${t.periodo}`,
+                  titulo: `${t.nome} — ${t.periodo}`,
+                  aulas: t.disciplinas.map((d) => ({
+                    id: d.id,
+                    diaSemana: d.diaSemana,
+                    horaInicio: d.horaInicio,
+                    horaFim: d.horaFim,
+                    disciplina: d.disciplina.nome,
+                    professor: d.professor.nome,
+                  })),
                 })),
-              }))}
+              ]}
             />
-          </div>
+        </div>
+        {turmaSelecionada && (
           <GradeSemanal
             aulas={turmaSelecionada.disciplinas.map((d) => ({
               id: d.id,
@@ -81,15 +88,15 @@ export default async function TurmasPage({
               professor: d.professor.nome,
             }))}
           />
-        </section>
-      )}
+        )}
+      </section>
 
-      {turmas.map((turma, i) => {
+      {turmasVisiveis.map((turma) => {
         const pct = Math.min(
           100,
           Math.round((turma.matriculas.length / turma.capacidade) * 100)
         );
-        const freq = frequencias[i];
+        const freq = frequenciaPorTurma[turma.id];
 
         return (
           <div
@@ -187,23 +194,17 @@ export default async function TurmasPage({
               professores={professores.map((p) => ({ id: p.id, nome: p.nome }))}
             />
 
-            <div className="text-sm font-bold mb-2 mt-5">
-              Matriculados nesta turma
-            </div>
-            {turma.matriculas.map((m) => (
-              <div
-                key={m.id}
-                className="flex items-center gap-2.5 py-2 border-b border-border last:border-b-0 text-sm"
+            <div className="mt-5 flex items-center justify-between gap-3 flex-wrap">
+              <span className="text-sm font-bold">
+                {turma.matriculas.length} matriculado(s)
+              </span>
+              <Link
+                href={`/gestao/estudantes?turma=${turma.id}`}
+                className="text-sm font-bold px-4 py-2 rounded-full bg-yellow text-yellow-ink"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-teal" />
-                {m.estudante.user.nome}
-              </div>
-            ))}
-            {turma.matriculas.length === 0 && (
-              <p className="text-sm text-ink-faint">
-                Nenhuma matrícula aprovada ainda.
-              </p>
-            )}
+                Ver alunos desta turma
+              </Link>
+            </div>
           </div>
         );
       })}

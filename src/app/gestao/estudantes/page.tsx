@@ -7,6 +7,7 @@ import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { ImportarPlanilhaForm } from "@/components/gestao/ImportarPlanilhaForm";
 import { FiltroStatusEstudantes } from "@/components/gestao/FiltroStatusEstudantes";
 import { formatarCodigoEstudante } from "@/lib/codigo-estudante";
+import { FiltroTurmaEstudantes } from "@/components/gestao/FiltroTurmaEstudantes";
 import { FiltroBolsistaEstudantes } from "@/components/gestao/FiltroBolsistaEstudantes";
 import { ExportarPresencaButton } from "@/components/gestao/ExportarPresencaButton";
 
@@ -36,17 +37,17 @@ const STATUS_TONE: Record<string, string> = {
 export default async function EstudantesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; bolsista?: string; busca?: string; arquivo?: string }>;
+  searchParams: Promise<{ status?: string; bolsista?: string; busca?: string; arquivo?: string; turma?: string }>;
 }) {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
 
-  const { status, bolsista, busca, arquivo } = await searchParams;
+  const { status, bolsista, busca, arquivo, turma: turmaId } = await searchParams;
   const verArquivados = arquivo === "1";
   const somenteLeitura = session.user.role === "PROFESSOR";
 
   const [matriculas, nucleoInfo, turmas] = await Promise.all([
-    getEstudantesDoNucleo(session.user.nucleoId, status, bolsista, verArquivados),
+    getEstudantesDoNucleo(session.user.nucleoId, status, bolsista, verArquivados, turmaId),
     getNucleoInfo(session.user.nucleoId),
     getTurmasDoNucleo(session.user.nucleoId),
   ]);
@@ -115,6 +116,7 @@ export default async function EstudantesPage({
         </div>
         <FiltroStatusEstudantes statusAtual={status} />
         <FiltroBolsistaEstudantes bolsistaAtual={bolsista} />
+        <FiltroTurmaEstudantes turmas={turmas.map((t) => ({ id: t.id, nome: t.nome, periodo: t.periodo }))} turmaAtual={turmaId} />
         <ExportarPresencaButton turmas={turmas.map((t) => ({ id: t.id, nome: t.nome }))} />
         {nucleoInfo?.googleSheetsUrl && (
           <a

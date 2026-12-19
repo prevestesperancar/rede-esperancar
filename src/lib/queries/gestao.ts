@@ -229,12 +229,13 @@ export async function getEstudantesDoNucleo(
   nucleoId: string,
   statusFiltro?: string,
   bolsistaFiltro?: string,
-  arquivados = false
+  arquivados = false,
+  turmaId?: string
 ) {
   return prisma.matricula.findMany({
     where: {
       status: "APROVADA",
-      turma: { nucleoId },
+      turma: { nucleoId, ...(turmaId ? { id: turmaId } : {}) },
       estudante: {
         arquivado: arquivados,
         ...(statusFiltro

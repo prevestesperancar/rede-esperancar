@@ -213,7 +213,7 @@ export async function getInscricoesPendentes(nucleoId: string) {
 
 export async function getTurmasDoNucleo(nucleoId: string) {
   return prisma.turma.findMany({
-    where: { nucleoId },
+    where: { nucleoId, arquivada: false },
     include: {
       matriculas: {
         where: { status: "APROVADA" },

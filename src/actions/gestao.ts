@@ -1533,6 +1533,11 @@ export async function arquivarEstudantesDaTurma(turmaId: string, arquivar: boole
     where: { id: { in: ids } },
     data: { arquivado: arquivar, arquivadoEm: arquivar ? new Date() : null },
   });
+  // A turma some das listas ativas (Turmas, seletores) enquanto estiver arquivada.
+  await prisma.turma.update({
+    where: { id: turmaId },
+    data: { arquivada: arquivar, arquivadaEm: arquivar ? new Date() : null },
+  });
   revalidatePath("/gestao/estudantes");
   revalidatePath("/gestao/turmas");
   return ids.length;

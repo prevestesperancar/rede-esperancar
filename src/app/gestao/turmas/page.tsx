@@ -16,6 +16,7 @@ import { EditarTurmaForm } from "@/components/gestao/EditarTurmaForm";
 import { ToggleTurmaAtivaButton } from "@/components/gestao/ToggleTurmaAtivaButton";
 import { ApagarItemButton } from "@/components/gestao/ApagarItemButton";
 import { GradeSemanal } from "@/components/gestao/GradeSemanal";
+import { GradeToolbar } from "@/components/gestao/GradeToolbar";
 
 export default async function TurmasPage({
   searchParams,
@@ -53,22 +54,22 @@ export default async function TurmasPage({
         <section className="bg-surface border border-border rounded-[18px] p-5 mb-6">
           <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
             <h2 className="font-display text-xl">Grade semanal</h2>
-            <form className="flex items-center gap-2">
-              <select
-                name="turma"
-                defaultValue={turmaSelecionada.id}
-                className="text-sm font-semibold px-4 py-2 rounded-full border border-border-strong bg-paper"
-              >
-                {turmas.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.nome} — {t.periodo}
-                  </option>
-                ))}
-              </select>
-              <button type="submit" className="text-sm font-bold px-4 py-2 rounded-full bg-ink text-paper">
-                Ver grade
-              </button>
-            </form>
+            <GradeToolbar
+              selecionadaId={turmaSelecionada.id}
+              opcoes={turmas.map((t) => ({
+                id: t.id,
+                rotulo: `${t.nome} — ${t.periodo}`,
+                titulo: `${t.nome} — ${t.periodo}`,
+                aulas: t.disciplinas.map((d) => ({
+                  id: d.id,
+                  diaSemana: d.diaSemana,
+                  horaInicio: d.horaInicio,
+                  horaFim: d.horaFim,
+                  disciplina: d.disciplina.nome,
+                  professor: d.professor.nome,
+                })),
+              }))}
+            />
           </div>
           <GradeSemanal
             aulas={turmaSelecionada.disciplinas.map((d) => ({

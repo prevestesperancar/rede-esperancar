@@ -1520,3 +1520,20 @@ export async function arquivarEstudante(estudanteId: string, arquivar: boolean) 
   });
   revalidatePath("/gestao/estudantes");
 }
+
+// Torna ex-alunos (ou reativa) todos os estudantes de uma turma do núcleo.
+// Não apaga nada: cadastro, notas e frequências continuam guardados.
+export async function arquivarEstudantesDaTurma(turmaId: string, arquivar: boolean) {
+  const user = await requireCoordenacao();
+  const turma = await prisma.turma.findUnique({ where: { id: turmaId }, select: { nucleoId: true } });
+  if (!turma || turma.nucleoId !== user.nucleoId) throw new Error("Turma não encontrada neste núcleo.");
+  const matriculas = await prisma.matricula.findMany({ where: { turmaId }, select: { estudanteId: true } });
+  const ids = [...new Set(matriculas.map((m) => m.estudanteId))];
+  await prisma.estudante.updateMany({
+    where: { id: { in: ids } },
+    data: { arquivado: arquivar, arquivadoEm: arquivar ? new Date() : null },
+  });
+  revalidatePath("/gestao/estudantes");
+  revalidatePath("/gestao/turmas");
+  return ids.length;
+}

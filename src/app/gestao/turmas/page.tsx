@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { ArquivarEstudantesTurmaButton } from "@/components/gestao/ArquivarEstudantesTurmaButton";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
 import {
@@ -59,6 +60,7 @@ export default async function TurmasPage() {
               </h3>
               <div className="flex items-center gap-2">
                 <ToggleTurmaAtivaButton turmaId={turma.id} ativo={turma.ativo} />
+                <ArquivarEstudantesTurmaButton turmaId={turma.id} total={turma.matriculas.length} />
                 <span className="text-[11px] font-bold uppercase text-teal bg-teal/10 px-2.5 py-1 rounded-full">
                   {turma.matriculas.length}/{turma.capacidade} vagas
                 </span>

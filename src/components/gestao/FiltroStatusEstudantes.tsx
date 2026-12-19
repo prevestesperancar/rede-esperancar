@@ -1,5 +1,6 @@
 "use client";
 
+import { CONTROLE_SELECT } from "@/components/gestao/controles";
 import { useRouter, useSearchParams } from "next/navigation";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -23,7 +24,7 @@ export function FiltroStatusEstudantes({ statusAtual }: { statusAtual?: string }
         else params.delete("status");
         router.push(`/gestao/estudantes?${params.toString()}`);
       }}
-      className="rounded-full border border-border-strong px-3.5 py-2 text-xs font-bold outline-none focus:border-ink bg-surface"
+      className={CONTROLE_SELECT}
     >
       <option value="">Todos (exceto desistente/transferido)</option>
       {Object.entries(STATUS_LABEL).map(([value, label]) => (

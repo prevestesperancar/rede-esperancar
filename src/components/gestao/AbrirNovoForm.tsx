@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { CONTROLE_PRIMARIO } from "@/components/gestao/controles";
 
 // Botão no canto superior direito que abre o formulário de cadastro só
 // quando clicado. Fechar: o botão "Fechar" ou o mesmo botão de novo.
@@ -8,12 +9,33 @@ export function AbrirNovoForm({
   rotulo,
   children,
   aberto = false,
+  inline = false,
 }: {
   rotulo: string;
   children: ReactNode;
   aberto?: boolean;
+  inline?: boolean;
 }) {
   const [mostrar, setMostrar] = useState(aberto);
+  const botao = (
+    <button
+      type="button"
+      onClick={() => setMostrar((v) => !v)}
+      aria-expanded={mostrar}
+      className={CONTROLE_PRIMARIO}
+    >
+      {mostrar ? "Fechar" : `+ ${rotulo}`}
+    </button>
+  );
+  if (inline) {
+    // Para uso dentro de uma barra de controles: o painel ocupa a linha inteira abaixo.
+    return (
+      <>
+        {botao}
+        {mostrar && <div className="basis-full mt-2 bg-surface border border-border rounded-[18px] p-5">{children}</div>}
+      </>
+    );
+  }
   return (
     <div className="mb-6">
       <div className="flex justify-end">

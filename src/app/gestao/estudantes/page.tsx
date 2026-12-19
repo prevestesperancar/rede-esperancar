@@ -1,3 +1,4 @@
+import { CONTROLE_BOTAO } from "@/components/gestao/controles";
 import Link from "next/link";
 import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { redirect } from "next/navigation";
@@ -109,11 +110,12 @@ export default async function EstudantesPage({
 
   return (
     <div>
-      <div className="flex items-start justify-between mb-4 gap-4 flex-wrap">
+      <div className="flex items-end justify-between mb-4 gap-4 flex-wrap">
         <div>
           <CabecalhoNucleo nome={nucleoNome} />
           <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">Estudantes</h1>
         </div>
+        <div className="flex items-center gap-2.5 flex-wrap justify-end">
         <FiltroStatusEstudantes statusAtual={status} />
         <FiltroBolsistaEstudantes bolsistaAtual={bolsista} />
         <FiltroTurmaEstudantes turmas={turmas.map((t) => ({ id: t.id, nome: t.nome, periodo: t.periodo }))} turmaAtual={turmaId} />
@@ -123,29 +125,29 @@ export default async function EstudantesPage({
             href={nucleoInfo.googleSheetsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-bold text-sm px-4 py-2.5 rounded-full border border-border-strong text-ink-soft hover:text-ink"
+            className={CONTROLE_BOTAO}
           >
              Ver planilha de inscritos
           </a>
         )}
+        {(session.user.role === "COORDENACAO" || session.user.role === "ADMIN") && (
+          <AbrirNovoForm inline rotulo="Importar planilha">
+            <ImportarPlanilhaForm turmas={turmas} />
+            <p className="text-xs text-ink-faint mt-2">
+              No Google Sheets: Arquivo → Fazer download → Valores separados por vírgula (.csv).
+              Depois de escolher o arquivo, diga o que cada coluna significa antes de importar —
+              assim nenhum dado cai no campo errado. Nunca importe CPF, RG ou dados bancários.
+              Nada é publicado na internet.
+            </p>
+          </AbrirNovoForm>
+        )}
+        </div>
       </div>
-
-      {(session.user.role === "COORDENACAO" || session.user.role === "ADMIN") && (
-        <AbrirNovoForm rotulo="Importar planilha">
-          <ImportarPlanilhaForm turmas={turmas} />
-          <p className="text-xs text-ink-faint mt-2">
-            No Google Sheets: Arquivo → Fazer download → Valores separados por vírgula (.csv).
-            Depois de escolher o arquivo, diga o que cada coluna significa antes de importar —
-            assim nenhum dado cai no campo errado. Nunca importe CPF, RG ou dados bancários.
-            Nada é publicado na internet.
-          </p>
-        </AbrirNovoForm>
-      )}
 
       <div className="bg-surface border border-border rounded-[18px] p-5">
         <div className="flex gap-2 mb-4">
-          <a href="/gestao/estudantes" className={`text-sm font-bold px-4 py-2 rounded-full border ${!verArquivados ? "bg-ink text-paper border-ink" : "border-border-strong"}`}>Ativos</a>
-          <a href="/gestao/estudantes?arquivo=1" className={`text-sm font-bold px-4 py-2 rounded-full border ${verArquivados ? "bg-ink text-paper border-ink" : "border-border-strong"}`}>Ex-alunos</a>
+          <a href="/gestao/estudantes" className={`h-10 inline-flex items-center text-sm font-bold px-4 rounded-full border ${!verArquivados ? "bg-ink text-paper border-ink" : "border-border-strong bg-surface text-ink-soft"}`}>Ativos</a>
+          <a href="/gestao/estudantes?arquivo=1" className={`h-10 inline-flex items-center text-sm font-bold px-4 rounded-full border ${verArquivados ? "bg-ink text-paper border-ink" : "border-border-strong bg-surface text-ink-soft"}`}>Ex-alunos</a>
         </div>
         <form className="flex flex-wrap gap-2.5 mb-5">
           {verArquivados && <input type="hidden" name="arquivo" value="1" />}

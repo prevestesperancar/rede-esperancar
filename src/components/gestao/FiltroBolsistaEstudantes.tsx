@@ -1,5 +1,6 @@
 "use client";
 
+import { CONTROLE_SELECT } from "@/components/gestao/controles";
 import { useRouter, useSearchParams } from "next/navigation";
 
 export function FiltroBolsistaEstudantes({ bolsistaAtual }: { bolsistaAtual?: string }) {
@@ -15,7 +16,7 @@ export function FiltroBolsistaEstudantes({ bolsistaAtual }: { bolsistaAtual?: st
         else params.delete("bolsista");
         router.push(`/gestao/estudantes?${params.toString()}`);
       }}
-      className="rounded-full border border-border-strong px-3.5 py-2 text-xs font-bold outline-none focus:border-ink bg-surface"
+      className={CONTROLE_SELECT}
     >
       <option value="">Bolsista: todos</option>
       <option value="sim">Bolsistas</option>

@@ -1,3 +1,4 @@
+import { CONTROLE_SELECT, CONTROLE_BOTAO } from "@/components/gestao/controles";
 "use client";
 
 import { useState } from "react";
@@ -14,7 +15,7 @@ export function ExportarPresencaButton({ turmas }: { turmas: { id: string; nome:
       <select
         value={turmaId}
         onChange={(e) => setTurmaId(e.target.value)}
-        className="rounded-full border border-border-strong px-3.5 py-2.5 text-sm font-bold outline-none focus:border-ink bg-surface"
+        className={CONTROLE_SELECT}
       >
         {turmas.map((t) => (
           <option key={t.id} value={t.id}>
@@ -24,7 +25,7 @@ export function ExportarPresencaButton({ turmas }: { turmas: { id: string; nome:
       </select>
       <a
         href={`/api/exportar-estudantes?turmaId=${turmaId}`}
-        className="font-bold text-sm px-4 py-2.5 rounded-full border border-border-strong text-ink-soft hover:text-ink"
+        className={CONTROLE_BOTAO}
       >
          Exportar lista de presença
       </a>

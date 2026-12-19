@@ -239,7 +239,7 @@ export async function getEstudantesDoNucleo(
         arquivado: arquivados,
         ...(statusFiltro
           ? { status: statusFiltro as "EM_AVALIACAO" | "PRESENTE" | "FALTANTE" | "DESISTENTE" | "TRANSFERIDO" }
-          : { status: { notIn: ["DESISTENTE", "TRANSFERIDO"] } }),
+          : arquivados ? {} : { status: { notIn: ["DESISTENTE", "TRANSFERIDO"] } }),
         ...(bolsistaFiltro ? { bolsista: bolsistaFiltro === "sim" } : {}),
       },
     },

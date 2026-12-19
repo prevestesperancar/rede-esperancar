@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArquivarEstudanteButton } from "@/components/gestao/ArquivarEstudanteButton";
 import { redirect, notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getEstudanteDetalhe } from "@/lib/queries/gestao";
@@ -189,7 +190,8 @@ export default async function EstudanteDetalhePage({
 
       {(session.user.role === "COORDENACAO" || session.user.role === "ADMIN") && (
         <div className="mt-4">
-          <ApagarEstudanteButton estudanteId={estudante.id} />
+          <ArquivarEstudanteButton estudanteId={estudante.id} arquivado={estudante.arquivado} />
+          <div className="mt-3"><ApagarEstudanteButton estudanteId={estudante.id} /></div>
         </div>
       )}
     </div>

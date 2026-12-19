@@ -34,16 +34,17 @@ const STATUS_TONE: Record<string, string> = {
 export default async function EstudantesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; bolsista?: string; busca?: string }>;
+  searchParams: Promise<{ status?: string; bolsista?: string; busca?: string; arquivo?: string }>;
 }) {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
 
-  const { status, bolsista, busca } = await searchParams;
+  const { status, bolsista, busca, arquivo } = await searchParams;
+  const verArquivados = arquivo === "1";
   const somenteLeitura = session.user.role === "PROFESSOR";
 
   const [matriculas, nucleoInfo, turmas] = await Promise.all([
-    getEstudantesDoNucleo(session.user.nucleoId, status, bolsista),
+    getEstudantesDoNucleo(session.user.nucleoId, status, bolsista, verArquivados),
     getNucleoInfo(session.user.nucleoId),
     getTurmasDoNucleo(session.user.nucleoId),
   ]);
@@ -142,7 +143,12 @@ export default async function EstudantesPage({
       )}
 
       <div className="bg-surface border border-border rounded-[18px] p-5">
+        <div className="flex gap-2 mb-4">
+          <a href="/gestao/estudantes" className={`text-sm font-bold px-4 py-2 rounded-full border ${!verArquivados ? "bg-ink text-paper border-ink" : "border-border-strong"}`}>Ativos</a>
+          <a href="/gestao/estudantes?arquivo=1" className={`text-sm font-bold px-4 py-2 rounded-full border ${verArquivados ? "bg-ink text-paper border-ink" : "border-border-strong"}`}>Ex-alunos</a>
+        </div>
         <form className="flex flex-wrap gap-2.5 mb-5">
+          {verArquivados && <input type="hidden" name="arquivo" value="1" />}
           {status && <input type="hidden" name="status" value={status} />}
           {bolsista && <input type="hidden" name="bolsista" value={bolsista} />}
           <input

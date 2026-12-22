@@ -30,6 +30,15 @@ async function requireGestao() {
   return session.user;
 }
 
+// Contagem regressiva das provas: só o admin geral.
+async function requireAdmin() {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "ADMIN") {
+    throw new Error("Não autorizado.");
+  }
+  return session.user;
+}
+
 async function requireCoordenacao() {
   const session = await auth();
   if (!session?.user || !COORDENACAO_ROLES.includes(session.user.role)) {
@@ -355,30 +364,29 @@ export async function apagarEvento(eventoId: string) {
 }
 
 export async function criarProva(_prevState: string | undefined, formData: FormData) {
-  const user = await requireGestao();
+  await requireAdmin();
 
   const nome = formData.get("nome") as string;
   const data = formData.get("data") as string;
 
   if (!nome || !data) return "Preencha nome e data da prova.";
 
+  // Prova global (nucleoId nulo): aparece para todos os núcleos.
   await prisma.prova.create({
-    data: { nome, data: new Date(data), nucleoId: user.nucleoId },
+    data: { nome, data: new Date(data), nucleoId: null },
   });
 
   revalidatePath("/gestao");
+  revalidatePath("/admin/conteudo");
   revalidatePath("/aluno");
   return undefined;
 }
 
 export async function apagarProva(provaId: string) {
-  const user = await requireGestao();
-  const prova = await prisma.prova.findUnique({ where: { id: provaId } });
-  if (!prova || prova.nucleoId !== user.nucleoId) {
-    throw new Error("Prova não encontrada neste núcleo.");
-  }
+  await requireAdmin();
   await prisma.prova.delete({ where: { id: provaId } });
   revalidatePath("/gestao");
+  revalidatePath("/admin/conteudo");
   revalidatePath("/aluno");
 }
 

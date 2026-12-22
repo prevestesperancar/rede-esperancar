@@ -7,7 +7,6 @@ import {
   getGestaoStats,
   getInscricoesPendentes,
   getTurmasDoNucleo,
-  getProvasDoNucleo,
   getFrequenciaResumoDoNucleo,
   getNucleoNome,
   getGradeDoProfessor,
@@ -17,12 +16,10 @@ import {
   getAniversariantesProximos,
 } from "@/lib/queries/gestao";
 import { AprovarRecusarButtons } from "@/components/gestao/AprovarRecusarButtons";
-import { NovaProvaForm } from "@/components/gestao/NovaProvaForm";
 import { ApagarItemButton } from "@/components/gestao/ApagarItemButton";
 import { FrequenciaDashboard } from "@/components/gestao/FrequenciaDashboard";
 import { PerfilEstudantesChart } from "@/components/gestao/PerfilEstudantesChart";
 import { AniversariantesCard } from "@/components/gestao/AniversariantesCard";
-import { apagarProva } from "@/actions/gestao";
 import { getSolicitacoesAtrasadas, getContagemAtendimentosSemana } from "@/lib/queries/agendamento";
 import { SolicitacoesAtrasadasCard } from "@/components/gestao/SolicitacoesAtrasadasCard";
 
@@ -163,7 +160,6 @@ export default async function GestaoDashboardPage({
     pendentes,
     turmas,
     avisos,
-    provas,
     frequencias,
     nucleoNome,
     perfil,
@@ -175,7 +171,6 @@ export default async function GestaoDashboardPage({
     getInscricoesPendentes(nucleoId),
     getTurmasDoNucleo(nucleoId),
     getAvisosDoNucleo(nucleoId),
-    getProvasDoNucleo(nucleoId),
     getFrequenciaResumoDoNucleo(nucleoId, dataSelecionada),
     getNucleoNome(nucleoId),
     getPerfilEstudantesAtivos(nucleoId),
@@ -346,29 +341,6 @@ export default async function GestaoDashboardPage({
         </div>
       </div>
 
-      <div className="bg-surface border border-border rounded-[18px] p-5 mb-4">
-        <h3 className="font-extrabold text-[15px] mb-1">
-          Provas (contagem regressiva do aluno)
-        </h3>
-        {provas.map((p) => (
-          <div
-            key={p.id}
-            className="flex items-center justify-between py-2 border-b border-border last:border-b-0"
-          >
-            <span className="text-sm">
-              <b>{p.nome}</b>{" "}
-              <span className="text-ink-faint font-mono text-xs">
-                {p.data.toLocaleDateString("pt-BR")}
-              </span>
-            </span>
-            <ApagarItemButton id={p.id} action={apagarProva} confirmMessage="Apagar esta prova?" />
-          </div>
-        ))}
-        {provas.length === 0 && (
-          <p className="text-sm text-ink-faint py-1">Nenhuma prova cadastrada.</p>
-        )}
-        <NovaProvaForm />
-      </div>
 
       <div className="bg-surface border border-border rounded-[18px] p-5">
         <div className="flex items-center justify-between mb-3.5">

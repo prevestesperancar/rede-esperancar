@@ -72,7 +72,7 @@ export async function getMonitoriasDaTurma(turmaId: string, nucleoId: string) {
 
 export async function getProximaProva(nucleoId: string) {
   return prisma.prova.findFirst({
-    where: { nucleoId, data: { gte: new Date() } },
+    where: { OR: [{ nucleoId }, { nucleoId: null }], data: { gte: new Date() } },
     orderBy: { data: "asc" },
   });
 }

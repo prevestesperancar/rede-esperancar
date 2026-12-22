@@ -301,6 +301,13 @@ export async function getProvasDoNucleo(nucleoId: string) {
   });
 }
 
+export async function getTodasProvas() {
+  return prisma.prova.findMany({
+    include: { nucleo: { select: { nome: true } } },
+    orderBy: { data: "asc" },
+  });
+}
+
 export async function getMonitoriasDoNucleo(nucleoId: string) {
   const monitorias = await prisma.monitoria.findMany({
     where: { OR: [{ nucleoId }, { global: true }] },

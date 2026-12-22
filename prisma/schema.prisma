@@ -45,6 +45,8 @@ model User {
   fotoUrl            String?
   materia            String?
   precisaTrocarSenha Boolean  @default(false)
+  // Primeiro acesso da coordenação: preenche pasta do Drive e links do núcleo
+  onboardingConcluido Boolean @default(false)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
@@ -117,6 +119,8 @@ model Nucleo {
   fotoUrl                String?
   instagram              String?
   googleSheetsUrl        String?
+  // Pasta do Google Drive do núcleo (a coordenação compartilha com o sistema como editor)
+  pastaDriveUrl          String?
   linkMonitoriaProfessor String?
   linkApoioPsicossocial  String?
   latitude               Float?

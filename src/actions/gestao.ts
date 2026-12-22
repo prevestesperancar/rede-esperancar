@@ -1550,3 +1550,54 @@ export async function arquivarEstudantesDaTurma(turmaId: string, arquivar: boole
   revalidatePath("/gestao/turmas");
   return ids.length;
 }
+
+// Primeiro acesso da coordenação: pasta do Drive e links do núcleo.
+function linkValido(valor: string, dominios: RegExp) {
+  try {
+    const url = new URL(valor);
+    return url.protocol === "https:" && dominios.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export async function salvarPrimeiroAcesso(_prevState: string | undefined, formData: FormData) {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "COORDENACAO" || !session.user.nucleoId) {
+    return "Não autorizado.";
+  }
+  const nucleoId = session.user.nucleoId;
+
+  const pastaDrive = String(formData.get("pastaDriveUrl") ?? "").trim();
+  const planilha = String(formData.get("googleSheetsUrl") ?? "").trim();
+  const instagram = String(formData.get("instagram") ?? "").trim();
+
+  if (!pastaDrive || !linkValido(pastaDrive, /(^|\.)drive\.google\.com$/)) {
+    return "Cole o link da pasta do Google Drive (começa com https://drive.google.com).";
+  }
+  if (!/\/folders\//.test(pastaDrive)) {
+    return "O link precisa ser de uma pasta do Drive (deve conter /folders/).";
+  }
+  if (planilha && !linkValido(planilha, /(^|\.)google\.com$/)) {
+    return "O link da planilha de inscritos deve ser do Google Sheets.";
+  }
+  if (instagram && !linkValido(instagram, /(^|\.)instagram\.com$/)) {
+    return "O link do Instagram deve começar com https://instagram.com.";
+  }
+
+  await prisma.nucleo.update({
+    where: { id: nucleoId },
+    data: {
+      pastaDriveUrl: pastaDrive,
+      googleSheetsUrl: planilha || null,
+      instagram: instagram || null,
+    },
+  });
+  await prisma.user.update({
+    where: { id: session.user.id },
+    data: { onboardingConcluido: true },
+  });
+
+  revalidatePath("/gestao");
+  return undefined;
+}

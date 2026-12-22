@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Sidebar } from "@/components/gestao/Sidebar";
+import { PrimeiroAcessoForm } from "@/components/gestao/PrimeiroAcessoForm";
 import { getNotificacoesDoUsuario, getContagemNaoLidas } from "@/lib/queries/notificacoes";
 import { getContagemApoioPendentes, getContagemMonitoriaPendentes } from "@/lib/queries/agendamento";
 
@@ -20,9 +21,9 @@ export default async function GestaoLayout({
         prisma.matricula.count({
           where: { status: "PENDENTE", turma: { nucleoId: session.user.nucleoId } },
         }),
-        prisma.user.findUnique({ where: { id: session.user.id }, select: { fotoUrl: true, materia: true } }),
+        prisma.user.findUnique({ where: { id: session.user.id }, select: { fotoUrl: true, materia: true, onboardingConcluido: true } }),
       ])
-    : [null, 0, await prisma.user.findUnique({ where: { id: session.user.id }, select: { fotoUrl: true, materia: true } })];
+    : [null, 0, await prisma.user.findUnique({ where: { id: session.user.id }, select: { fotoUrl: true, materia: true, onboardingConcluido: true } })];
 
   if (session.user.role !== "ADMIN" && !nucleo) redirect("/");
 
@@ -49,7 +50,13 @@ export default async function GestaoLayout({
         notificacoes={notificacoes}
         naoLidas={naoLidas}
       />
-      <main className="flex-1 min-w-0 p-9">{children}</main>
+      <main className="flex-1 min-w-0 p-9">
+        {session.user.role === "COORDENACAO" && usuario && !usuario.onboardingConcluido ? (
+          <PrimeiroAcessoForm nucleoNome={nucleo?.nome ?? ""} />
+        ) : (
+          children
+        )}
+      </main>
     </div>
   );
 }

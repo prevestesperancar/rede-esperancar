@@ -53,19 +53,19 @@ export function PerfilEstudantesChart({
               <div className="text-[11px] font-extrabold text-ink-soft uppercase tracking-wider mb-3">
                 Gênero
               </div>
-              <GraficoBarras dados={genero} />
+              <GraficoBarras dados={genero} tipo="rosca" />
             </div>
             <div>
               <div className="text-[11px] font-extrabold text-ink-soft uppercase tracking-wider mb-3">
                 Raça/cor
               </div>
-              <GraficoBarras dados={racaCor} />
+              <GraficoBarras dados={racaCor} tipo="rosca" />
             </div>
             <div>
               <div className="text-[11px] font-extrabold text-ink-soft uppercase tracking-wider mb-3">
                 Renda familiar
               </div>
-              <GraficoBarras dados={rendaFamiliar} />
+              <GraficoBarras dados={rendaFamiliar} tipo="colunas" />
             </div>
           </div>
 

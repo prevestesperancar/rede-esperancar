@@ -95,7 +95,8 @@ export async function getSiteStats() {
       distinct: ["cidade"],
       select: { cidade: true },
     }),
-    prisma.matricula.count({ where: { status: "APROVADA" } }),
+    // Só núcleos ativos: deixa de fora o núcleo de teste.
+    prisma.matricula.count({ where: { status: "APROVADA", turma: { nucleo: { ativo: true } } } }),
   ]);
 
   return {

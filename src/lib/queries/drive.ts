@@ -24,7 +24,8 @@ export async function verDrive(u: UsuarioDrive, vista: Vista, pastaId: string | 
       where: { item: { nucleoId: u.nucleoId }, ...(u.coordenacao ? {} : { OR: [{ userId: u.id }, { userId: null }] }) },
       select: { itemId: true },
     });
-    linhas = await buscar([...new Set(c.map((x) => x.itemId))].filter((i) => arvore.has(i)));
+    const doSite = u.psicossocial ? nos.filter((n) => n.sistema && !n.paiId).map((n) => n.id) : [];
+    linhas = await buscar([...new Set([...doSite, ...c.map((x) => x.itemId)])].filter((i) => arvore.has(i)));
   } else if (vista === "recentes") linhas = (await buscar(nos.filter((n) => !n.pasta).map((n) => n.id), "recentes")).slice(0, 60);
   else if (vista === "favoritos") {
     const f = await prisma.favoritoDrive.findMany({ where: { userId: u.id }, select: { itemId: true } });
@@ -61,7 +62,9 @@ export async function verDrive(u: UsuarioDrive, vista: Vista, pastaId: string | 
       favorito: estrela.has(l.id),
       compartilhado: dividido.has(l.id),
       nivel: no?.nivel ?? 0,
-      podeOrganizar: nivelNaPasta(u, arvore, l.paiId) >= 2,
+      podeOrganizar: !l.sistema && nivelNaPasta(u, arvore, l.paiId) >= 2,
+      sistema: !!l.sistema,
+      podeApagar: l.sistema ? u.coordenacao && l.paiId !== null : nivelNaPasta(u, arvore, l.paiId) >= 2,
       modificadoEm: (l.excluidoEm ?? l.modificadoEm).toISOString(),
       autor: (l.modificadoPorId && nomes.get(l.modificadoPorId)) || null,
       caminho: no?.caminho ?? [],
@@ -77,7 +80,7 @@ export async function verDrive(u: UsuarioDrive, vista: Vista, pastaId: string | 
     direto: direto && !direto.pasta ? mostrar(direto) : null,
     trilha,
     pastaSumiu: pasta === undefined,
-    podeEnviar: pasta !== undefined && !busca && (pasta ? pasta.nivel >= 2 : vista === "meu" && u.coordenacao),
+    podeEnviar: pasta !== undefined && !pasta?.sistema && !busca && (pasta ? pasta.nivel >= 2 : vista === "meu" && u.coordenacao),
     atividades: atividades.map((a) => ({ id: a.id, texto: `${nomes.get(a.userId) ?? "Alguém que saiu da equipe"} ${a.texto}`, quando: a.createdAt.toISOString() })),
     uso: u.coordenacao ? { nucleo: usoAqui, rede: usoTotal } : null,
   };

@@ -71,6 +71,7 @@ model User {
   codigoAcesso              CodigoAcesso?
   compartilhamentosDrive    CompartilhamentoDrive[]
   favoritosDrive            FavoritoDrive[]
+  assinaturasPush           AssinaturaPush[]
 
   @@index([nucleoId])
 }
@@ -211,16 +212,21 @@ model Turma {
   // Turma arquivada: sai da lista principal; matrículas e histórico são mantidos.
   arquivada    Boolean   @default(false)
   arquivadaEm  DateTime?
+  // Presença com foto ligada pela coordenação para esta turma.
+  presencaFoto Boolean   @default(false)
 
   nucleoId String
   nucleo   Nucleo @relation(fields: [nucleoId], references: [id])
 
-  matriculas  Matricula[]
-  disciplinas TurmaDisciplina[]
-  avisos      Aviso[]
-  frequencias Frequencia[]
-  monitorias  Monitoria[]
-  materiais   Material[]
+  matriculas     Matricula[]
+  disciplinas    TurmaDisciplina[]
+  avisos         Aviso[]
+  frequencias    Frequencia[]
+  monitorias     Monitoria[]
+  materiais      Material[]
+  presencasFoto  PresencaFoto[]
+  diasSemAula    DiaSemAula[]
+  avisosPresenca AvisoPresenca[]
 
   @@index([nucleoId])
 }
@@ -282,6 +288,8 @@ model Estudante {
   materiaisFavoritos      MaterialFavorito[]
   cronogramaConclusoes    CronogramaConclusao[]
   tentativasBanco         TentativaQuestaoBanco[]
+  presencasFoto           PresencaFoto[]
+  autorizacoesFoto        AutorizacaoFoto[]
 }
 
 model Matricula {
@@ -700,6 +708,8 @@ model ItemDrive {
   mime      String?
   tamanho   Int     @default(0)
   miniatura Boolean @default(false)
+  // Preenchido só pelo site ("PRESENCA"): ninguém renomeia, move, copia nem compartilha.
+  sistema   String?
 
   criadoPorId     String?
   modificadoPorId String?
@@ -719,6 +729,8 @@ model ItemDrive {
   versoes           VersaoDrive[]
   compartilhamentos CompartilhamentoDrive[]
   favoritos         FavoritoDrive[]
+  presencaSala      PresencaFoto[]          @relation("FotoDaSala")
+  presencaSelfie    PresencaFoto[]          @relation("FotoSelfie")
 
   @@index([nucleoId, paiId])
   @@index([paiId])
@@ -775,4 +787,79 @@ model AtividadeDrive {
 
   @@index([itemId])
   @@index([nucleoId, createdAt])
+}
+
+// Texto de autorização das fotos, escrito e aprovado pela rede. Cada mudança
+// cria outro registro, e os estudantes precisam autorizar de novo.
+model TextoAutorizacao {
+  id          String   @id @default(cuid())
+  texto       String
+  criadoPorId String
+  createdAt   DateTime @default(now())
+
+  autorizacoes AutorizacaoFoto[]
+}
+
+model AutorizacaoFoto {
+  id         String    @id @default(cuid())
+  aceitaEm   DateTime  @default(now())
+  revogadaEm DateTime?
+
+  estudanteId String
+  estudante   Estudante        @relation(fields: [estudanteId], references: [id], onDelete: Cascade)
+  textoId     String
+  texto       TextoAutorizacao @relation(fields: [textoId], references: [id], onDelete: Restrict)
+
+  @@unique([estudanteId, textoId])
+}
+
+// Uma presença com foto por estudante e por dia ("2026-12-26", horário de Brasília).
+model PresencaFoto {
+  id        String   @id @default(cuid())
+  dia       String
+  createdAt DateTime @default(now())
+
+  estudanteId String
+  estudante   Estudante  @relation(fields: [estudanteId], references: [id], onDelete: Cascade)
+  turmaId     String
+  turma       Turma      @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  salaId      String?
+  sala        ItemDrive? @relation("FotoDaSala", fields: [salaId], references: [id], onDelete: SetNull)
+  selfieId    String?
+  selfie      ItemDrive? @relation("FotoSelfie", fields: [selfieId], references: [id], onDelete: SetNull)
+
+  @@unique([estudanteId, turmaId, dia])
+  @@index([turmaId, dia])
+}
+
+model DiaSemAula {
+  dia     String
+  turmaId String
+  turma   Turma  @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+
+  @@id([turmaId, dia])
+}
+
+// Garante que o aviso de cada turma saia uma vez só por dia.
+model AvisoPresenca {
+  dia       String
+  enviadoEm DateTime @default(now())
+  turmaId   String
+  turma     Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+
+  @@id([turmaId, dia])
+}
+
+// Aparelho que aceitou receber avisos.
+model AssinaturaPush {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

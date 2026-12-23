@@ -27,6 +27,7 @@ const COORDENACAO: GrupoMenu[] = [
     titulo: "Pedagógico",
     itens: [
       { href: "/gestao/frequencia", label: "Frequência", icon: "frequencia" },
+      { href: "/gestao/presenca", label: "Presença com foto", icon: "presenca" },
       { href: "/gestao/monitorias", label: "Monitorias", icon: "monitorias" },
       { href: "/gestao/redacoes", label: "Redação", icon: "redacao" },
       { href: "/gestao/simulados", label: "Simulados", icon: "simulados" },
@@ -94,6 +95,7 @@ const APOIO_PSICOSSOCIAL: GrupoMenu[] = [
     titulo: "Acompanhamento",
     itens: [
       { href: "/gestao/frequencia", label: "Frequência", icon: "frequencia" },
+      { href: "/gestao/presenca", label: "Presença com foto", icon: "presenca" },
       { href: "/gestao/simulados", label: "Simulados", icon: "simulados" },
     ],
   },
@@ -123,6 +125,7 @@ export const MENU_ADMIN: ItemMenu[] = [
   { href: "/admin/usuarios", label: "Usuários", icon: "usuarios" },
   { href: "/admin/questoes", label: "Banco de questões", icon: "questoes" },
   { href: "/admin/conteudo", label: "Conteúdo do site", icon: "formularios" },
+  { href: "/admin/presenca", label: "Presença com foto", icon: "presenca" },
   { href: "/gestao/perfil", label: "Meu perfil", icon: "perfil" },
 ];
 

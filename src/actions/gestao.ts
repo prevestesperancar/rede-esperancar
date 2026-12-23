@@ -1826,6 +1826,10 @@ export async function apagarEstudante(estudanteId: string) {
     throw new Error("Estudante não encontrado neste núcleo.");
   }
 
+  // As fotos de presença vão para a lixeira do Drive; a coordenação decide se apaga de vez.
+  const fotos = await prisma.presencaFoto.findMany({ where: { estudanteId }, select: { salaId: true, selfieId: true } });
+  const idsDasFotos = fotos.flatMap((f) => [f.salaId, f.selfieId]).filter((i): i is string => !!i);
+  if (idsDasFotos.length) await prisma.itemDrive.updateMany({ where: { id: { in: idsDasFotos }, excluidoEm: null }, data: { excluidoEm: new Date(), excluidoPorId: user.id } });
   await prisma.frequencia.deleteMany({ where: { estudanteId } });
   await prisma.simuladoResposta.deleteMany({ where: { estudanteId } });
   await prisma.redacao.deleteMany({ where: { estudanteId } });

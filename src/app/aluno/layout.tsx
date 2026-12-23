@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -5,6 +6,13 @@ import { auth } from "@/lib/auth";
 import { BottomNav } from "@/components/aluno/BottomNav";
 import { NotificationBell } from "@/components/common/NotificationBell";
 import { getNotificacoesDoUsuario, getContagemNaoLidas } from "@/lib/queries/notificacoes";
+
+// Permite colocar o portal na tela de início do celular (no iPhone, é o que libera os avisos).
+export const metadata: Metadata = {
+  manifest: "/estudante.webmanifest",
+  appleWebApp: { capable: true, title: "Esperançar", statusBarStyle: "default" },
+  icons: { apple: "/icone-192.png" },
+};
 
 export default async function AlunoLayout({
   children,

@@ -48,6 +48,13 @@ export async function tamanhoReal(chave: string): Promise<number | null> {
   }
 }
 
+// Confere pelo começo do arquivo se é mesmo uma foto JPEG.
+export async function ehJpeg(chave: string): Promise<boolean> {
+  const r = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: chave, Range: "bytes=0-2" }));
+  const b = await r.Body?.transformToByteArray();
+  return !!b && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+}
+
 export const copiarObjeto = (de: string, para: string) =>
   s3.send(new CopyObjectCommand({ Bucket: BUCKET, Key: para, CopySource: `${BUCKET}/${de.split("/").map(encodeURIComponent).join("/")}` }));
 

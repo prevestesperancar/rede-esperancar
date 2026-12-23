@@ -21,7 +21,9 @@ export function Desenho({ item, grande = false }: { item: ItemVisto; grande?: bo
   const [quebrou, setQuebrou] = useState(false);
   const t = grande ? "w-11 h-11" : "w-5 h-5";
   if (item.pasta) return <Folder aria-hidden="true" className={`${t} text-yellow fill-yellow/25`} />;
-  if (item.miniatura && !quebrou) {
+  // Fotos leves, como as de presença, servem de miniatura para si mesmas.
+  const leve = tipoDoArquivo(item.nome, item.mime) === "imagem" && item.tamanho < 400_000;
+  if ((item.miniatura || leve) && !quebrou) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={enderecoDoArquivo(item.id, `?mini&v=${item.modificadoEm}`)} alt="" loading="lazy" draggable={false} onError={() => setQuebrou(true)} className={grande ? "w-full h-full object-cover" : "w-7 h-7 rounded-md object-cover"} />

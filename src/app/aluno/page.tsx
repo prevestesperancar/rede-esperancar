@@ -7,6 +7,8 @@ import {
 } from "@/lib/queries/aluno";
 import Link from "next/link";
 import { Icone } from "@/components/ui/Icone";
+import { CartaoPresenca } from "@/components/presenca/CartaoPresenca";
+import { situacaoDoEstudante } from "@/lib/presenca-servidor";
 import { GradeCard } from "@/components/aluno/GradeCard";
 
 function diasAte(data: Date) {
@@ -25,7 +27,7 @@ export default async function AlunoDashboardPage() {
   if (!estudante) redirect("/login");
   if (!estudante.objetivoEstudo) redirect("/aluno/objetivo");
 
-  const turma = await getTurmaAtivaDoEstudante(estudante.id);
+  const [turma, presenca] = await Promise.all([getTurmaAtivaDoEstudante(estudante.id), situacaoDoEstudante(session.user.id)]);
   const provas = session.user.nucleoId
     ? await getProximasProvasPorTipo(session.user.nucleoId)
     : { enem: null, uerj: null, outras: [] };
@@ -69,6 +71,8 @@ export default async function AlunoDashboardPage() {
           {primeiroNome[0]}
         </div>
       </div>
+
+      {presenca && <CartaoPresenca s={presenca} />}
 
       {(provas.enem || provas.uerj || provas.outras.length > 0) && (
         <div className="flex flex-wrap gap-2 mb-6">

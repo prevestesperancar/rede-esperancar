@@ -1,4 +1,5 @@
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { abrirSelo, selar } from "@/lib/bilhete";
 import { prisma } from "@/lib/prisma";
 import { ErroDrive, LIMITE_REDE_DRIVE, TAMANHO_MAXIMO_DRIVE, mesmoNome, nomeLivre, nomeValido, tamanhoLegivel } from "@/lib/drive";
 import { arvoreDoDrive, exigirPastaEditavel, registrar, usoDaRede, type UsuarioDrive } from "@/lib/drive-acesso";
@@ -8,19 +9,11 @@ import { apagarObjetos, chaveMini, enderecoDeEnvio, tamanhoReal } from "@/lib/dr
 // consegue registrar como seu um arquivo que não enviou.
 type Bilhete = { chave: string; paiId: string | null; nome: string; mime: string; userId: string; substituir: string | null; ate: number };
 
-const assinar = (corpo: string) => createHmac("sha256", `drive:${process.env.AUTH_SECRET}`).update(corpo).digest("base64url");
-
-export function emitirBilhete(b: Bilhete) {
-  const corpo = Buffer.from(JSON.stringify(b)).toString("base64url");
-  return `${corpo}.${assinar(corpo)}`;
-}
+export const emitirBilhete = (b: Bilhete) => selar("drive", b);
 
 export function lerBilhete(texto: string, userId: string, agora = Date.now()): Bilhete {
-  const [corpo = "", marca = ""] = texto.split(".");
-  const certa = Buffer.from(assinar(corpo));
-  const dada = Buffer.from(marca);
-  if (certa.length !== dada.length || !timingSafeEqual(certa, dada)) throw new ErroDrive("Envio inválido.");
-  const b = JSON.parse(Buffer.from(corpo, "base64url").toString()) as Bilhete;
+  const b = abrirSelo<Bilhete>("drive", texto);
+  if (!b) throw new ErroDrive("Envio inválido.");
   if (b.userId !== userId) throw new ErroDrive("Envio inválido.");
   if (b.ate < agora) throw new ErroDrive("O envio demorou demais. Tente de novo.");
   return b;
@@ -41,6 +34,7 @@ export async function prepararEnvioDrive(
   const arvore = await arvoreDoDrive(u);
   const alvo = p.substituir ? arvore.get(p.substituir) : null;
   if (p.substituir && (!alvo || alvo.pasta)) throw new ErroDrive("O arquivo que seria substituído não existe mais.");
+  if (alvo?.sistema) throw new ErroDrive("As fotos de presença não podem ser trocadas.");
   const paiId = alvo ? alvo.paiId : p.paiId;
   if (alvo ? alvo.nivel < 2 : true) exigirPastaEditavel(u, arvore, paiId);
 

@@ -179,15 +179,15 @@ export function Drive({ dados, vista, pastaId, busca, coordenacao }: { dados: Da
     }
     const todas: (Opcao | false)[] = [
       { rotulo: "Baixar", Icone: Download, fazer: () => baixar([i]) },
-      coordenacao && { rotulo: "Compartilhar", Icone: UserPlus, fazer: () => setJanela({ tipo: "compartilhar", item: i }) },
+      coordenacao && !i.sistema && { rotulo: "Compartilhar", Icone: UserPlus, fazer: () => setJanela({ tipo: "compartilhar", item: i }) },
       { rotulo: "Copiar link", Icone: Link2, fazer: () => copiarLink(i) },
       { rotulo: i.favorito ? "Tirar a estrela" : "Marcar com estrela", Icone: Star, fazer: () => rodar(favoritarDrive([i.id], !i.favorito)) },
       i.podeOrganizar && { rotulo: "Renomear", Icone: Pencil, fazer: () => setJanela({ tipo: "renomear", item: i }) },
       i.podeOrganizar && { rotulo: "Mover para…", Icone: FolderInput, fazer: () => setJanela({ tipo: "mover", itens: [i] }) },
       i.podeOrganizar && !i.pasta && { rotulo: "Fazer uma cópia", Icone: Copy, fazer: () => rodar(copiarDrive(i.id)) },
-      i.nivel >= 2 && !i.pasta && { rotulo: "Enviar nova versão", Icone: Upload, fazer: () => setVersaoDe(i) },
+      i.nivel >= 2 && !i.pasta && !i.sistema && { rotulo: "Enviar nova versão", Icone: Upload, fazer: () => setVersaoDe(i) },
       { rotulo: "Detalhes e versões", Icone: Info, fazer: () => setJanela({ tipo: "detalhes", item: i }) },
-      i.podeOrganizar && { rotulo: "Mandar para a lixeira", Icone: Trash2, perigo: true, fazer: () => rodar(mandarParaLixeira([i.id])) },
+      i.podeApagar && { rotulo: "Mandar para a lixeira", Icone: Trash2, perigo: true, fazer: () => rodar(mandarParaLixeira([i.id])) },
     ];
     return todas.filter((o): o is Opcao => !!o);
   }
@@ -298,7 +298,7 @@ export function Drive({ dados, vista, pastaId, busca, coordenacao }: { dados: Da
               {dados.trilha.map((t, i) => (
                 <span key={t.id} className="flex items-center gap-1">
                   <ChevronRight className="w-4 h-4 text-ink-soft" aria-hidden="true" />
-                  {i === dados.trilha.length - 1 ? <span aria-current="page" className="px-2 py-1 break-words">{t.nome}</span> : <Link href={`/gestao/drive?pasta=${t.id}`} {...destino(t.id)} className={`px-2 py-1 rounded-lg hover:bg-surface ${alvo === t.id ? "bg-yellow/30" : ""}`}>{t.nome}</Link>}
+                  {i === dados.trilha.length - 1 ? <span aria-current="page" className="px-2 py-1 break-words">{t.nome}</span> : <Link href={`/gestao/drive?pasta=${t.id}`} {...destino(t.id, dados.podeEnviar)} className={`px-2 py-1 rounded-lg hover:bg-surface ${alvo === t.id ? "bg-yellow/30" : ""}`}>{t.nome}</Link>}
                 </span>
               ))}
             </nav>
@@ -358,7 +358,7 @@ export function Drive({ dados, vista, pastaId, busca, coordenacao }: { dados: Da
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
           {itens.map((i) => (
             <li
-              key={i.id} data-item={i.id} draggable={i.podeOrganizar && !i.naLixeira} onDragStart={pegarArrasto(i)} {...destino(i.id, i.pasta && i.nivel >= 2 && !i.naLixeira)}
+              key={i.id} data-item={i.id} draggable={i.podeOrganizar && !i.naLixeira} onDragStart={pegarArrasto(i)} {...destino(i.id, i.pasta && i.nivel >= 2 && !i.sistema && !i.naLixeira)}
               onContextMenu={(e) => { e.preventDefault(); abrirMenu(i.id, e.clientX, e.clientY); }}
               className={`rounded-[18px] bg-surface border overflow-hidden ${alvo === i.id || marcados.has(i.id) ? "border-yellow ring-2 ring-yellow/50" : "border-border"}`}
             >
@@ -375,7 +375,7 @@ export function Drive({ dados, vista, pastaId, busca, coordenacao }: { dados: Da
           </li>
           {itens.map((i) => (
             <li
-              key={i.id} data-item={i.id} draggable={i.podeOrganizar && !i.naLixeira} onDragStart={pegarArrasto(i)} {...destino(i.id, i.pasta && i.nivel >= 2 && !i.naLixeira)}
+              key={i.id} data-item={i.id} draggable={i.podeOrganizar && !i.naLixeira} onDragStart={pegarArrasto(i)} {...destino(i.id, i.pasta && i.nivel >= 2 && !i.sistema && !i.naLixeira)}
               onContextMenu={(e) => { e.preventDefault(); abrirMenu(i.id, e.clientX, e.clientY); }}
               className={`flex items-center gap-3 px-4 py-1.5 ${alvo === i.id ? "bg-yellow/30" : marcados.has(i.id) ? "bg-yellow/10" : "hover:bg-paper/60"}`}
             >

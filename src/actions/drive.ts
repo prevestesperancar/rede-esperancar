@@ -126,7 +126,7 @@ export async function favoritarDrive(ids: string[], marcar: boolean) {
 
 export async function mandarParaLixeira(ids: string[]) {
   return fazer(async (u) => {
-    const nos = exigirOrganizar(u, await arvoreDoDrive(u), idsValidos(ids));
+    const nos = exigirOrganizar(u, await arvoreDoDrive(u), idsValidos(ids), true);
     await prisma.$transaction([
       prisma.itemDrive.updateMany({ where: { id: { in: nos.map((n) => n.id) } }, data: { excluidoEm: new Date(), excluidoPorId: u.id } }),
       prisma.atividadeDrive.createMany({ data: nos.map((n) => ({ itemId: n.id, userId: u.id, nucleoId: u.nucleoId, texto: `mandou “${n.nome}” para a lixeira` })) }),
@@ -150,6 +150,7 @@ export async function restaurarDrive(ids: string[]) {
     for (const i of itens) {
       // Se a pasta de origem também foi apagada, volta para o início do Drive.
       const volta = i.paiId === null || arvore.has(i.paiId);
+      if (!volta && i.sistema) throw new ErroDrive("Restaure primeiro a pasta de onde esta foto saiu.");
       if (!volta) soltos++;
       const paiId = volta ? i.paiId : null;
       const nome = nomeLivre(i.nome, await nomesEm(u.nucleoId, paiId));
@@ -288,6 +289,7 @@ export async function compartilharDrive(id: string, todos: string, pessoas: { id
     soCoordenacao(u);
     const no = (await arvoreDoDrive(u)).get(id);
     if (!no) throw new ErroDrive("Este item não existe mais.");
+    if (no.sistema) throw new ErroDrive("As fotos de presença não podem ser compartilhadas.");
     const papelOk = (p: string) => p === "LEITOR" || p === "EDITOR";
     if ((todos && !papelOk(todos)) || pessoas.some((p) => !papelOk(p.papel))) throw new ErroDrive("Permissão inválida.");
     const daqui = await prisma.user.findMany({

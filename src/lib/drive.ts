@@ -22,6 +22,8 @@ export type ItemVisto = {
   nivel: number;
   // Renomear, mover e mandar para a lixeira exigem edição na pasta de fora.
   podeOrganizar: boolean;
+  podeApagar: boolean;
+  sistema: boolean;
   modificadoEm: string;
   autor: string | null;
   caminho: string[];

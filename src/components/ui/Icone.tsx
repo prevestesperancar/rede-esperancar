@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, GraduationCap, School, Users, BookOpen, MessageSquare, Puzzle, PenLine,
   CalendarDays, Megaphone, ClipboardList, CircleHelp, Palette, Image as ImagemIcone, BarChart3,
-  FolderOpen, FileText, HardDrive, KeyRound, Presentation, Bell, Settings, LogOut, UserRound,
+  FolderOpen, FileText, HardDrive, Camera, KeyRound, Presentation, Bell, Settings, LogOut, UserRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -26,6 +26,7 @@ export const ICONES: Record<string, LucideIcon> = {
   inscricoes: FileText,
   usuarios: KeyRound,
   drive: HardDrive,
+  presenca: Camera,
   apresentacao: Presentation,
   notificacoes: Bell,
   config: Settings,

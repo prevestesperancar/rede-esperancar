@@ -2,17 +2,14 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { buscarContaPorEmail } from "@/lib/conta";
-
-// Aumente este número para desconectar todo mundo: sessões de versões anteriores
-// deixam de valer e cada pessoa precisa entrar de novo.
-const VERSAO_SESSAO = 2;
+import { DURACAO_SESSAO_S, VERSAO_SESSAO, sessaoValida } from "@/lib/sessao";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   // Necessário no Vercel: sem isso, o NextAuth pode rejeitar o cookie de
   // sessão se o domínio real não bater exatamente com AUTH_URL, o que
   // aparenta um "logout" aleatório ao navegar pelo portal.
   trustHost: true,
-  session: { strategy: "jwt" },
+  session: { strategy: "jwt", maxAge: DURACAO_SESSAO_S },
   pages: { signIn: "/login" },
   providers: [
     Credentials({
@@ -49,8 +46,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.nucleoId = user.nucleoId;
         token.precisaTrocarSenha = user.precisaTrocarSenha;
         token.versaoSessao = VERSAO_SESSAO;
+        token.entrouEm = Date.now();
       }
-      if (token.versaoSessao !== VERSAO_SESSAO) return null;
+      if (!sessaoValida(token)) return null;
       return token;
     },
     session: async ({ session, token }) => {

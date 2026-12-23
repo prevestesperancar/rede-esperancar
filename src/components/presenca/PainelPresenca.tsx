@@ -62,7 +62,7 @@ export function PainelPresenca(p: Dados) {
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4 text-sm">
-        <p><b>{diaLegivel(p.dia)}.</b> {turma.ligada ? janela : "A presença com foto está desligada nesta turma."} {comFoto} de {p.estudantes.length} com foto.</p>
+        <p><b>{diaLegivel(p.dia)}.</b> {turma.ligada ? janela : "A presença com foto está desligada nesta turma."} {comFoto} de {p.estudantes.length} com foto.{turma.ligada && " Quem registra com foto já fica presente, sem precisar confirmar."}</p>
         {p.coordenacao && turma.ligada && passado && p.inicio && !p.semAula && semRegistro > 0 && (
           <button type="button" disabled={indo} className={CONTROLE_BOTAO} onClick={() => confirm(`Marcar falta para ${semRegistro} ${semRegistro === 1 ? "estudante" : "estudantes"} sem registro na ${nomePeriodo} de ${diaLegivel(p.dia)}?`) && rodar(() => marcarFaltasRestantes(turma.id, p.dia, p.periodo))}>
             Marcar falta de quem não registrou ({semRegistro})
@@ -90,7 +90,7 @@ export function PainelPresenca(p: Dados) {
               {p.coordenacao && p.dia <= p.hoje && (
                 <div className="flex gap-3 mt-auto text-xs font-bold">
                   {e.presente !== true && <button type="button" disabled={indo} onClick={() => rodar(() => marcarPresencaManual(turma.id, e.id, p.dia, p.periodo, true))} className="text-teal">Marcar presença</button>}
-                  {e.presente !== false && <button type="button" disabled={indo} onClick={() => rodar(() => marcarPresencaManual(turma.id, e.id, p.dia, p.periodo, false))} className="text-terracotta">Marcar falta</button>}
+                  {e.presente !== false && <button type="button" disabled={indo} onClick={() => rodar(() => marcarPresencaManual(turma.id, e.id, p.dia, p.periodo, false))} className="text-terracotta">{e.hora && e.presente ? "Corrigir para falta" : "Marcar falta"}</button>}
                 </div>
               )}
             </div>

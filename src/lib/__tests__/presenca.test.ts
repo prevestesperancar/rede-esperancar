@@ -24,7 +24,9 @@ describe("presença com foto", () => {
   });
   it("à noite é uma só, e período curto não fica sem presença", () => {
     expect(curto(periodosDoDia("qua", [aula("Quarta-feira", "18:30", "19:20"), aula("Quarta-feira", "20:30", "21:30")], null))).toEqual(["NOITE 18:30-20:30"]);
-    expect(curto(periodosDoDia("qua", [aula("Quarta-feira", "20:25", "21:15")], null))).toEqual(["NOITE 20:25-20:45"]);
+    expect(curto(periodosDoDia("qua", [aula("Quarta-feira", "20:25", "21:15")], null))).toEqual(["NOITE 20:25-21:05"]);
+    expect(curto(periodosDoDia("qua", [aula("Quarta-feira", "19:00", "20:20")], null))).toEqual(["NOITE 19:00-19:40"]);
+    expect(curto(periodosDoDia("qua", [aula("Quarta-feira", "19:00", "19:30")], null))).toEqual(["NOITE 19:00-19:30"]);
   });
   it("sem grade, usa o horário da turma e separa manhã e tarde", () => {
     expect(curto(periodosDoDia("sab", [], [{ dia: "sab", inicio: "09:00", fim: "17:00" }]))).toEqual(["MANHA 09:00-11:00", "TARDE 13:00-16:00"]);

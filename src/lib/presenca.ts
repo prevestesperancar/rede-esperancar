@@ -4,7 +4,7 @@ import { emHora, emMinutos } from "./conflitos-grade";
 // Uma presença por período: abre no início das aulas e fecha 1 hora antes do fim do período.
 export const FECHA_ANTES_MIN = 60;
 // Em períodos curtos demais para essa regra, fica aberta pelo menos este tempo.
-export const JANELA_MINIMA_MIN = 20;
+export const JANELA_MINIMA_MIN = 40;
 // Quem começou a tempo ainda consegue terminar o envio.
 export const FOLGA_ENVIO_MIN = 3;
 // Quem muda a grade avisa por esta etiqueta, para o horário novo valer na hora.

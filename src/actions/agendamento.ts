@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { PAPEL_MONITOR, daMonitoria, nomeCurto } from "@/lib/monitor";
 
 async function requireEstudante() {
   const session = await auth();
@@ -14,7 +15,13 @@ async function requireEstudante() {
   return { session, estudante };
 }
 
-const PAPEIS_QUE_PODEM_REMARCAR = ["PROFESSOR", "APOIO_PSICOSSOCIAL", "ADMIN", "ESTUDANTE"];
+// O monitor recebe só o primeiro nome e a inicial do estudante.
+function nomePara(role: string | undefined, nome: string | null | undefined) {
+  if (!nome) return "Um estudante";
+  return role === PAPEL_MONITOR ? nomeCurto(nome) : nome;
+}
+
+const PAPEIS_QUE_PODEM_REMARCAR = ["PROFESSOR", "MONITOR", "APOIO_PSICOSSOCIAL", "ADMIN", "ESTUDANTE"];
 
 export async function remarcarSolicitacao(solicitacaoId: string): Promise<string | undefined> {
   const session = await auth();
@@ -38,6 +45,15 @@ export async function remarcarSolicitacao(solicitacaoId: string): Promise<string
     solicitacao.tipo === "MONITORIA" &&
     solicitacao.professorId !== session.user.id &&
     session.user.role !== "ADMIN"
+  ) {
+    return "Essa solicitação não é sua.";
+  }
+  // Conversas com o apoio psicossocial só podem ser remarcadas pelo apoio do próprio núcleo.
+  if (
+    !solicitanteEhEstudante &&
+    solicitacao.tipo === "APOIO" &&
+    session.user.role !== "ADMIN" &&
+    (session.user.role !== "APOIO_PSICOSSOCIAL" || solicitacao.nucleoId !== session.user.nucleoId)
   ) {
     return "Essa solicitação não é sua.";
   }
@@ -105,11 +121,11 @@ export async function solicitarMonitoria(
   const professorId = formData.get("professorId") as string;
   const mensagem = formData.get("mensagem") as string;
 
-  if (!professorId) return "Escolha um professor.";
+  if (!professorId) return "Escolha com quem você quer a monitoria.";
 
   const professor = await prisma.user.findUnique({ where: { id: professorId } });
-  if (!professor || professor.nucleoId !== session.user.nucleoId || professor.role !== "PROFESSOR") {
-    return "Professor não encontrado neste núcleo.";
+  if (!professor || professor.nucleoId !== session.user.nucleoId || !daMonitoria(professor.role)) {
+    return "Pessoa não encontrada neste núcleo.";
   }
 
   await prisma.solicitacaoAgendamento.create({
@@ -126,8 +142,8 @@ export async function solicitarMonitoria(
     data: {
       userId: professorId,
       tipo: "AGENDAMENTO",
-      mensagem: `${session.user.name ?? "Um estudante"} pediu uma monitoria.`,
-      link: "/gestao/monitorias",
+      mensagem: `${nomePara(professor.role, session.user.name)} pediu uma monitoria.`,
+      link: "/gestao/solicitacoes",
     },
   });
 
@@ -135,7 +151,7 @@ export async function solicitarMonitoria(
   revalidatePath("/aluno/monitorias");
   revalidatePath("/gestao/monitorias");
   revalidatePath("/gestao");
-  return "Solicitação enviada! O professor vai sugerir horários.";
+  return "Solicitação enviada! Você vai receber sugestões de horário.";
 }
 
 export async function solicitarApoio(
@@ -182,7 +198,7 @@ export async function responderSolicitacao(
   formData: FormData
 ) {
   const session = await auth();
-  if (!session?.user || !["PROFESSOR", "APOIO_PSICOSSOCIAL", "ADMIN"].includes(session.user.role)) {
+  if (!session?.user || !["PROFESSOR", "MONITOR", "APOIO_PSICOSSOCIAL", "ADMIN"].includes(session.user.role)) {
     return "Não autorizado.";
   }
 
@@ -243,7 +259,7 @@ export async function responderSolicitacao(
         tipo: "AGENDAMENTO",
         mensagem:
           solicitacao.tipo === "MONITORIA"
-            ? "O professor sugeriu horários pra sua monitoria — escolha um."
+            ? "Chegaram horários pra sua monitoria. Escolha um."
             : "O apoio psicossocial sugeriu horários pra conversar — escolha um.",
         link: solicitacao.tipo === "MONITORIA" ? "/aluno/monitorias" : "/aluno/apoio",
       },
@@ -264,7 +280,10 @@ export async function escolherHorarioSolicitacao(
 ): Promise<string | undefined> {
   const { session, estudante } = await requireEstudante();
 
-  const solicitacao = await prisma.solicitacaoAgendamento.findUnique({ where: { id: solicitacaoId } });
+  const solicitacao = await prisma.solicitacaoAgendamento.findUnique({
+    where: { id: solicitacaoId },
+    include: { professor: { select: { role: true } } },
+  });
   if (!solicitacao || solicitacao.estudanteId !== estudante.id) return "Solicitação não encontrada.";
   if (solicitacao.status !== "AGUARDANDO_ESCOLHA") return "Essa solicitação não está mais aguardando escolha.";
 
@@ -295,10 +314,10 @@ export async function escolherHorarioSolicitacao(
       data: {
         userId: destinatarioId,
         tipo: "AGENDAMENTO",
-        mensagem: `${session.user.name ?? "O estudante"} confirmou um horário de ${
+        mensagem: `${nomePara(solicitacao.professor?.role, session.user.name)} confirmou um horário de ${
           solicitacao.tipo === "MONITORIA" ? "monitoria" : "conversa"
         }.`,
-        link: solicitacao.tipo === "MONITORIA" ? "/gestao/monitorias" : "/gestao",
+        link: "/gestao/solicitacoes",
       },
     });
   }

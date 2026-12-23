@@ -35,6 +35,7 @@ export function EditarAcessoNucleoForm({
           <option value="PROFESSOR">Professor(a)</option>
           <option value="APOIO_PSICOSSOCIAL">Apoio psicossocial</option>
           <option value="APOIO_PEDAGOGICO">Apoio pedagógico</option>
+          <option value="MONITOR">Monitor(a)</option>
         </select>
         <button
           type="submit"

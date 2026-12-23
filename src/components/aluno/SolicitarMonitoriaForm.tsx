@@ -12,13 +12,13 @@ export function SolicitarMonitoriaForm({
 
   return (
     <form action={action} className="bg-surface border border-border rounded-2xl p-4 flex flex-col gap-2.5">
-      <div className="font-bold text-sm">Solicitar monitoria com um professor</div>
+      <div className="font-bold text-sm">Solicitar monitoria individual</div>
       <select
         name="professorId"
         required
         className="rounded-xl border border-border-strong px-3.5 py-2.5 text-sm outline-none focus:border-ink bg-surface"
       >
-        <option value="">Escolha o professor</option>
+        <option value="">Escolha com quem</option>
         {professores.map((p) => (
           <option key={p.id} value={p.id}>
             {p.nome}

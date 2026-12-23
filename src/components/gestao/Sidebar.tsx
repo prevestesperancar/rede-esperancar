@@ -15,6 +15,7 @@ const ROLE_LABEL: Record<string, string> = {
   PROFESSOR: "Professor(a)",
   APOIO_PSICOSSOCIAL: "Apoio psicossocial",
   APOIO_PEDAGOGICO: "Apoio pedagógico",
+  MONITOR: "Monitor(a)",
   ADMIN: "Admin",
 };
 

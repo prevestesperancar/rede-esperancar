@@ -88,6 +88,8 @@ export default async function TurmasPage({
         </div>
         {turmaSelecionada && (
           <GradeSemanal
+            key={turmaSelecionada.id}
+            editavel={["COORDENACAO", "ADMIN"].includes(session.user.role) || pedagogico}
             aulas={turmaSelecionada.disciplinas.map((d) => ({
               id: d.id,
               diaSemana: d.diaSemana,

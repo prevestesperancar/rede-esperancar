@@ -10,19 +10,21 @@ import {
   getSolicitacoesAguardandoEscolhaDoProfessor,
   getSolicitacoesConfirmadasDoProfessor,
 } from "@/lib/queries/agendamento";
+import { daMonitoria, nomeCurto } from "@/lib/monitor";
 import { getNucleoNome } from "@/lib/queries/gestao";
 import { SolicitacoesPendentesCard } from "@/components/gestao/SolicitacoesPendentesCard";
 import { SolicitacoesAguardandoEscolhaCard } from "@/components/gestao/SolicitacoesAguardandoEscolhaCard";
 import { SolicitacoesConfirmadasCard } from "@/components/gestao/SolicitacoesConfirmadasCard";
 
-const PERMITIDOS = ["APOIO_PSICOSSOCIAL", "PROFESSOR", "ADMIN"];
+const PERMITIDOS = ["APOIO_PSICOSSOCIAL", "PROFESSOR", "MONITOR", "ADMIN"];
 
 export default async function SolicitacoesPage() {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
   if (!PERMITIDOS.includes(session.user.role)) redirect("/gestao");
 
-  const isProfessor = session.user.role === "PROFESSOR";
+  const isProfessor = daMonitoria(session.user.role);
+  const ehMonitor = session.user.role === "MONITOR";
 
   const [pendentes, aguardando, confirmadas, nucleoNome, nucleo] = await Promise.all([
     isProfessor
@@ -43,6 +45,10 @@ export default async function SolicitacoesPage() {
 
   const link = isProfessor ? nucleo?.linkMonitoriaProfessor ?? null : nucleo?.linkApoioPsicossocial ?? null;
 
+  // O monitor vê só o primeiro nome e a inicial; nada além disso sai do servidor.
+  const paraTela = <T extends { estudante: { user: { nome: string } } }>(lista: T[]) =>
+    lista.map((s) => ({ ...s, estudante: { user: { nome: ehMonitor ? nomeCurto(s.estudante.user.nome) : s.estudante.user.nome } } }));
+
   return (
     <div>
       <CabecalhoNucleo nome={nucleoNome} />
@@ -50,14 +56,14 @@ export default async function SolicitacoesPage() {
         Solicitações de {isProfessor ? "monitoria" : "apoio psicossocial"}
       </h1>
 
-      <SolicitacoesPendentesCard titulo="Aguardando sua resposta" solicitacoes={pendentes} />
+      <SolicitacoesPendentesCard titulo="Aguardando sua resposta" solicitacoes={paraTela(pendentes)} />
       <SolicitacoesAguardandoEscolhaCard
         titulo="Aguardando o estudante escolher um horário"
-        solicitacoes={aguardando}
+        solicitacoes={paraTela(aguardando)}
       />
       <SolicitacoesConfirmadasCard
         titulo={isProfessor ? "Monitorias confirmadas" : "Conversas confirmadas"}
-        solicitacoes={confirmadas}
+        solicitacoes={paraTela(confirmadas)}
         link={link}
       />
 

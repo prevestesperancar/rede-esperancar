@@ -1,6 +1,8 @@
 "use server";
 
 import { DIAS_GRADE, erroNosHorarios, horaValida, lerHorarios, textoDosHorarios } from "@/lib/horario-turma";
+import { conflitosDaAula, emHora, emMinutos } from "@/lib/conflitos-grade";
+import { PAPEIS_DE_MONITORIA } from "@/lib/monitor";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
@@ -456,6 +458,20 @@ export async function apagarProva(provaId: string) {
   revalidatePath("/aluno");
 }
 
+// Professor cuida das próprias monitorias; os outros papéis escolhem o responsável no formulário.
+// Devolve undefined quando o formulário não trouxe a escolha, para não mexer no que já estava.
+async function responsavelDaMonitoria(user: UsuarioSessao, formData: FormData) {
+  if (user.role === "PROFESSOR") return { id: user.id };
+  const valor = formData.get("responsavelId");
+  if (valor === null) return { id: undefined };
+  if (valor === "") return { id: null };
+  const pessoa = await prisma.user.findFirst({
+    where: { id: String(valor), nucleoId: user.nucleoId ?? "", role: { in: [...PAPEIS_DE_MONITORIA] } },
+    select: { id: true },
+  });
+  return pessoa ?? "Responsável não encontrado neste núcleo.";
+}
+
 export async function criarMonitoria(_prevState: string | undefined, formData: FormData) {
   const user = await requireGestao("monitorias");
 
@@ -472,6 +488,8 @@ export async function criarMonitoria(_prevState: string | undefined, formData: F
     return "Preencha dia e horário.";
   }
   if (escopo === "turma" && !turmaId) return "Escolha a turma.";
+  const responsavel = await responsavelDaMonitoria(user, formData);
+  if (typeof responsavel === "string") return responsavel;
 
   await prisma.monitoria.create({
     data: {
@@ -479,7 +497,7 @@ export async function criarMonitoria(_prevState: string | undefined, formData: F
       criadoPorId: user.id,
       global: escopo === "todos",
       turmaId: escopo === "turma" ? turmaId : null,
-      professorId: user.role === "PROFESSOR" ? user.id : null,
+      professorId: responsavel.id ?? null,
       disciplinaId: disciplinaId || null,
       diaSemana,
       horaInicio,
@@ -528,10 +546,12 @@ export async function editarMonitoria(_prevState: string | undefined, formData: 
     return "Você só pode editar monitorias vinculadas a você.";
   }
   if (!diaSemana || !horaInicio || !horaFim) return "Preencha dia e horário.";
+  const responsavel = await responsavelDaMonitoria(user, formData);
+  if (typeof responsavel === "string") return responsavel;
 
   await prisma.monitoria.update({
     where: { id: monitoriaId },
-    data: { diaSemana, horaInicio, horaFim, materiais, link, disciplinaId: disciplinaId || null },
+    data: { diaSemana, horaInicio, horaFim, materiais, link, disciplinaId: disciplinaId || null, professorId: responsavel.id },
   });
 
   revalidatePath("/gestao/monitorias");
@@ -580,6 +600,65 @@ export async function criarDisciplinaGrade(
   revalidatePath("/gestao/turmas");
   revalidatePath("/aluno");
   return undefined;
+}
+
+// Muda uma aula de dia/horário. Sem `confirmar`, só confere os conflitos e não grava nada.
+export async function moverAula(dados: {
+  aulaId: string;
+  de: { diaSemana: string; horaInicio: string };
+  diaSemana: string;
+  horaInicio: string;
+  confirmar: boolean;
+}): Promise<{ ok: boolean; mensagem: string; conflitos: string[] }> {
+  const user = await requireCoordenacao("turmas");
+  const recusar = (mensagem: string, conflitos: string[] = []) => ({ ok: false, mensagem, conflitos });
+
+  const aula = await prisma.turmaDisciplina.findUnique({
+    where: { id: String(dados.aulaId) },
+    include: { turma: true, disciplina: true, professor: { select: { nome: true } } },
+  });
+  if (!aula || (user.role !== "ADMIN" && aula.turma.nucleoId !== user.nucleoId)) return recusar("Aula não encontrada neste núcleo.");
+  const jaMudou = "Outra pessoa mudou esta aula agora há pouco. Atualize a página e tente de novo.";
+  if (aula.diaSemana !== dados.de?.diaSemana || aula.horaInicio !== dados.de?.horaInicio) return recusar(jaMudou);
+
+  const diaSemana = String(dados.diaSemana);
+  const horaInicio = String(dados.horaInicio);
+  if (!DIAS_GRADE.includes(diaSemana) && diaSemana !== aula.diaSemana) return recusar("Dia inválido.");
+  if (!horaValida(horaInicio)) return recusar("Preencha o horário de início.");
+  const termino = emMinutos(horaInicio) + emMinutos(aula.horaFim) - emMinutos(aula.horaInicio);
+  if (termino >= 24 * 60) return recusar("A aula terminaria depois da meia-noite.");
+  const horaFim = emHora(termino);
+
+  const [outras, monitorias] = await Promise.all([
+    prisma.turmaDisciplina.findMany({
+      where: { id: { not: aula.id }, OR: [{ turmaId: aula.turmaId }, { professorId: aula.professorId, turma: { arquivada: false } }] },
+      include: { turma: { select: { nome: true } }, disciplina: { select: { nome: true } } },
+    }),
+    prisma.monitoria.findMany({
+      where: { professorId: aula.professorId },
+      select: { diaSemana: true, horaInicio: true, horaFim: true },
+    }),
+  ]);
+  const professor = aula.professor.nome;
+  const conflitos = conflitosDaAula(
+    { ...aula, turma: aula.turma.nome, disciplina: aula.disciplina.nome, professor, diaSemana, horaInicio, horaFim },
+    outras.map((o) => ({ ...o, turma: o.turma.nome, disciplina: o.disciplina.nome, professor })),
+    monitorias
+  );
+  if (conflitos.length > 0) return recusar("Não dá para mudar para este horário:", conflitos);
+  if (dados.confirmar !== true) return { ok: true, mensagem: "Sem conflitos.", conflitos: [] };
+
+  const { count } = await prisma.turmaDisciplina.updateMany({
+    where: { id: aula.id, diaSemana: aula.diaSemana, horaInicio: aula.horaInicio },
+    data: { diaSemana, horaInicio, horaFim },
+  });
+  if (count === 0) return recusar(jaMudou);
+
+  revalidatePath("/gestao/turmas");
+  revalidatePath("/gestao");
+  revalidatePath("/aluno");
+  revalidatePath("/aluno/turma");
+  return { ok: true, mensagem: `Pronto! ${aula.disciplina.nome} agora é ${diaSemana}, das ${horaInicio} às ${horaFim}.`, conflitos: [] };
 }
 
 export async function apagarDisciplinaGrade(turmaDisciplinaId: string) {
@@ -1294,7 +1373,7 @@ export async function apagarAviso(avisoId: string) {
   revalidatePath("/gestao/avisos");
 }
 
-const PAPEIS_NUCLEO_EDITAVEIS = ["PROFESSOR", "APOIO_PSICOSSOCIAL", PAPEL_PEDAGOGICO];
+const PAPEIS_NUCLEO_EDITAVEIS = ["PROFESSOR", "APOIO_PSICOSSOCIAL", PAPEL_PEDAGOGICO, "MONITOR"];
 
 export async function criarUsuarioNucleo(_prevState: string | undefined, formData: FormData) {
   const gestor = await requireCoordenacao();
@@ -1319,7 +1398,7 @@ export async function criarUsuarioNucleo(_prevState: string | undefined, formDat
       nome,
       email,
       passwordHash,
-      role: role as "PROFESSOR" | "APOIO_PSICOSSOCIAL" | "APOIO_PEDAGOGICO",
+      role: role as "PROFESSOR" | "APOIO_PSICOSSOCIAL" | "APOIO_PEDAGOGICO" | "MONITOR",
       areasPedagogicas: role === PAPEL_PEDAGOGICO ? TODAS_AREAS : [],
       nucleoId: gestor.nucleoId!,
     },
@@ -1357,7 +1436,7 @@ export async function alterarAcessoUsuarioNucleo(
     where: { id: userId },
     data: {
       email,
-      role: role as "PROFESSOR" | "APOIO_PSICOSSOCIAL" | "APOIO_PEDAGOGICO",
+      role: role as "PROFESSOR" | "APOIO_PSICOSSOCIAL" | "APOIO_PEDAGOGICO" | "MONITOR",
       // Ao virar apoio pedagógico começa com tudo ligado; ao deixar de ser, zera.
       ...(role !== usuario.role ? { areasPedagogicas: role === PAPEL_PEDAGOGICO ? TODAS_AREAS : [] } : {}),
     },

@@ -11,7 +11,7 @@ type Solicitacao = {
   opcao2: Date | null;
   opcao3: Date | null;
   escolhaData: Date | null;
-  professor?: { nome: string; materia?: string | null } | null;
+  professor?: { nome: string; role?: string; materia?: string | null } | null;
   respondidoPor?: { nome: string; materia?: string | null } | null;
 };
 
@@ -40,7 +40,7 @@ export function MinhasSolicitacoesList({
     <div className="flex flex-col gap-3">
       {solicitacoes.map((s) => {
         const pessoa = s.professor ?? s.respondidoPor;
-        const funcao = s.professor ? s.professor.materia || "Professor(a)" : "Apoio psicossocial";
+        const funcao = s.professor ? s.professor.materia || (s.professor.role === "MONITOR" ? "Monitor(a)" : "Professor(a)") : "Apoio psicossocial";
         return (
         <div key={s.id} className="bg-surface border border-border rounded-2xl p-4">
           {pessoa && (

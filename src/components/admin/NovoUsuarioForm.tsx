@@ -8,6 +8,7 @@ const ROLES = [
   { value: "COORDENACAO", label: "Coordenação" },
   { value: "APOIO_PSICOSSOCIAL", label: "Apoio psicossocial" },
   { value: "APOIO_PEDAGOGICO", label: "Apoio pedagógico" },
+  { value: "MONITOR", label: "Monitor(a)" },
   { value: "ADMIN", label: "Admin" },
 ];
 

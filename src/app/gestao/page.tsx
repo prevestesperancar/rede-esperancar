@@ -22,7 +22,7 @@ import { ApagarItemButton } from "@/components/gestao/ApagarItemButton";
 import { FrequenciaDashboard } from "@/components/gestao/FrequenciaDashboard";
 import { PerfilEstudantesChart } from "@/components/gestao/PerfilEstudantesChart";
 import { AniversariantesCard } from "@/components/gestao/AniversariantesCard";
-import { getSolicitacoesAtrasadas, getContagemAtendimentosSemana } from "@/lib/queries/agendamento";
+import { getSolicitacoesAtrasadas, getContagemAtendimentosSemana, getContagemMonitoriaPendentes } from "@/lib/queries/agendamento";
 import { SolicitacoesAtrasadasCard } from "@/components/gestao/SolicitacoesAtrasadasCard";
 
 export default async function GestaoDashboardPage({
@@ -53,6 +53,33 @@ export default async function GestaoDashboardPage({
         {areas.length === 0 && (
           <p className="text-sm text-ink-soft">Nenhuma área liberada ainda. Fale com a coordenação do seu núcleo.</p>
         )}
+      </div>
+    );
+  }
+
+  if (session.user.role === "MONITOR") {
+    const [nucleoNome, monitorias, pedidos] = await Promise.all([
+      getNucleoNome(nucleoId),
+      getMonitoriasDoProfessor(session.user.id),
+      getContagemMonitoriaPendentes(session.user.id),
+    ]);
+    const cartoes = [
+      { href: "/gestao/monitorias", titulo: "Minha grade", texto: monitorias.length === 1 ? "1 monitoria por semana" : `${monitorias.length} monitorias por semana` },
+      { href: "/gestao/solicitacoes", titulo: "Solicitações", texto: pedidos === 0 ? "Nenhum pedido em aberto" : pedidos === 1 ? "1 pedido em aberto" : `${pedidos} pedidos em aberto` },
+      { href: "/gestao/materiais", titulo: "Materiais", texto: "Apostilas e conteúdos do núcleo" },
+    ];
+    return (
+      <div>
+        <CabecalhoNucleo nome={nucleoNome} />
+        <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-6">Monitoria</h1>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {cartoes.map((c) => (
+            <Link key={c.href} href={c.href} className="bg-surface border border-border rounded-[18px] p-5 hover:-translate-y-0.5 transition-transform">
+              <div className="font-extrabold text-base mb-1">{c.titulo}</div>
+              <p className="text-sm text-ink-soft">{c.texto}</p>
+            </Link>
+          ))}
+        </div>
       </div>
     );
   }

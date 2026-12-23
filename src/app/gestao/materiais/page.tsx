@@ -28,6 +28,10 @@ export default async function GestaoMateriaisPage() {
     getTurmasParaEscolha(session.user.nucleoId),
   ]);
 
+  const soLeitura = session.user.role === "MONITOR";
+  const podeMexer = (criadoPorId: string | null) =>
+    !soLeitura && (session.user.role !== "APOIO_PEDAGOGICO" || criadoPorId === session.user.id);
+
   const grupos = new Map<string, typeof materiais>();
   for (const m of materiais) {
     const chave = m.disciplina?.nome ?? "Sem disciplina";
@@ -44,7 +48,7 @@ export default async function GestaoMateriaisPage() {
         </div>
       </div>
 
-      <AbrirNovoForm rotulo="Novo material"><NovoMaterialForm disciplinas={disciplinas} turmas={turmas} /></AbrirNovoForm>
+      {!soLeitura && <AbrirNovoForm rotulo="Novo material"><NovoMaterialForm disciplinas={disciplinas} turmas={turmas} /></AbrirNovoForm>}
 
       {materiais.length === 0 && (
         <p className="text-sm text-ink-faint">Nenhum material ainda.</p>
@@ -74,14 +78,14 @@ export default async function GestaoMateriaisPage() {
                 <div className="text-xs font-bold text-ink-soft mb-2.5">
                   Para: {m.todasTurmas ? "todas as turmas" : m.turmas.map((t) => t.nome).join(", ") || "nenhuma turma"}
                 </div>
-                {(session.user.role !== "APOIO_PEDAGOGICO" || m.criadoPorId === session.user.id) && (
+                {podeMexer(m.criadoPorId) && (
                   <TurmasDoMaterialForm materialId={m.id} turmas={turmas} todas={m.todasTurmas} escolhidas={m.turmas.map((t) => t.id)} />
                 )}
                 <div className="flex items-center justify-between">
                   <a href={m.arquivoUrl} className="text-xs font-bold text-terracotta">
                     Ver arquivo →
                   </a>
-                  {(session.user.role !== "APOIO_PEDAGOGICO" || m.criadoPorId === session.user.id) && <ApagarItemButton
+                  {podeMexer(m.criadoPorId) && <ApagarItemButton
                     id={m.id}
                     action={apagarMaterial}
                     confirmMessage="Apagar este material?"

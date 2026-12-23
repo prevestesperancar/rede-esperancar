@@ -175,7 +175,7 @@ export async function atualizarConteudoSite(
   return "Conteúdo atualizado!";
 }
 
-const ROLES_EDITAVEIS = ["PROFESSOR", "COORDENACAO", "APOIO_PSICOSSOCIAL", PAPEL_PEDAGOGICO, "ADMIN"];
+const ROLES_EDITAVEIS = ["PROFESSOR", "COORDENACAO", "APOIO_PSICOSSOCIAL", PAPEL_PEDAGOGICO, "MONITOR", "ADMIN"];
 
 export async function criarUsuarioAdmin(_prevState: string | undefined, formData: FormData) {
   await requireAdmin();
@@ -202,7 +202,7 @@ export async function criarUsuarioAdmin(_prevState: string | undefined, formData
       nome,
       email,
       passwordHash,
-      role: role as "PROFESSOR" | "COORDENACAO" | "APOIO_PSICOSSOCIAL" | "APOIO_PEDAGOGICO" | "ADMIN",
+      role: role as "PROFESSOR" | "COORDENACAO" | "APOIO_PSICOSSOCIAL" | "APOIO_PEDAGOGICO" | "MONITOR" | "ADMIN",
       areasPedagogicas: role === PAPEL_PEDAGOGICO ? TODAS_AREAS : [],
       nucleoId: role === "ADMIN" ? null : nucleoId,
     },
@@ -238,7 +238,7 @@ export async function alterarAcessoUsuario(
     where: { id: userId },
     data: {
       email,
-      role: role as "PROFESSOR" | "COORDENACAO" | "APOIO_PSICOSSOCIAL" | "APOIO_PEDAGOGICO" | "ADMIN",
+      role: role as "PROFESSOR" | "COORDENACAO" | "APOIO_PSICOSSOCIAL" | "APOIO_PEDAGOGICO" | "MONITOR" | "ADMIN",
       ...(role !== usuario.role ? { areasPedagogicas: role === PAPEL_PEDAGOGICO ? TODAS_AREAS : [] } : {}),
       nucleoId: role === "ADMIN" ? null : nucleoId || null,
     },

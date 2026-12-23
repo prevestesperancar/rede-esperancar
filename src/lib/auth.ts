@@ -54,9 +54,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       if (!sessaoValida(token)) return null;
 
-      let conta: { passwordHash: string } | null;
+      let conta: { passwordHash: string; role: string; nucleoId: string | null } | null;
       try {
-        conta = await prisma.user.findUnique({ where: { id: token.sub }, select: { passwordHash: true } });
+        conta = await prisma.user.findUnique({ where: { id: token.sub }, select: { passwordHash: true, role: true, nucleoId: true } });
       } catch (erro) {
         // Falha passageira do banco não pode desconectar todo mundo.
         console.error("Não foi possível conferir a sessão:", erro instanceof Error ? erro.name : "erro");
@@ -64,6 +64,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       // Conta apagada ou senha trocada depois da entrada: encerra esta sessão.
       if (!conta || token.marcaSenha !== marcaDaSenha(conta.passwordHash)) return null;
+      // Papel ou núcleo alterado vale na hora, sem esperar a pessoa entrar de novo.
+      token.role = conta.role;
+      token.nucleoId = conta.nucleoId;
       return token;
     },
     session: async ({ session, token }) => {

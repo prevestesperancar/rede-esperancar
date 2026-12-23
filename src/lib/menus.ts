@@ -104,6 +104,18 @@ const APOIO_PSICOSSOCIAL: GrupoMenu[] = [
   },
 ];
 
+const MONITOR: GrupoMenu[] = [
+  VISAO_GERAL,
+  {
+    titulo: "Monitoria",
+    itens: [
+      { href: "/gestao/monitorias", label: "Minha grade", icon: "monitorias" },
+      { href: "/gestao/solicitacoes", label: "Solicitações", icon: "historias" },
+      { href: "/gestao/materiais", label: "Materiais", icon: "materiais" },
+    ],
+  },
+];
+
 export const MENU_ADMIN: ItemMenu[] = [
   { href: "/admin", label: "Núcleos", icon: "turmas" },
   { href: "/admin/usuarios", label: "Usuários", icon: "usuarios" },
@@ -122,6 +134,7 @@ export function menuDaGestao(
 ): GrupoMenu[] {
   if (role === "ADMIN") return [{ titulo: null, itens: MENU_ADMIN }];
   if (role === "APOIO_PSICOSSOCIAL") return APOIO_PSICOSSOCIAL;
+  if (role === "MONITOR") return MONITOR;
   if (role === "PROFESSOR") {
     return PROFESSOR.map((g) => ({
       ...g,

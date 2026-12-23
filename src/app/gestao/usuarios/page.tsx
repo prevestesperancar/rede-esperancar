@@ -14,6 +14,7 @@ const ROLE_LABEL: Record<string, string> = {
   PROFESSOR: "Professor(a)",
   APOIO_PSICOSSOCIAL: "Apoio psicossocial",
   APOIO_PEDAGOGICO: "Apoio pedagógico",
+  MONITOR: "Monitor(a)",
   COORDENACAO: "Coordenação",
 };
 
@@ -98,7 +99,7 @@ export default async function GestaoUsuariosPage({
                   )}
                 </div>
               ) : null
-            ) : ["PROFESSOR", "APOIO_PSICOSSOCIAL", "APOIO_PEDAGOGICO"].includes(u.role) ? (
+            ) : ["PROFESSOR", "APOIO_PSICOSSOCIAL", "APOIO_PEDAGOGICO", "MONITOR"].includes(u.role) ? (
               <>
                 <EditarAcessoNucleoForm userId={u.id} email={u.email} role={u.role} />
                 {u.role === "APOIO_PEDAGOGICO" && <AreasPedagogicasForm userId={u.id} areas={u.areasPedagogicas} />}

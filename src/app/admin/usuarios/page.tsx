@@ -9,6 +9,7 @@ const ROLE_LABEL: Record<string, string> = {
   COORDENACAO: "Coordenação",
   APOIO_PSICOSSOCIAL: "Apoio psicossocial",
   APOIO_PEDAGOGICO: "Apoio pedagógico",
+  MONITOR: "Monitor(a)",
   ADMIN: "Admin",
 };
 
@@ -19,6 +20,7 @@ const ROLE_OPTIONS = [
   { value: "COORDENACAO", label: "Coordenação" },
   { value: "APOIO_PSICOSSOCIAL", label: "Apoio psicossocial" },
   { value: "APOIO_PEDAGOGICO", label: "Apoio pedagógico" },
+  { value: "MONITOR", label: "Monitor(a)" },
   { value: "ADMIN", label: "Admin" },
 ];
 

@@ -11,6 +11,7 @@ describe("menus", () => {
       hrefs("COORDENACAO"),
       hrefs("PROFESSOR", { professorDeRedacao: true }),
       hrefs("APOIO_PSICOSSOCIAL"),
+      hrefs("MONITOR"),
       MENU_ADMIN.map((i) => i.href),
       ABAS_ALUNO.flatMap((a) => [a.href, ...(a.secoes ?? []).map((s) => s.href)]),
     ];

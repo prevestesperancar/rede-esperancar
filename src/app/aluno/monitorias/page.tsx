@@ -6,7 +6,7 @@ import {
   getTurmaAtivaDoEstudante,
   getMonitoriasDaTurma,
 } from "@/lib/queries/aluno";
-import { getProfessoresDoNucleoParaSolicitacao } from "@/lib/queries/agendamento";
+import { getResponsaveisDeMonitoria } from "@/lib/queries/agendamento";
 import { SolicitarMonitoriaForm } from "@/components/aluno/SolicitarMonitoriaForm";
 
 export default async function AlunoMonitoriasPage() {
@@ -20,7 +20,7 @@ export default async function AlunoMonitoriasPage() {
   const monitorias = turma ? await getMonitoriasDaTurma(turma.id, turma.nucleoId) : [];
 
   const professores = session.user.nucleoId
-    ? await getProfessoresDoNucleoParaSolicitacao(session.user.nucleoId)
+    ? await getResponsaveisDeMonitoria(session.user.nucleoId)
     : [];
 
   return (
@@ -61,7 +61,7 @@ export default async function AlunoMonitoriasPage() {
 
       <div className="mt-7">
         <div className="font-bold text-sm mb-3">Solicitar monitoria individual</div>
-        <SolicitarMonitoriaForm professores={professores.map((p) => ({ id: p.id, nome: p.nome }))} />
+        <SolicitarMonitoriaForm professores={professores.map((p) => ({ id: p.id, nome: p.role === "MONITOR" ? `${p.nome} (monitoria)` : p.nome }))} />
       </div>
 
       <Link

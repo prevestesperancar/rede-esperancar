@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { daMonitoria } from "@/lib/monitor";
 import { Sidebar } from "@/components/gestao/Sidebar";
 import { PrimeiroAcessoForm } from "@/components/gestao/PrimeiroAcessoForm";
 import { getNotificacoesDoUsuario, getContagemNaoLidas } from "@/lib/queries/notificacoes";
@@ -41,7 +42,7 @@ export default async function GestaoLayout({
     getContagemNaoLidas(session.user.id),
     session.user.role === "APOIO_PSICOSSOCIAL" && session.user.nucleoId
       ? getContagemApoioPendentes(session.user.nucleoId)
-      : session.user.role === "PROFESSOR"
+      : daMonitoria(session.user.role)
       ? getContagemMonitoriaPendentes(session.user.id)
       : Promise.resolve(0),
   ]);

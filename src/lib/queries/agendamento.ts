@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { PAPEIS_DE_MONITORIA } from "@/lib/monitor";
 
 export async function getSolicitacoesDoEstudante(estudanteId: string) {
   return prisma.solicitacaoAgendamento.findMany({
@@ -11,9 +12,10 @@ export async function getSolicitacoesDoEstudante(estudanteId: string) {
   });
 }
 
-export async function getProfessoresDoNucleoParaSolicitacao(nucleoId: string) {
+export async function getResponsaveisDeMonitoria(nucleoId: string) {
   return prisma.user.findMany({
-    where: { nucleoId, role: "PROFESSOR" },
+    where: { nucleoId, role: { in: [...PAPEIS_DE_MONITORIA] } },
+    select: { id: true, nome: true, role: true },
     orderBy: { nome: "asc" },
   });
 }

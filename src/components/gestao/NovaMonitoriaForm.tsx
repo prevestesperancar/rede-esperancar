@@ -17,10 +17,12 @@ export function NovaMonitoriaForm({
   turmas,
   disciplinas,
   isProfessor,
+  responsaveis,
 }: {
   turmas: { id: string; nome: string }[];
   disciplinas: { id: string; nome: string }[];
   isProfessor?: boolean;
+  responsaveis?: { id: string; nome: string }[];
 }) {
   const [error, action, pending] = useActionState(criarMonitoria, undefined);
   const [escopo, setEscopo] = useState("turma");
@@ -80,6 +82,20 @@ export function NovaMonitoriaForm({
             <option key={d.id} value={d.id}>
               {d.nome}
             </option>
+          ))}
+        </select>
+      )}
+
+      {responsaveis && (
+        <select
+          name="responsavelId"
+          aria-label="Responsável"
+          defaultValue={""}
+          className="rounded-xl border border-border-strong px-3.5 py-2.5 text-sm outline-none focus:border-ink bg-surface"
+        >
+          <option value="">Responsável (opcional)</option>
+          {responsaveis.map((r) => (
+            <option key={r.id} value={r.id}>{r.nome}</option>
           ))}
         </select>
       )}

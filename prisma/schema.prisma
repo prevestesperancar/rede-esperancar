@@ -16,6 +16,7 @@ enum Role {
   COORDENACAO
   APOIO_PSICOSSOCIAL
   APOIO_PEDAGOGICO
+  MONITOR
   ADMIN
   // Acesso super restrito: só vê resultado/estatística de simulado de uma
   // lista específica de alunos (ver AcessoAlunoSimulado), nada mais no portal.

@@ -22,6 +22,8 @@ export function EditarMonitoriaForm({
   link,
   disciplinaId,
   disciplinas,
+  responsavelId,
+  responsaveis,
 }: {
   monitoriaId: string;
   diaSemana: string;
@@ -31,6 +33,8 @@ export function EditarMonitoriaForm({
   link: string | null;
   disciplinaId: string | null;
   disciplinas: { id: string; nome: string }[];
+  responsavelId?: string | null;
+  responsaveis?: { id: string; nome: string }[];
 }) {
   const [aberto, setAberto] = useState(false);
   const [message, action, pending] = useActionState(editarMonitoria, undefined);
@@ -87,6 +91,19 @@ export function EditarMonitoriaForm({
           </option>
         ))}
       </select>
+      {responsaveis && (
+        <select
+          name="responsavelId"
+          aria-label="Responsável"
+          defaultValue={responsavelId ?? ""}
+          className="rounded-lg border border-border-strong px-2 py-1.5 text-xs outline-none focus:border-ink bg-surface"
+        >
+          <option value="">Responsável (opcional)</option>
+          {responsaveis.map((r) => (
+            <option key={r.id} value={r.id}>{r.nome}</option>
+          ))}
+        </select>
+      )}
       <input
         name="materiais"
         defaultValue={materiais ?? ""}

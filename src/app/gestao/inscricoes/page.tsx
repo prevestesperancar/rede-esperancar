@@ -26,7 +26,8 @@ function Campo({ label, valor }: { label: string; valor: string | number | null 
 export default async function InscricoesPage() {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
-  if (session.user.role === "APOIO_PEDAGOGICO") redirect("/gestao");
+  // Dados de quem se inscreveu: só a coordenação e o admin.
+  if (!["COORDENACAO", "ADMIN"].includes(session.user.role)) redirect("/gestao");
 
   const pendentes = await getInscricoesPendentes(session.user.nucleoId);
 

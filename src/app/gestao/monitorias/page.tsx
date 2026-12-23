@@ -6,11 +6,12 @@ import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
 import {
   getMonitoriasDoNucleo,
   getMonitoriasDoProfessor,
-  getTurmasDoNucleo,
+  getTurmasParaEscolha,
   getNucleoNome,
   getDisciplinasDoNucleo,
   getDisciplinasDoProfessor,
 } from "@/lib/queries/gestao";
+import { getResponsaveisDeMonitoria } from "@/lib/queries/agendamento";
 import { apagarMonitoria } from "@/actions/gestao";
 import { NovaMonitoriaForm } from "@/components/gestao/NovaMonitoriaForm";
 import { EditarMonitoriaForm } from "@/components/gestao/EditarMonitoriaForm";
@@ -22,32 +23,40 @@ export default async function GestaoMonitoriasPage() {
   await exigirAreaNaPagina(session.user, "monitorias");
 
   const isProfessor = session.user.role === "PROFESSOR";
+  // O monitor só consulta a própria grade; quem monta é a coordenação.
+  const ehMonitor = session.user.role === "MONITOR";
 
-  const [monitorias, turmas, nucleoNome, disciplinas] = await Promise.all([
-    isProfessor
+  const [monitorias, turmas, nucleoNome, disciplinas, equipe] = await Promise.all([
+    isProfessor || ehMonitor
       ? getMonitoriasDoProfessor(session.user.id)
       : getMonitoriasDoNucleo(session.user.nucleoId),
-    getTurmasDoNucleo(session.user.nucleoId),
+    getTurmasParaEscolha(session.user.nucleoId),
     getNucleoNome(session.user.nucleoId),
     isProfessor
       ? getDisciplinasDoProfessor(session.user.id)
       : getDisciplinasDoNucleo(session.user.nucleoId),
+    isProfessor || ehMonitor ? [] : getResponsaveisDeMonitoria(session.user.nucleoId),
   ]);
+
+  const responsaveis = isProfessor
+    ? undefined
+    : equipe.map((p) => ({ id: p.id, nome: `${p.nome} (${p.role === "MONITOR" ? "monitor/a" : "professor/a"})` }));
 
   return (
     <div>
       <div className="flex items-start justify-between mb-4 gap-4 flex-wrap">
         <div>
           <CabecalhoNucleo nome={nucleoNome} />
-          <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">Minha grade de monitorias</h1>
+          <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">{isProfessor || ehMonitor ? "Minha grade de monitorias" : "Monitorias"}</h1>
         </div>
       </div>
 
-      <AbrirNovoForm rotulo="Nova monitoria"><NovaMonitoriaForm
+      {!ehMonitor && <AbrirNovoForm rotulo="Nova monitoria"><NovaMonitoriaForm
         turmas={turmas.map((t) => ({ id: t.id, nome: t.nome }))}
         disciplinas={disciplinas.map((d) => ({ id: d.id, nome: d.nome }))}
         isProfessor={isProfessor}
-      /></AbrirNovoForm>
+        responsaveis={responsaveis}
+      /></AbrirNovoForm>}
 
       <div className="flex gap-4 overflow-x-auto pb-2 items-start">
         {Object.entries(
@@ -71,13 +80,16 @@ export default async function GestaoMonitoriasPage() {
                   <div className="text-xs text-ink-soft mt-0.5">
                     {m.turma ? m.turma.nome : m.global ? "Todos os prés" : "Todo o núcleo"}
                   </div>
+                  {"professor" in m && m.professor ? (
+                    <div className="text-xs font-bold text-ink-soft mt-0.5">Com {(m.professor as { nome: string }).nome}</div>
+                  ) : null}
                   {m.materiais && <div className="text-xs text-ink-soft mt-1.5">{m.materiais}</div>}
                   {m.link && (
                     <a href={m.link} className="text-xs font-bold text-terracotta inline-block mt-1.5">
                       Link da aula
                     </a>
                   )}
-                  {(!isProfessor || m.professorId === session.user.id) && (
+                  {!ehMonitor && (!isProfessor || m.professorId === session.user.id) && (
                     <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border pt-2.5">
                       <EditarMonitoriaForm
                         monitoriaId={m.id}
@@ -87,6 +99,8 @@ export default async function GestaoMonitoriasPage() {
                         materiais={m.materiais}
                         link={m.link}
                         disciplinaId={m.disciplinaId}
+                        responsavelId={m.professorId}
+                        responsaveis={responsaveis}
                         disciplinas={disciplinas.map((d) => ({ id: d.id, nome: d.nome }))}
                       />
                       {(session.user.role !== "APOIO_PEDAGOGICO" || m.criadoPorId === session.user.id) && <ApagarItemButton id={m.id} action={apagarMonitoria} confirmMessage="Apagar esta monitoria?" />}

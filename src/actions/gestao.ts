@@ -4,7 +4,8 @@ import { DIAS_GRADE, erroNaFaixa, erroNosHorarios, horaValida, lerHorarios, text
 import { conflitosDe, emHora, emMinutos } from "@/lib/conflitos-grade";
 import { DIAS_MONITORIA, diaPadrao } from "@/lib/dias";
 import { PAPEIS_DE_MONITORIA } from "@/lib/monitor";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { ETIQUETA_AGENDA } from "@/lib/presenca";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
@@ -599,6 +600,7 @@ export async function criarDisciplinaGrade(
     },
   });
 
+  updateTag(ETIQUETA_AGENDA);
   revalidatePath("/gestao/turmas");
   revalidatePath("/aluno");
   return undefined;
@@ -673,6 +675,7 @@ export async function moverAula(dados: PedidoDeMudanca): Promise<RespostaMudanca
   });
   if (count === 0) return recusarMudanca(JA_MUDOU);
 
+  updateTag(ETIQUETA_AGENDA);
   revalidatePath("/gestao/turmas");
   revalidatePath("/gestao");
   revalidatePath("/aluno");
@@ -720,6 +723,7 @@ export async function apagarDisciplinaGrade(turmaDisciplinaId: string) {
   if (!aula) return;
   await exigirTurmaDoNucleo(user, aula.turmaId);
   await prisma.turmaDisciplina.delete({ where: { id: turmaDisciplinaId } });
+  updateTag(ETIQUETA_AGENDA);
   revalidatePath("/gestao/turmas");
   revalidatePath("/aluno");
 }
@@ -1056,6 +1060,7 @@ export async function editarTurma(_prevState: string | undefined, formData: Form
     data: { nome, periodo: textoDosHorarios(horarios), horarios, capacidade: Number(capacidade) },
   });
 
+  updateTag(ETIQUETA_AGENDA);
   revalidatePath("/gestao/turmas");
   revalidatePath("/");
   revalidatePath("/nucleos");

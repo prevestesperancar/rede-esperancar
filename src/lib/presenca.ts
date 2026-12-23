@@ -5,6 +5,8 @@ import { emHora, emMinutos } from "./conflitos-grade";
 export const JANELA_MIN = 20;
 // Quem começou a tempo ainda consegue terminar o envio.
 export const FOLGA_ENVIO_MIN = 3;
+// Quem muda a grade avisa por esta etiqueta, para o horário novo valer na hora.
+export const ETIQUETA_AGENDA = "agenda-presenca";
 export const TAMANHO_MAXIMO_PRESENCA = 3_000_000;
 
 const ORDEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];

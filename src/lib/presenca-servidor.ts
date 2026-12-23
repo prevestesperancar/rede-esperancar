@@ -8,7 +8,7 @@ import { ErroDrive, LIMITE_REDE_DRIVE, nomeLivre } from "@/lib/drive";
 import { SISTEMA_PRESENCA, usoDaRede } from "@/lib/drive-acesso";
 import { apagarObjetos, driveLigado, ehJpeg, enderecoDeEnvio, tamanhoReal } from "@/lib/drive-armazem";
 import {
-  FOLGA_ENVIO_MIN, JANELA_MIN, TAMANHO_MAXIMO_PRESENCA, dataDaFrequencia, estadoDaJanela, fimDaJanela, inicioNoDia, noBrasil, nomeDeArquivo, type Momento,
+  ETIQUETA_AGENDA, FOLGA_ENVIO_MIN, JANELA_MIN, TAMANHO_MAXIMO_PRESENCA, dataDaFrequencia, estadoDaJanela, fimDaJanela, inicioNoDia, noBrasil, nomeDeArquivo, type Momento,
 } from "@/lib/presenca";
 import { enviarPush } from "@/lib/push";
 
@@ -128,13 +128,11 @@ export async function concluirPresenca(userId: string, texto: string) {
   }, { timeout: 20_000, maxWait: 20_000 });
 }
 
-export const ETIQUETA_AGENDA = "agenda-presenca";
-
 // Guardada por 1 hora para as consultas de 5 em 5 minutos não manterem o banco acordado o dia todo.
 const agenda = unstable_cache(
   async () =>
     (await textoAtual()) ? prisma.turma.findMany({ where: { presencaFoto: true, arquivada: false }, select: { id: true, horarios: true, disciplinas: DADOS_DA_TURMA.disciplinas } }) : [],
-  ["agenda-presenca"],
+  ["agenda-presenca-v2"],
   { revalidate: 3600, tags: [ETIQUETA_AGENDA] }
 );
 

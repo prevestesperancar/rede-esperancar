@@ -4,8 +4,8 @@ import { revalidatePath, updateTag } from "next/cache";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { driveLigado } from "@/lib/drive-armazem";
-import { dataDaFrequencia, diaValido, estadoDaJanela, inicioNoDia, noBrasil } from "@/lib/presenca";
-import { ETIQUETA_AGENDA, textoAtual } from "@/lib/presenca-servidor";
+import { ETIQUETA_AGENDA, dataDaFrequencia, diaValido, estadoDaJanela, inicioNoDia, noBrasil } from "@/lib/presenca";
+import { textoAtual } from "@/lib/presenca-servidor";
 import { enderecoPushValido } from "@/lib/push";
 
 export type RespostaPresenca = { ok: boolean; mensagem: string };

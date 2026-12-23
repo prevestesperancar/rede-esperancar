@@ -10,6 +10,7 @@ import { validarSenhaForte } from "@/lib/senha";
 import { corrigirComLingua } from "@/lib/simulado";
 import { getEstatisticasSimuladoPorSecoes } from "@/lib/queries/gestao";
 import { proximoCodigoEstudante } from "@/lib/codigo-estudante";
+import { conferirPastaDrive, enderecoPastaDrive } from "@/lib/pasta-drive";
 import {
   classificarSituacaoEscolar,
   classificarProvas,
@@ -1561,36 +1562,55 @@ function linkValido(valor: string, dominios: RegExp) {
   }
 }
 
-export async function salvarPrimeiroAcesso(_prevState: string | undefined, formData: FormData) {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "COORDENACAO" || !session.user.nucleoId) {
-    return "Não autorizado.";
-  }
-  const nucleoId = session.user.nucleoId;
+type EstadoPrimeiroAcesso =
+  | { erro: string; pastaDriveUrl: string; googleSheetsUrl: string; instagram: string }
+  | undefined;
 
+export async function salvarPrimeiroAcesso(
+  _prevState: EstadoPrimeiroAcesso,
+  formData: FormData
+): Promise<EstadoPrimeiroAcesso> {
   const pastaDrive = String(formData.get("pastaDriveUrl") ?? "").trim();
   const planilha = String(formData.get("googleSheetsUrl") ?? "").trim();
   const instagram = String(formData.get("instagram") ?? "").trim();
+  // Devolve o que foi digitado, porque o formulário é limpo depois do envio.
+  const falha = (erro: string) => ({ erro, pastaDriveUrl: pastaDrive, googleSheetsUrl: planilha, instagram });
 
-  if (!pastaDrive || !linkValido(pastaDrive, /(^|\.)drive\.google\.com$/)) {
-    return "Cole o link da pasta do Google Drive (começa com https://drive.google.com).";
+  const session = await auth();
+  if (!session?.user || session.user.role !== "COORDENACAO" || !session.user.nucleoId) {
+    return falha("Não autorizado.");
   }
-  if (!/\/folders\//.test(pastaDrive)) {
-    return "O link precisa ser de uma pasta do Drive (deve conter /folders/).";
+  const nucleoId = session.user.nucleoId;
+
+  const enderecoPasta = enderecoPastaDrive(pastaDrive);
+  if (!enderecoPasta) {
+    return falha("Cole o link de uma pasta do Google Drive (https://drive.google.com/drive/folders/...).");
   }
   if (planilha && !linkValido(planilha, /(^|\.)google\.com$/)) {
-    return "O link da planilha de inscritos deve ser do Google Sheets.";
+    return falha("O link da planilha de inscritos deve ser do Google Sheets.");
   }
   if (instagram && !linkValido(instagram, /(^|\.)instagram\.com$/)) {
-    return "O link do Instagram deve começar com https://instagram.com.";
+    return falha("O link do Instagram deve começar com https://instagram.com.");
+  }
+
+  const situacao = await conferirPastaDrive(enderecoPasta);
+  if (situacao === "fechada") {
+    return falha("A pasta está fechada. No Drive, clique em Compartilhar e, em Acesso geral, escolha \"Qualquer pessoa com o link\". Depois salve de novo.");
+  }
+  if (situacao === "inexistente") {
+    return falha("Não encontramos essa pasta. Confira se o link está completo e se ela não foi apagada.");
+  }
+  if (situacao === "indisponivel") {
+    return falha("Não conseguimos conferir a pasta agora. Tente de novo em alguns minutos.");
   }
 
   await prisma.nucleo.update({
     where: { id: nucleoId },
     data: {
-      pastaDriveUrl: pastaDrive,
-      googleSheetsUrl: planilha || null,
-      instagram: instagram || null,
+      pastaDriveUrl: enderecoPasta,
+      // Em branco mantém o link que o núcleo já tinha.
+      googleSheetsUrl: planilha || undefined,
+      instagram: instagram || undefined,
     },
   });
   await prisma.user.update({

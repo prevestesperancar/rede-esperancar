@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { driveLigado } from "@/lib/drive-armazem";
 import { daMonitoria } from "@/lib/monitor";
 import { Sidebar } from "@/components/gestao/Sidebar";
 import { PrimeiroAcessoForm } from "@/components/gestao/PrimeiroAcessoForm";
@@ -37,7 +38,7 @@ export default async function GestaoLayout({
         })
       : null;
 
-  const [notificacoes, naoLidas, solicitacoesPendentesCount] = await Promise.all([
+  const [notificacoes, naoLidas, solicitacoesPendentesCount, drive] = await Promise.all([
     getNotificacoesDoUsuario(session.user.id),
     getContagemNaoLidas(session.user.id),
     session.user.role === "APOIO_PSICOSSOCIAL" && session.user.nucleoId
@@ -45,6 +46,7 @@ export default async function GestaoLayout({
       : daMonitoria(session.user.role)
       ? getContagemMonitoriaPendentes(session.user.id)
       : Promise.resolve(0),
+    session.user.nucleoId ? driveLigado() : false,
   ]);
 
   return (
@@ -55,6 +57,7 @@ export default async function GestaoLayout({
         pendentesCount={pendentesCount}
         solicitacoesPendentesCount={solicitacoesPendentesCount}
         role={session.user.role}
+        drive={drive}
         areasPedagogicas={usuario?.areasPedagogicas ?? []}
         materia={usuario?.materia ?? null}
         fotoUrl={usuario?.fotoUrl ?? null}

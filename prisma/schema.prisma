@@ -38,21 +38,21 @@ enum StatusEstudante {
 }
 
 model User {
-  id                 String   @id @default(cuid())
-  email              String   @unique
-  passwordHash       String
-  role               Role
-  nome               String
-  telefone           String?
-  fotoUrl            String?
-  materia            String?
-  precisaTrocarSenha Boolean  @default(false)
+  id                  String   @id @default(cuid())
+  email               String   @unique
+  passwordHash        String
+  role                Role
+  nome                String
+  telefone            String?
+  fotoUrl             String?
+  materia             String?
+  precisaTrocarSenha  Boolean  @default(false)
   // Primeiro acesso da coordenação: preenche pasta do Drive e links do núcleo
-  onboardingConcluido Boolean @default(false)
+  onboardingConcluido Boolean  @default(false)
   // Áreas liberadas pela coordenação (só vale para APOIO_PEDAGOGICO)
-  areasPedagogicas   String[] @default([])
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  areasPedagogicas    String[] @default([])
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   // null quando role = ADMIN (visão global, não escopada a um núcleo)
   nucleoId String?
@@ -69,6 +69,8 @@ model User {
   notificacoes              Notificacao[]
   acessosAlunoSimulado      AcessoAlunoSimulado[]
   codigoAcesso              CodigoAcesso?
+  compartilhamentosDrive    CompartilhamentoDrive[]
+  favoritosDrive            FavoritoDrive[]
 
   @@index([nucleoId])
 }
@@ -94,7 +96,7 @@ model GaleriaEvento {
   legenda      String?
   data         DateTime @default(now())
   createdAt    DateTime @default(now())
-  criadoPorId String? // quem criou; o apoio pedagógico só apaga o que é seu
+  criadoPorId  String? // quem criou; o apoio pedagógico só apaga o que é seu
 
   nucleoId String?
   nucleo   Nucleo? @relation(fields: [nucleoId], references: [id])
@@ -150,6 +152,7 @@ model Nucleo {
   formularios             FormularioCustom[]
   solicitacoesAgendamento SolicitacaoAgendamento[]
   galeriaEventos          GaleriaEvento[]
+  itensDrive              ItemDrive[]
 }
 
 enum TipoSolicitacao {
@@ -198,13 +201,13 @@ model SolicitacaoAgendamento {
 }
 
 model Turma {
-  id           String  @id @default(cuid())
+  id           String    @id @default(cuid())
   nome         String
   periodo      String // texto exibido, montado a partir de `horarios`
   horarios     Json? // [{ dia: "seg", inicio: "18:00", fim: "21:00" }]; null nas turmas antigas
   capacidade   Int
   whatsappLink String?
-  ativo        Boolean @default(true)
+  ativo        Boolean   @default(true)
   // Turma arquivada: sai da lista principal; matrículas e histórico são mantidos.
   arquivada    Boolean   @default(false)
   arquivadaEm  DateTime?
@@ -223,13 +226,13 @@ model Turma {
 }
 
 model Estudante {
-  id     String @id @default(cuid())
-  userId String @unique
+  id                String    @id @default(cuid())
+  userId            String    @unique
   // Número de matrícula interno (EST-00001), gerado automaticamente. Não usa dados pessoais.
-  codigo Int?   @unique
+  codigo            Int?      @unique
   // Ex-aluno: sai da lista principal, mas o cadastro e o histórico são mantidos.
-  arquivado   Boolean  @default(false)
-  arquivadoEm DateTime?
+  arquivado         Boolean   @default(false)
+  arquivadoEm       DateTime?
   // Mapeamento acompanhado pela coordenação e pelo apoio psicossocial (null = não informado).
   conseguiuCota     Boolean?
   fezExameQualif1   Boolean?
@@ -237,7 +240,7 @@ model Estudante {
   fezDiscursivaUerj Boolean?
   conseguiuIsencao  Boolean?
   fezEnem           Boolean?
-  user   User   @relation(fields: [userId], references: [id])
+  user              User      @relation(fields: [userId], references: [id])
 
   status              StatusEstudante @default(EM_AVALIACAO)
   ultimoContato       DateTime?
@@ -323,14 +326,14 @@ model TurmaDisciplina {
 }
 
 model Material {
-  id         String   @id @default(cuid())
-  titulo     String
-  descricao  String?
-  arquivoUrl String
-  tipo       String   @default("OUTRO") // "SLIDE" | "EXERCICIO" | "VIDEO" | "OUTRO"
-  aula       String? // ex: "Aula 3 — Funções do 2º grau"
-  publico    Boolean  @default(false) // true = aparece em "Materiais gratuitos" no site público
-  createdAt  DateTime @default(now())
+  id          String   @id @default(cuid())
+  titulo      String
+  descricao   String?
+  arquivoUrl  String
+  tipo        String   @default("OUTRO") // "SLIDE" | "EXERCICIO" | "VIDEO" | "OUTRO"
+  aula        String? // ex: "Aula 3 — Funções do 2º grau"
+  publico     Boolean  @default(false) // true = aparece em "Materiais gratuitos" no site público
+  createdAt   DateTime @default(now())
   criadoPorId String? // quem criou; o apoio pedagógico só apaga o que é seu
 
   nucleoId String?
@@ -362,10 +365,10 @@ model MaterialFavorito {
 }
 
 model Aviso {
-  id        String   @id @default(cuid())
-  titulo    String
-  corpo     String
-  createdAt DateTime @default(now())
+  id          String   @id @default(cuid())
+  titulo      String
+  corpo       String
+  createdAt   DateTime @default(now())
   criadoPorId String? // quem criou; o apoio pedagógico só apaga o que é seu
 
   nucleoId String?
@@ -378,11 +381,11 @@ model Aviso {
 }
 
 model Evento {
-  id      String   @id @default(cuid())
-  titulo  String
-  data    DateTime
-  local   String?
-  publico Boolean  @default(true)
+  id          String   @id @default(cuid())
+  titulo      String
+  data        DateTime
+  local       String?
+  publico     Boolean  @default(true)
   criadoPorId String? // quem criou; o apoio pedagógico só apaga o que é seu
 
   nucleoId String?
@@ -420,13 +423,13 @@ model Depoimento {
 }
 
 model Monitoria {
-  id         String  @id @default(cuid())
-  diaSemana  String
-  horaInicio String
-  horaFim    String
-  materiais  String?
-  link       String?
-  global     Boolean @default(false)
+  id          String  @id @default(cuid())
+  diaSemana   String
+  horaInicio  String
+  horaFim     String
+  materiais   String?
+  link        String?
+  global      Boolean @default(false)
   criadoPorId String? // quem criou; o apoio pedagógico só apaga o que é seu
 
   nucleoId String
@@ -533,7 +536,7 @@ model Simulado {
   nucleoId String
   nucleo   Nucleo @relation(fields: [nucleoId], references: [id])
 
-  respostas    SimuladoResposta[]
+  respostas     SimuladoResposta[]
   questoesBanco QuestaoBanco[]
 
   @@index([nucleoId])
@@ -650,13 +653,13 @@ model Redacao {
 // Identidade visual do núcleo: logo e fotos usadas nas artes de redes sociais.
 // Máximo de 5 fotos (validado na aplicação).
 model IdentidadeNucleo {
-  id      String   @id @default(cuid())
-  nucleoId String  @unique
-  nucleo  Nucleo   @relation(fields: [nucleoId], references: [id])
-  logoUrl String?
-  fotos   String[] @default([])
+  id       String   @id @default(cuid())
+  nucleoId String   @unique
+  nucleo   Nucleo   @relation(fields: [nucleoId], references: [id])
+  logoUrl  String?
+  fotos    String[] @default([])
   // Paleta de cores da marca (hex). A primeira é a cor de destaque das artes.
-  paleta  String[] @default([])
+  paleta   String[] @default([])
 }
 
 // Fotos usadas nas páginas públicas (monitorias, eventos, quem somos).
@@ -683,4 +686,93 @@ model CodigoAcesso {
   enviadoEm  DateTime
   enviosDia  Int      @default(1)
   diaEnvios  String // AAAA-MM-DD, para limitar os envios por dia
+}
+
+// Drive interno: pastas e arquivos de cada núcleo, guardados num espaço fechado.
+model ItemDrive {
+  id        String  @id @default(cuid())
+  pasta     Boolean @default(false)
+  nome      String
+  descricao String?
+
+  // Só para arquivos: endereço interno no armazenamento (nunca vai para o navegador).
+  chave     String? @unique
+  mime      String?
+  tamanho   Int     @default(0)
+  miniatura Boolean @default(false)
+
+  criadoPorId     String?
+  modificadoPorId String?
+  createdAt       DateTime @default(now())
+  modificadoEm    DateTime @default(now())
+
+  // Na lixeira, só o item apagado é marcado; o conteúdo da pasta vai junto.
+  excluidoEm    DateTime?
+  excluidoPorId String?
+
+  nucleoId String
+  nucleo   Nucleo      @relation(fields: [nucleoId], references: [id], onDelete: Restrict)
+  paiId    String?
+  pai      ItemDrive?  @relation("PastaDoItem", fields: [paiId], references: [id], onDelete: Cascade)
+  filhos   ItemDrive[] @relation("PastaDoItem")
+
+  versoes           VersaoDrive[]
+  compartilhamentos CompartilhamentoDrive[]
+  favoritos         FavoritoDrive[]
+
+  @@index([nucleoId, paiId])
+  @@index([paiId])
+}
+
+// Versões anteriores de um arquivo substituído.
+model VersaoDrive {
+  id          String   @id @default(cuid())
+  chave       String   @unique
+  mime        String?
+  tamanho     Int
+  miniatura   Boolean  @default(false)
+  criadoPorId String?
+  createdAt   DateTime @default(now())
+
+  itemId String
+  item   ItemDrive @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+}
+
+model CompartilhamentoDrive {
+  id        String   @id @default(cuid())
+  papel     String   @default("LEITOR") // "LEITOR" | "EDITOR"
+  createdAt DateTime @default(now())
+
+  itemId String
+  item   ItemDrive @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  // null = toda a equipe do núcleo
+  userId String?
+  user   User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, userId])
+  @@index([userId])
+}
+
+model FavoritoDrive {
+  userId String
+  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemId String
+  item   ItemDrive @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([userId, itemId])
+}
+
+// Histórico: continua existindo mesmo depois que o arquivo é apagado para sempre.
+model AtividadeDrive {
+  id        String   @id @default(cuid())
+  itemId    String
+  userId    String
+  texto     String
+  createdAt DateTime @default(now())
+  nucleoId  String
+
+  @@index([itemId])
+  @@index([nucleoId, createdAt])
 }

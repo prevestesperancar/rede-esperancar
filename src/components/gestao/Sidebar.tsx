@@ -27,6 +27,7 @@ export function Sidebar({
   role,
   materia,
   areasPedagogicas = [],
+  drive = false,
   fotoUrl,
   notificacoes = [],
   naoLidas = 0,
@@ -38,6 +39,7 @@ export function Sidebar({
   role: string;
   materia?: string | null;
   areasPedagogicas?: string[];
+  drive?: boolean;
   fotoUrl?: string | null;
   notificacoes?: {
     id: string;
@@ -54,6 +56,7 @@ export function Sidebar({
   const grupos = menuDaGestao(role, {
     professorDeRedacao: ehProfessorDeRedacao(materia),
     areasPedagogicas,
+    drive,
   });
   // Com muitas opções, os grupos abrem e fecham; com poucas, fica tudo à vista.
   const recolhivel = grupos.reduce((n, g) => n + g.itens.length, 0) > 12;

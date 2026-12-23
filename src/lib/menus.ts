@@ -9,6 +9,8 @@ const VISAO_GERAL: GrupoMenu = {
   itens: [{ href: "/gestao", label: "Visão geral", icon: "home" }],
 };
 
+const DRIVE: ItemMenu = { href: "/gestao/drive", label: "Drive", icon: "drive" };
+
 const COORDENACAO: GrupoMenu[] = [
   VISAO_GERAL,
   {
@@ -128,9 +130,18 @@ function semVazios(grupos: GrupoMenu[]) {
   return grupos.filter((g) => g.itens.length > 0);
 }
 
-export function menuDaGestao(
+// O Drive entra logo abaixo da Visão geral, para toda a equipe do núcleo.
+export function menuDaGestao(role: string, opcoes: OpcoesMenu & { drive?: boolean } = {}): GrupoMenu[] {
+  const grupos = menuDoPerfil(role, opcoes);
+  if (!opcoes.drive || role === "ADMIN") return grupos;
+  return grupos.map((g, i) => (i === 0 ? { ...g, itens: [...g.itens, DRIVE] } : g));
+}
+
+type OpcoesMenu = { professorDeRedacao?: boolean; areasPedagogicas?: string[] };
+
+function menuDoPerfil(
   role: string,
-  { professorDeRedacao = false, areasPedagogicas = [] }: { professorDeRedacao?: boolean; areasPedagogicas?: string[] } = {}
+  { professorDeRedacao = false, areasPedagogicas = [] }: OpcoesMenu = {}
 ): GrupoMenu[] {
   if (role === "ADMIN") return [{ titulo: null, itens: MENU_ADMIN }];
   if (role === "APOIO_PSICOSSOCIAL") return APOIO_PSICOSSOCIAL;

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
+import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
 import { getTodasQuestoes, getTodasDisciplinas } from "@/lib/queries/banco";
 import { getDisciplinasDoProfessor } from "@/lib/queries/gestao";
 import { NovaQuestaoForm } from "@/components/gestao/NovaQuestaoForm";
@@ -13,6 +14,7 @@ export default async function GestaoQuestoesPage({
 }) {
   const session = await auth();
   if (!session?.user || session.user.role === "APOIO_PSICOSSOCIAL") redirect("/gestao");
+  await exigirAreaNaPagina(session.user, "questoes");
 
   const { prova, materia } = await searchParams;
 
@@ -74,7 +76,7 @@ export default async function GestaoQuestoesPage({
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {questoes.map((q) => (
-          <QuestaoDaListaComEdicao key={q.id} questao={q} disciplinas={disciplinas} />
+          <QuestaoDaListaComEdicao key={q.id} questao={q} disciplinas={disciplinas} podeApagar={session.user.role !== "APOIO_PEDAGOGICO"} />
         ))}
       </div>
       {questoes.length === 0 && (

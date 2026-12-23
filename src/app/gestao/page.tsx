@@ -2,6 +2,8 @@ import Link from "next/link";
 import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { getAreasPedagogicas } from "@/lib/acesso-pedagogico";
+import { AREAS_PEDAGOGICAS } from "@/lib/pedagogico";
 import {
   getAvisosDoNucleo,
   getGestaoStats,
@@ -33,6 +35,27 @@ export default async function GestaoDashboardPage({
   const nucleoId = session.user.nucleoId;
   const { data } = await searchParams;
   const dataSelecionada = data ?? new Date().toISOString().slice(0, 10);
+
+  if (session.user.role === "APOIO_PEDAGOGICO") {
+    const [nucleoNome, areas] = await Promise.all([getNucleoNome(nucleoId), getAreasPedagogicas(session.user.id)]);
+    return (
+      <div>
+        <CabecalhoNucleo nome={nucleoNome} />
+        <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-6">Apoio pedagógico</h1>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {AREAS_PEDAGOGICAS.filter((a) => areas.includes(a.id)).map((a) => (
+            <Link key={a.id} href={a.href} className="bg-surface border border-border rounded-[18px] p-5 hover:-translate-y-0.5 transition-transform">
+              <div className="font-extrabold text-base mb-1">{a.rotulo}</div>
+              <p className="text-sm text-ink-soft">{a.descricao}</p>
+            </Link>
+          ))}
+        </div>
+        {areas.length === 0 && (
+          <p className="text-sm text-ink-soft">Nenhuma área liberada ainda. Fale com a coordenação do seu núcleo.</p>
+        )}
+      </div>
+    );
+  }
 
   if (session.user.role === "APOIO_PSICOSSOCIAL") {
     const [nucleoNome, stats, perfil, frequencias, aniversariantes] = await Promise.all([

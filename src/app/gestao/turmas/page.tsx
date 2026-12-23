@@ -4,6 +4,7 @@ import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { ArquivarEstudantesTurmaButton } from "@/components/gestao/ArquivarEstudantesTurmaButton";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
+import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
 import {
   getTurmasDoNucleo,
   getProfessoresDoNucleo,
@@ -26,6 +27,9 @@ export default async function TurmasPage({
 }) {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
+  await exigirAreaNaPagina(session.user, "turmas");
+
+  const pedagogico = session.user.role === "APOIO_PEDAGOGICO";
 
   const [turmas, professores, nucleoNome] = await Promise.all([
     getTurmasDoNucleo(session.user.nucleoId),
@@ -72,7 +76,7 @@ export default async function TurmasPage({
             })),
           ]}
         />
-        <AbrirNovoForm inline rotulo="Nova turma"><NovaTurmaForm /></AbrirNovoForm>
+        {!pedagogico && <AbrirNovoForm inline rotulo="Nova turma"><NovaTurmaForm /></AbrirNovoForm>}
       </div>
 
       <section className="bg-surface border border-border rounded-[18px] p-5 mb-6">
@@ -111,17 +115,17 @@ export default async function TurmasPage({
                 {turma.nome} — {turma.periodo}
               </h3>
               <div className="flex items-center gap-2">
-                <ToggleTurmaAtivaButton turmaId={turma.id} ativo={turma.ativo} />
-                <ArquivarEstudantesTurmaButton turmaId={turma.id} total={turma.matriculas.length} />
+                {!pedagogico && <ToggleTurmaAtivaButton turmaId={turma.id} ativo={turma.ativo} />}
+                {!pedagogico && <ArquivarEstudantesTurmaButton turmaId={turma.id} total={turma.matriculas.length} />}
                 <span className="text-[11px] font-bold uppercase text-teal bg-teal/10 px-2.5 py-1 rounded-full">
                   {turma.matriculas.length}/{turma.capacidade} vagas
                 </span>
-                <ApagarItemButton
+                {!pedagogico && <ApagarItemButton
                   id={turma.id}
                   action={apagarTurma}
                   confirmMessage={`Excluir a turma "${turma.nome} — ${turma.periodo}"? Isso remove todas as matrículas e a grade de horários dela permanentemente.`}
                   label="Excluir turma"
-                />
+                />}
               </div>
             </div>
             <div className="h-1.5 bg-border rounded-full overflow-hidden mb-4">

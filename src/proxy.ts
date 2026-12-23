@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
+import { PAPEL_PEDAGOGICO, rotaDoPedagogico } from "@/lib/pedagogico";
 
-const GESTAO_ROLES = ["PROFESSOR", "COORDENACAO", "APOIO_PSICOSSOCIAL", "ADMIN"];
+const GESTAO_ROLES = ["PROFESSOR", "COORDENACAO", "APOIO_PSICOSSOCIAL", PAPEL_PEDAGOGICO, "ADMIN"];
 
 export default async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -34,6 +35,10 @@ export default async function proxy(req: NextRequest) {
 
   if (isGestaoRoute && !GESTAO_ROLES.includes(session?.user.role ?? "")) {
     return NextResponse.redirect(new URL("/", req.nextUrl));
+  }
+
+  if (isGestaoRoute && session?.user.role === PAPEL_PEDAGOGICO && !rotaDoPedagogico(pathname)) {
+    return NextResponse.redirect(new URL("/gestao", req.nextUrl));
   }
 
   if (isAdminRoute && session?.user.role !== "ADMIN") {

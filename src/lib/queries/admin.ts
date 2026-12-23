@@ -7,7 +7,7 @@ export async function getConteudoSite() {
 export async function getUsuariosAdmin(filtros?: { role?: string; nucleoId?: string }) {
   return prisma.user.findMany({
     where: {
-      ...(filtros?.role ? { role: filtros.role as "ESTUDANTE" | "PROFESSOR" | "COORDENACAO" | "APOIO_PSICOSSOCIAL" | "ADMIN" } : {}),
+      ...(filtros?.role ? { role: filtros.role as "ESTUDANTE" | "PROFESSOR" | "COORDENACAO" | "APOIO_PSICOSSOCIAL" | "APOIO_PEDAGOGICO" | "ADMIN" } : {}),
       ...(filtros?.nucleoId ? { nucleoId: filtros.nucleoId } : {}),
     },
     include: {

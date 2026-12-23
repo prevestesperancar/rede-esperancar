@@ -8,6 +8,7 @@ const ROLE_LABEL: Record<string, string> = {
   PROFESSOR: "Professor(a)",
   COORDENACAO: "Coordenação",
   APOIO_PSICOSSOCIAL: "Apoio psicossocial",
+  APOIO_PEDAGOGICO: "Apoio pedagógico",
   ADMIN: "Admin",
 };
 
@@ -17,6 +18,7 @@ const ROLE_OPTIONS = [
   { value: "PROFESSOR", label: "Professor(a)" },
   { value: "COORDENACAO", label: "Coordenação" },
   { value: "APOIO_PSICOSSOCIAL", label: "Apoio psicossocial" },
+  { value: "APOIO_PEDAGOGICO", label: "Apoio pedagógico" },
   { value: "ADMIN", label: "Admin" },
 ];
 

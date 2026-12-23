@@ -40,7 +40,7 @@ export default async function GestaoPerfilPage() {
     <div className="max-w-lg">
       <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-1">Meu perfil</h1>
       <p className="text-sm text-ink-soft mb-7">
-        {user.email} · {user.role === "COORDENACAO" ? "Coordenação" : user.role}
+        {user.email} · {user.role === "COORDENACAO" ? "Coordenação" : user.role === "APOIO_PEDAGOGICO" ? "Apoio pedagógico" : user.role}
       </p>
 
       <div className="bg-surface border border-border rounded-[18px] p-5 mb-4">

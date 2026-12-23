@@ -1,11 +1,13 @@
 import { redirect } from "next/navigation";
 import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { auth } from "@/lib/auth";
-import { getFrequenciaDetalhadaDoNucleo, getNucleoNome } from "@/lib/queries/gestao";
+import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
+import { getFrequenciaDetalhadaDoNucleo, getFrequenciaResumoDoNucleo, getNucleoNome } from "@/lib/queries/gestao";
+import { FrequenciaDashboard } from "@/components/gestao/FrequenciaDashboard";
 import { FiltroTurmaFrequencia } from "@/components/gestao/FiltroTurmaFrequencia";
 import { FiltroNivelFrequencia } from "@/components/gestao/FiltroNivelFrequencia";
 
-const PERMITIDOS = ["COORDENACAO", "APOIO_PSICOSSOCIAL", "ADMIN"];
+const PERMITIDOS = ["COORDENACAO", "APOIO_PSICOSSOCIAL", "APOIO_PEDAGOGICO", "ADMIN"];
 
 function corPercentual(p: number | null) {
   if (p === null) return "text-ink-faint";
@@ -26,13 +28,16 @@ function correspondeAoNivel(percentual: number | null, nivel?: string) {
 export default async function FrequenciaDetalhadaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ turma?: string; nivel?: string; busca?: string }>;
+  searchParams: Promise<{ turma?: string; nivel?: string; busca?: string; data?: string }>;
 }) {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
+  await exigirAreaNaPagina(session.user, "frequencia");
   if (!PERMITIDOS.includes(session.user.role)) redirect("/gestao");
 
-  const { turma: turmaFiltro, nivel: nivelFiltro, busca } = await searchParams;
+  const { turma: turmaFiltro, nivel: nivelFiltro, busca, data } = await searchParams;
+  const dia = data && /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const registro = session.user.role === "APOIO_PEDAGOGICO" ? await getFrequenciaResumoDoNucleo(session.user.nucleoId, dia) : null;
   const termo = busca?.trim().toLowerCase() ?? "";
 
   const [todosEstudantes, nucleoNome] = await Promise.all([
@@ -74,6 +79,8 @@ export default async function FrequenciaDetalhadaPage({
            Exportar Excel
         </a>
       </div>
+
+      {registro && <FrequenciaDashboard turmas={registro} data={dia} />}
 
       {baixaFrequencia.length > 0 && (
         <div className="bg-terracotta/5 border border-terracotta/30 rounded-[18px] p-5 mb-6">

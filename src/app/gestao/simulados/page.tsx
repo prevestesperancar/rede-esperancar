@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
+import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
 import { prisma } from "@/lib/prisma";
 import { normalizarNome } from "@/lib/normalizar-nome";
 import {
@@ -24,10 +25,12 @@ import { conceitoUerj, rotuloConceito } from "@/lib/simulado";
 export default async function SimuladosPage() {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
+  await exigirAreaNaPagina(session.user, "simulados");
   if (session.user.role === "PROFESSOR") redirect("/gestao/simulados/minhas-questoes");
 
   const somenteLeitura = session.user.role === "APOIO_PSICOSSOCIAL";
-  const podeImportarCartoes = ["COORDENACAO", "ADMIN"].includes(session.user.role);
+  const pedagogico = session.user.role === "APOIO_PEDAGOGICO";
+  const podeImportarCartoes = ["COORDENACAO", "APOIO_PEDAGOGICO", "ADMIN"].includes(session.user.role);
 
   const [simulados, nucleoNome] = await Promise.all([
     getSimuladosDoNucleo(session.user.nucleoId),
@@ -103,7 +106,7 @@ export default async function SimuladosPage() {
                     />
                   )}
                 </div>
-                {!somenteLeitura && (
+                {!somenteLeitura && !pedagogico && (
                   <ApagarItemButton
                     id={s.id}
                     action={apagarSimulado}
@@ -136,6 +139,7 @@ export default async function SimuladosPage() {
                   : s.respostas.map((r) => (
                       <LancarRespostaForm
                         key={r.id}
+                        podeApagar={!pedagogico}
                         simuladoId={s.id}
                         respostaId={r.id}
                         nomeCompleto={r.nomeCompleto}

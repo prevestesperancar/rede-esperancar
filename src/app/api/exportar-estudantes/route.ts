@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PDFDocument, StandardFonts, rgb, type PDFImage } from "pdf-lib";
 import { auth } from "@/lib/auth";
+import { pedagogicoTemArea } from "@/lib/acesso-pedagogico";
 import { prisma } from "@/lib/prisma";
 import { getEstudantesAtivosParaPresenca, getNucleoNome } from "@/lib/queries/gestao";
 
@@ -19,7 +20,7 @@ function sabadosDoMes(ano: number, mes: number) {
 
 export async function GET(request: Request) {
   const session = await auth();
-  if (!session?.user?.nucleoId || !PERMITIDOS.includes(session.user.role)) {
+  if (!session?.user?.nucleoId || (!PERMITIDOS.includes(session.user.role) && !(await pedagogicoTemArea(session.user, "estudantes", "frequencia")))) {
     return new Response("Não autorizado.", { status: 403 });
   }
 

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
+import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
 import { getAvisosDoNucleo, getTurmasDoNucleo, getNucleoNome } from "@/lib/queries/gestao";
 import { NovoAvisoForm } from "@/components/gestao/NovoAvisoForm";
 import { ApagarAvisoButton } from "@/components/gestao/ApagarAvisoButton";
@@ -9,6 +10,7 @@ import { ApagarAvisoButton } from "@/components/gestao/ApagarAvisoButton";
 export default async function GestaoAvisosPage() {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
+  await exigirAreaNaPagina(session.user, "avisos");
 
   const [avisos, turmas, nucleoNome] = await Promise.all([
     getAvisosDoNucleo(session.user.nucleoId),
@@ -43,7 +45,7 @@ export default async function GestaoAvisosPage() {
                 {a.createdAt.toLocaleDateString("pt-BR")}
                 {a.turma ? ` · ${a.turma.nome}` : ""}
               </div>
-              <ApagarAvisoButton avisoId={a.id} />
+              {(session.user.role !== "APOIO_PEDAGOGICO" || a.criadoPorId === session.user.id) && <ApagarAvisoButton avisoId={a.id} />}
             </div>
           </div>
         ))}

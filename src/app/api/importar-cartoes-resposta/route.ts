@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { PDFDocument } from "pdf-lib";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { auth } from "@/lib/auth";
+import { pedagogicoTemArea } from "@/lib/acesso-pedagogico";
 import { prisma } from "@/lib/prisma";
 import { normalizarNome } from "@/lib/normalizar-nome";
 import { corrigirComLingua } from "@/lib/simulado";
@@ -72,7 +73,7 @@ Responda APENAS com um objeto JSON válido, sem texto antes ou depois, sem markd
 
 export async function POST(request: Request): Promise<NextResponse<EstadoImportacao>> {
   const session = await auth();
-  if (!session?.user || !COORDENACAO_ROLES.includes(session.user.role)) {
+  if (!session?.user || (!COORDENACAO_ROLES.includes(session.user.role) && !(await pedagogicoTemArea(session.user, "simulados")))) {
     return NextResponse.json({ erro: "Não autorizado." }, { status: 403 });
   }
 
@@ -92,7 +93,7 @@ export async function POST(request: Request): Promise<NextResponse<EstadoImporta
   if (!url) return NextResponse.json({ erro: "Envie o PDF com os cartões-resposta." });
 
   const simulado = await prisma.simulado.findUnique({ where: { id: simuladoId } });
-  if (!simulado) return NextResponse.json({ erro: "Simulado não encontrado." });
+  if (!simulado || (session.user.role !== "ADMIN" && simulado.nucleoId !== session.user.nucleoId)) return NextResponse.json({ erro: "Simulado não encontrado." });
 
   const numeroQuestoes = simulado.gabarito.split(",").length;
 

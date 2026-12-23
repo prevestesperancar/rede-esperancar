@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
 import { prisma } from "@/lib/prisma";
 import { conceitoUerj, rotuloConceito, montarGabaritoEfetivo } from "@/lib/simulado";
 import { GabaritoGrid } from "@/components/site/GabaritoGrid";
 
-const PERMITIDOS = ["PROFESSOR", "COORDENACAO", "APOIO_PSICOSSOCIAL", "ADMIN"];
+const PERMITIDOS = ["PROFESSOR", "COORDENACAO", "APOIO_PSICOSSOCIAL", "APOIO_PEDAGOGICO", "ADMIN"];
 
 export default async function RespostaSimuladoPage({
   params,
@@ -15,6 +16,7 @@ export default async function RespostaSimuladoPage({
   const { respostaId } = await params;
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
+  await exigirAreaNaPagina(session.user, "simulados");
   if (!PERMITIDOS.includes(session.user.role)) redirect("/gestao");
 
   const resposta = await prisma.simuladoResposta.findUnique({

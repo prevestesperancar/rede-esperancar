@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { PAPEL_PEDAGOGICO, TODAS_AREAS } from "@/lib/pedagogico";
 import { geocodificarEndereco } from "@/lib/geocoding";
 import { validarSenhaForte } from "@/lib/senha";
 
@@ -174,7 +175,7 @@ export async function atualizarConteudoSite(
   return "Conteúdo atualizado!";
 }
 
-const ROLES_EDITAVEIS = ["PROFESSOR", "COORDENACAO", "APOIO_PSICOSSOCIAL", "ADMIN"];
+const ROLES_EDITAVEIS = ["PROFESSOR", "COORDENACAO", "APOIO_PSICOSSOCIAL", PAPEL_PEDAGOGICO, "ADMIN"];
 
 export async function criarUsuarioAdmin(_prevState: string | undefined, formData: FormData) {
   await requireAdmin();
@@ -201,7 +202,8 @@ export async function criarUsuarioAdmin(_prevState: string | undefined, formData
       nome,
       email,
       passwordHash,
-      role: role as "PROFESSOR" | "COORDENACAO" | "APOIO_PSICOSSOCIAL" | "ADMIN",
+      role: role as "PROFESSOR" | "COORDENACAO" | "APOIO_PSICOSSOCIAL" | "APOIO_PEDAGOGICO" | "ADMIN",
+      areasPedagogicas: role === PAPEL_PEDAGOGICO ? TODAS_AREAS : [],
       nucleoId: role === "ADMIN" ? null : nucleoId,
     },
   });
@@ -236,7 +238,8 @@ export async function alterarAcessoUsuario(
     where: { id: userId },
     data: {
       email,
-      role: role as "PROFESSOR" | "COORDENACAO" | "APOIO_PSICOSSOCIAL" | "ADMIN",
+      role: role as "PROFESSOR" | "COORDENACAO" | "APOIO_PSICOSSOCIAL" | "APOIO_PEDAGOGICO" | "ADMIN",
+      ...(role !== usuario.role ? { areasPedagogicas: role === PAPEL_PEDAGOGICO ? TODAS_AREAS : [] } : {}),
       nucleoId: role === "ADMIN" ? null : nucleoId || null,
     },
   });

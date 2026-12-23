@@ -23,7 +23,9 @@ type Questao = {
 export function QuestaoDaListaComEdicao({
   questao,
   disciplinas,
+  podeApagar = true,
 }: {
+  podeApagar?: boolean;
   questao: Questao;
   disciplinas: { id: string; nome: string }[];
 }) {
@@ -51,7 +53,7 @@ export function QuestaoDaListaComEdicao({
           >
             {editando ? "Fechar" : "Editar"}
           </button>
-          <ApagarQuestaoButton questaoId={questao.id} />
+          {podeApagar && <ApagarQuestaoButton questaoId={questao.id} />}
         </div>
       </div>
 

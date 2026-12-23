@@ -89,6 +89,7 @@ function CamposCartao({
 }
 
 export function LancarRespostaForm({
+  podeApagar = true,
   simuladoId,
   respostaId,
   nomeCompleto,
@@ -100,6 +101,7 @@ export function LancarRespostaForm({
   corrigidoManualmente,
   fotoCartaoResposta,
 }: {
+  podeApagar?: boolean;
   simuladoId: string;
   respostaId?: string;
   nomeCompleto?: string;
@@ -211,7 +213,7 @@ export function LancarRespostaForm({
         Nota manual
       </button>
 
-      {respostaId && (
+      {respostaId && podeApagar && (
         <button
           type="button"
           disabled={apagando}

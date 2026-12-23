@@ -6,12 +6,14 @@ import { auth } from "@/lib/auth";
 import { getUsuariosDoNucleo, getNucleoNome } from "@/lib/queries/gestao";
 import { NovoUsuarioNucleoForm } from "@/components/gestao/NovoUsuarioNucleoForm";
 import { EditarAcessoNucleoForm } from "@/components/gestao/EditarAcessoNucleoForm";
+import { AreasPedagogicasForm } from "@/components/gestao/AreasPedagogicasForm";
 import { EditarEmailEstudanteForm } from "@/components/gestao/EditarEmailEstudanteForm";
 
 const ROLE_LABEL: Record<string, string> = {
   ESTUDANTE: "Aluno(a)",
   PROFESSOR: "Professor(a)",
   APOIO_PSICOSSOCIAL: "Apoio psicossocial",
+  APOIO_PEDAGOGICO: "Apoio pedagógico",
   COORDENACAO: "Coordenação",
 };
 
@@ -96,8 +98,11 @@ export default async function GestaoUsuariosPage({
                   )}
                 </div>
               ) : null
-            ) : u.role === "PROFESSOR" || u.role === "APOIO_PSICOSSOCIAL" ? (
-              <EditarAcessoNucleoForm userId={u.id} email={u.email} role={u.role} />
+            ) : ["PROFESSOR", "APOIO_PSICOSSOCIAL", "APOIO_PEDAGOGICO"].includes(u.role) ? (
+              <>
+                <EditarAcessoNucleoForm userId={u.id} email={u.email} role={u.role} />
+                {u.role === "APOIO_PEDAGOGICO" && <AreasPedagogicasForm userId={u.id} areas={u.areasPedagogicas} />}
+              </>
             ) : (
               <p className="text-xs text-ink-faint">Papel gerenciado pelo admin da rede.</p>
             )}

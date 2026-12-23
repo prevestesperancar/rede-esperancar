@@ -21,9 +21,9 @@ export default async function GestaoLayout({
         prisma.matricula.count({
           where: { status: "PENDENTE", turma: { nucleoId: session.user.nucleoId } },
         }),
-        prisma.user.findUnique({ where: { id: session.user.id }, select: { fotoUrl: true, materia: true, onboardingConcluido: true } }),
+        prisma.user.findUnique({ where: { id: session.user.id }, select: { fotoUrl: true, materia: true, onboardingConcluido: true, areasPedagogicas: true } }),
       ])
-    : [null, 0, await prisma.user.findUnique({ where: { id: session.user.id }, select: { fotoUrl: true, materia: true, onboardingConcluido: true } })];
+    : [null, 0, await prisma.user.findUnique({ where: { id: session.user.id }, select: { fotoUrl: true, materia: true, onboardingConcluido: true, areasPedagogicas: true } })];
 
   if (session.user.role !== "ADMIN" && !nucleo) redirect("/");
 
@@ -54,6 +54,7 @@ export default async function GestaoLayout({
         pendentesCount={pendentesCount}
         solicitacoesPendentesCount={solicitacoesPendentesCount}
         role={session.user.role}
+        areasPedagogicas={usuario?.areasPedagogicas ?? []}
         materia={usuario?.materia ?? null}
         fotoUrl={usuario?.fotoUrl ?? null}
         notificacoes={notificacoes}

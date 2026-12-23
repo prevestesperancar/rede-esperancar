@@ -11,6 +11,8 @@ import { corrigirComLingua } from "@/lib/simulado";
 import { getEstatisticasSimuladoPorSecoes } from "@/lib/queries/gestao";
 import { proximoCodigoEstudante } from "@/lib/codigo-estudante";
 import { conferirPastaDrive, enderecoPastaDrive } from "@/lib/pasta-drive";
+import { pedagogicoTemArea } from "@/lib/acesso-pedagogico";
+import { PAPEL_PEDAGOGICO, TODAS_AREAS, areasValidas, type AreaPedagogica } from "@/lib/pedagogico";
 import { ERRO_PASTA, errosDosLinks } from "@/lib/primeiro-acesso";
 import {
   classificarSituacaoEscolar,
@@ -24,12 +26,34 @@ import {
 const GESTAO_ROLES = ["PROFESSOR", "COORDENACAO", "ADMIN"];
 const COORDENACAO_ROLES = ["COORDENACAO", "ADMIN"];
 
-async function requireGestao() {
+async function requireGestao(area?: AreaPedagogica) {
   const session = await auth();
+  if (area && session?.user && (await pedagogicoTemArea(session.user, area))) return session.user;
   if (!session?.user || !GESTAO_ROLES.includes(session.user.role)) {
     throw new Error("Não autorizado.");
   }
   return session.user;
+}
+
+type UsuarioSessao = { id: string; role: string; nucleoId: string | null };
+
+// O apoio pedagógico só apaga o que ele mesmo criou.
+function exigirAutoria(user: UsuarioSessao, criadoPorId: string | null) {
+  if (user.role === PAPEL_PEDAGOGICO && criadoPorId !== user.id) {
+    throw new Error("Você só pode apagar o que você criou.");
+  }
+}
+
+async function exigirTurmaDoNucleo(user: UsuarioSessao, turmaId: string) {
+  if (user.role === "ADMIN") return;
+  const turma = await prisma.turma.findUnique({ where: { id: turmaId }, select: { nucleoId: true } });
+  if (!turma || turma.nucleoId !== user.nucleoId) throw new Error("Turma não encontrada neste núcleo.");
+}
+
+async function exigirSimuladoDoNucleo(user: UsuarioSessao, simuladoId: string) {
+  if (user.role === "ADMIN") return;
+  const simulado = await prisma.simulado.findUnique({ where: { id: simuladoId }, select: { nucleoId: true } });
+  if (!simulado || simulado.nucleoId !== user.nucleoId) throw new Error("Simulado não encontrado neste núcleo.");
 }
 
 // Contagem regressiva das provas: só o admin geral.
@@ -41,8 +65,9 @@ async function requireAdmin() {
   return session.user;
 }
 
-async function requireCoordenacao() {
+async function requireCoordenacao(area?: AreaPedagogica) {
   const session = await auth();
+  if (area && session?.user && (await pedagogicoTemArea(session.user, area))) return session.user;
   if (!session?.user || !COORDENACAO_ROLES.includes(session.user.role)) {
     throw new Error("Não autorizado.");
   }
@@ -254,7 +279,7 @@ export async function recusarMatricula(matriculaId: string) {
 }
 
 export async function criarAviso(_prevState: string | undefined, formData: FormData) {
-  const user = await requireGestao();
+  const user = await requireGestao("avisos");
 
   const titulo = formData.get("titulo") as string;
   const corpo = formData.get("corpo") as string;
@@ -269,6 +294,7 @@ export async function criarAviso(_prevState: string | undefined, formData: FormD
       titulo,
       corpo: corpoFinal,
       nucleoId: user.nucleoId,
+      criadoPorId: user.id,
       turmaId: turmaId || null,
     },
   });
@@ -279,7 +305,7 @@ export async function criarAviso(_prevState: string | undefined, formData: FormD
 }
 
 export async function criarMaterial(_prevState: string | undefined, formData: FormData) {
-  const user = await requireGestao();
+  const user = await requireGestao("materiais");
 
   const titulo = formData.get("titulo") as string;
   const descricao = formData.get("descricao") as string;
@@ -316,6 +342,7 @@ export async function criarMaterial(_prevState: string | undefined, formData: Fo
       aula: aula || null,
       disciplinaId: disciplinaId || null,
       nucleoId: user.nucleoId,
+      criadoPorId: user.id,
     },
   });
 
@@ -325,18 +352,19 @@ export async function criarMaterial(_prevState: string | undefined, formData: Fo
 }
 
 export async function apagarMaterial(materialId: string) {
-  const user = await requireGestao();
+  const user = await requireGestao("materiais");
   const material = await prisma.material.findUnique({ where: { id: materialId } });
   if (!material || material.nucleoId !== user.nucleoId) {
     throw new Error("Material não encontrado neste núcleo.");
   }
+  exigirAutoria(user, material.criadoPorId);
   await prisma.material.delete({ where: { id: materialId } });
   revalidatePath("/gestao/materiais");
   revalidatePath("/");
 }
 
 export async function criarEvento(_prevState: string | undefined, formData: FormData) {
-  const user = await requireGestao();
+  const user = await requireGestao("eventos");
 
   const titulo = formData.get("titulo") as string;
   const data = formData.get("data") as string;
@@ -346,7 +374,7 @@ export async function criarEvento(_prevState: string | undefined, formData: Form
   if (!titulo || !data) return "Preencha título e data.";
 
   await prisma.evento.create({
-    data: { titulo, data: new Date(data), local, publico, nucleoId: user.nucleoId },
+    data: { titulo, data: new Date(data), local, publico, nucleoId: user.nucleoId, criadoPorId: user.id },
   });
 
   revalidatePath("/gestao/eventos");
@@ -355,11 +383,12 @@ export async function criarEvento(_prevState: string | undefined, formData: Form
 }
 
 export async function apagarEvento(eventoId: string) {
-  const user = await requireGestao();
+  const user = await requireGestao("eventos");
   const evento = await prisma.evento.findUnique({ where: { id: eventoId } });
   if (!evento || evento.nucleoId !== user.nucleoId) {
     throw new Error("Evento não encontrado neste núcleo.");
   }
+  exigirAutoria(user, evento.criadoPorId);
   await prisma.evento.delete({ where: { id: eventoId } });
   revalidatePath("/gestao/eventos");
   revalidatePath("/");
@@ -393,7 +422,7 @@ export async function apagarProva(provaId: string) {
 }
 
 export async function criarMonitoria(_prevState: string | undefined, formData: FormData) {
-  const user = await requireGestao();
+  const user = await requireGestao("monitorias");
 
   const escopo = formData.get("escopo") as string;
   const turmaId = formData.get("turmaId") as string;
@@ -412,6 +441,7 @@ export async function criarMonitoria(_prevState: string | undefined, formData: F
   await prisma.monitoria.create({
     data: {
       nucleoId: user.nucleoId!,
+      criadoPorId: user.id,
       global: escopo === "todos",
       turmaId: escopo === "turma" ? turmaId : null,
       professorId: user.role === "PROFESSOR" ? user.id : null,
@@ -431,7 +461,7 @@ export async function criarMonitoria(_prevState: string | undefined, formData: F
 }
 
 export async function apagarMonitoria(monitoriaId: string) {
-  const user = await requireGestao();
+  const user = await requireGestao("monitorias");
   const monitoria = await prisma.monitoria.findUnique({ where: { id: monitoriaId } });
   if (!monitoria || monitoria.nucleoId !== user.nucleoId) {
     throw new Error("Monitoria não encontrada neste núcleo.");
@@ -439,6 +469,7 @@ export async function apagarMonitoria(monitoriaId: string) {
   if (user.role === "PROFESSOR" && monitoria.professorId !== user.id) {
     throw new Error("Você só pode excluir monitorias vinculadas a você.");
   }
+  exigirAutoria(user, monitoria.criadoPorId);
   await prisma.monitoria.delete({ where: { id: monitoriaId } });
   revalidatePath("/gestao/monitorias");
   revalidatePath("/gestao");
@@ -446,7 +477,7 @@ export async function apagarMonitoria(monitoriaId: string) {
 }
 
 export async function editarMonitoria(_prevState: string | undefined, formData: FormData) {
-  const user = await requireGestao();
+  const user = await requireGestao("monitorias");
 
   const monitoriaId = formData.get("monitoriaId") as string;
   const diaSemana = formData.get("diaSemana") as string;
@@ -478,7 +509,7 @@ export async function criarDisciplinaGrade(
   _prevState: string | undefined,
   formData: FormData
 ) {
-  await requireCoordenacao();
+  const user = await requireCoordenacao("turmas");
 
   const turmaId = formData.get("turmaId") as string;
   const disciplinaNome = formData.get("disciplinaNome") as string;
@@ -490,6 +521,8 @@ export async function criarDisciplinaGrade(
   if (!turmaId || !disciplinaNome || !professorId || !diaSemana || !horaInicio || !horaFim) {
     return "Preencha todos os campos da grade.";
   }
+
+  await exigirTurmaDoNucleo(user, turmaId);
 
   const disciplina = await prisma.disciplina.upsert({
     where: { nome: disciplinaNome },
@@ -514,7 +547,10 @@ export async function criarDisciplinaGrade(
 }
 
 export async function apagarDisciplinaGrade(turmaDisciplinaId: string) {
-  await requireCoordenacao();
+  const user = await requireCoordenacao("turmas");
+  const aula = await prisma.turmaDisciplina.findUnique({ where: { id: turmaDisciplinaId }, select: { turmaId: true } });
+  if (!aula) return;
+  await exigirTurmaDoNucleo(user, aula.turmaId);
   await prisma.turmaDisciplina.delete({ where: { id: turmaDisciplinaId } });
   revalidatePath("/gestao/turmas");
   revalidatePath("/aluno");
@@ -560,7 +596,7 @@ export async function apagarDepoimento(depoimentoId: string) {
 }
 
 export async function criarGaleriaEvento(_prevState: string | undefined, formData: FormData) {
-  const user = await requireGestao();
+  const user = await requireGestao("eventos");
 
   const legenda = formData.get("legenda") as string;
   const dataStr = formData.get("data") as string;
@@ -592,6 +628,7 @@ export async function criarGaleriaEvento(_prevState: string | undefined, formDat
       legenda: legenda || null,
       data: dataStr ? new Date(dataStr) : new Date(),
       nucleoId: user.nucleoId,
+      criadoPorId: user.id,
     },
   });
 
@@ -601,11 +638,12 @@ export async function criarGaleriaEvento(_prevState: string | undefined, formDat
 }
 
 export async function apagarGaleriaEvento(itemId: string) {
-  const user = await requireGestao();
+  const user = await requireGestao("eventos");
   const item = await prisma.galeriaEvento.findUnique({ where: { id: itemId } });
   if (!item || item.nucleoId !== user.nucleoId) {
     throw new Error("Foto não encontrada neste núcleo.");
   }
+  exigirAutoria(user, item.criadoPorId);
   await prisma.galeriaEvento.delete({ where: { id: itemId } });
   revalidatePath("/gestao/eventos");
   revalidatePath("/eventos");
@@ -660,7 +698,8 @@ export async function registrarFrequencia(
   presente: boolean,
   dataISO?: string
 ) {
-  await requireGestao();
+  const user = await requireGestao("frequencia");
+  await exigirTurmaDoNucleo(user, turmaId);
 
   const data = dataISO ? new Date(`${dataISO}T00:00:00`) : new Date();
   data.setHours(0, 0, 0, 0);
@@ -674,6 +713,7 @@ export async function registrarFrequencia(
   });
 
   revalidatePath("/gestao");
+  revalidatePath("/gestao/frequencia");
 }
 
 export async function criarTurma(_prevState: string | undefined, formData: FormData) {
@@ -712,7 +752,7 @@ export async function atualizarTurmaWhatsapp(
   _prevState: string | undefined,
   formData: FormData
 ) {
-  const user = await requireCoordenacao();
+  const user = await requireCoordenacao("turmas");
 
   const turmaId = formData.get("turmaId") as string;
   const whatsappLink = formData.get("whatsappLink") as string;
@@ -731,7 +771,7 @@ export async function atualizarTurmaWhatsapp(
 }
 
 export async function editarTurma(_prevState: string | undefined, formData: FormData) {
-  const user = await requireCoordenacao();
+  const user = await requireCoordenacao("turmas");
 
   const turmaId = formData.get("turmaId") as string;
   const nome = formData.get("nome") as string;
@@ -920,7 +960,7 @@ export async function atualizarGoogleSheetsNucleo(
 }
 
 export async function criarSimulado(_prevState: string | undefined, formData: FormData) {
-  const user = await requireCoordenacao();
+  const user = await requireCoordenacao("simulados");
 
   const nome = formData.get("nome") as string;
   const data = formData.get("data") as string;
@@ -948,7 +988,7 @@ export async function criarSimulado(_prevState: string | undefined, formData: Fo
 }
 
 export async function editarGabaritoSimulado(_prevState: string | undefined, formData: FormData) {
-  await requireCoordenacao();
+  const user = await requireCoordenacao("simulados");
 
   const simuladoId = formData.get("simuladoId") as string;
   const gabarito = formData.get("gabarito") as string;
@@ -964,6 +1004,7 @@ export async function editarGabaritoSimulado(_prevState: string | undefined, for
     gabaritoEspanhol,
     gabaritoFrances,
   };
+  await exigirSimuladoDoNucleo(user, simuladoId);
   const respostas = await prisma.simuladoResposta.findMany({ where: { simuladoId } });
 
   await prisma.$transaction([
@@ -987,12 +1028,14 @@ export async function editarGabaritoSimulado(_prevState: string | undefined, for
 // /api/upload-prova) — aqui só salvamos a URL resultante, um payload minúsculo
 // que nunca esbarra no limite de corpo de requisição das funções do Vercel.
 export async function buscarResultadosSimuladoPorMaterias(simuladoId: string, materias: string[]) {
-  await requireCoordenacao();
+  const user = await requireCoordenacao("simulados");
+  await exigirSimuladoDoNucleo(user, simuladoId);
   return getEstatisticasSimuladoPorSecoes(simuladoId, materias, 1000);
 }
 
 export async function salvarUrlProvaSimulado(simuladoId: string, url: string) {
-  await requireCoordenacao();
+  const user = await requireCoordenacao("simulados");
+  await exigirSimuladoDoNucleo(user, simuladoId);
   await prisma.simulado.update({ where: { id: simuladoId }, data: { arquivoProva: url } });
   revalidatePath("/gestao/simulados");
   revalidatePath("/gestao/simulados/minhas-questoes");
@@ -1006,7 +1049,7 @@ export async function apagarSimulado(simuladoId: string) {
 }
 
 export async function lancarResposta(_prevState: string | undefined, formData: FormData) {
-  await requireGestao();
+  const user = await requireGestao("simulados");
 
   const simuladoId = formData.get("simuladoId") as string;
   const respostaId = (formData.get("respostaId") as string) || null;
@@ -1020,7 +1063,11 @@ export async function lancarResposta(_prevState: string | undefined, formData: F
   if (!respostas) return "Digite as respostas marcadas.";
 
   const simulado = await prisma.simulado.findUnique({ where: { id: simuladoId } });
-  if (!simulado) return "Simulado não encontrado.";
+  if (!simulado || (user.role !== "ADMIN" && simulado.nucleoId !== user.nucleoId)) return "Simulado não encontrado.";
+  if (respostaId) {
+    const atual = await prisma.simuladoResposta.findUnique({ where: { id: respostaId }, select: { simuladoId: true } });
+    if (atual?.simuladoId !== simuladoId) return "Cartão-resposta não encontrado.";
+  }
 
   const nota = corrigirComLingua(simulado, respostas, linguaEscolhida);
   // UTC (Z) — mesma data string tem que virar sempre o mesmo instante,
@@ -1078,12 +1125,16 @@ export async function corrigirRespostaManual(
   _prevState: string | undefined,
   formData: FormData
 ) {
-  await requireGestao();
+  const user = await requireGestao("simulados");
 
   const respostaId = formData.get("respostaId") as string;
   const nota = formData.get("nota") as string;
 
   if (nota === "") return "Informe a nota.";
+
+  const atual = await prisma.simuladoResposta.findUnique({ where: { id: respostaId }, select: { simuladoId: true } });
+  if (!atual) return "Cartão-resposta não encontrado.";
+  await exigirSimuladoDoNucleo(user, atual.simuladoId);
 
   await prisma.simuladoResposta.update({
     where: { id: respostaId },
@@ -1095,20 +1146,21 @@ export async function corrigirRespostaManual(
 }
 
 export async function apagarAviso(avisoId: string) {
-  const user = await requireGestao();
+  const user = await requireGestao("avisos");
 
   const aviso = await prisma.aviso.findUnique({ where: { id: avisoId } });
   if (!aviso || aviso.nucleoId !== user.nucleoId) {
     throw new Error("Aviso não encontrado neste núcleo.");
   }
 
+  exigirAutoria(user, aviso.criadoPorId);
   await prisma.aviso.delete({ where: { id: avisoId } });
 
   revalidatePath("/gestao");
   revalidatePath("/gestao/avisos");
 }
 
-const PAPEIS_NUCLEO_EDITAVEIS = ["PROFESSOR", "APOIO_PSICOSSOCIAL"];
+const PAPEIS_NUCLEO_EDITAVEIS = ["PROFESSOR", "APOIO_PSICOSSOCIAL", PAPEL_PEDAGOGICO];
 
 export async function criarUsuarioNucleo(_prevState: string | undefined, formData: FormData) {
   const gestor = await requireCoordenacao();
@@ -1133,7 +1185,8 @@ export async function criarUsuarioNucleo(_prevState: string | undefined, formDat
       nome,
       email,
       passwordHash,
-      role: role as "PROFESSOR" | "APOIO_PSICOSSOCIAL",
+      role: role as "PROFESSOR" | "APOIO_PSICOSSOCIAL" | "APOIO_PEDAGOGICO",
+      areasPedagogicas: role === PAPEL_PEDAGOGICO ? TODAS_AREAS : [],
       nucleoId: gestor.nucleoId!,
     },
   });
@@ -1168,11 +1221,34 @@ export async function alterarAcessoUsuarioNucleo(
 
   await prisma.user.update({
     where: { id: userId },
-    data: { email, role: role as "PROFESSOR" | "APOIO_PSICOSSOCIAL" },
+    data: {
+      email,
+      role: role as "PROFESSOR" | "APOIO_PSICOSSOCIAL" | "APOIO_PEDAGOGICO",
+      // Ao virar apoio pedagógico começa com tudo ligado; ao deixar de ser, zera.
+      ...(role !== usuario.role ? { areasPedagogicas: role === PAPEL_PEDAGOGICO ? TODAS_AREAS : [] } : {}),
+    },
   });
 
   revalidatePath("/gestao/usuarios");
   return "Acesso atualizado!";
+}
+
+export async function atualizarAreasPedagogicas(_prevState: string | undefined, formData: FormData) {
+  const gestor = await requireCoordenacao();
+  const userId = formData.get("userId") as string;
+
+  const usuario = await prisma.user.findUnique({ where: { id: userId }, select: { nucleoId: true, role: true } });
+  if (!usuario || usuario.nucleoId !== gestor.nucleoId || usuario.role !== PAPEL_PEDAGOGICO) {
+    return "Usuário não encontrado neste núcleo.";
+  }
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { areasPedagogicas: areasValidas(formData.getAll("areas").map(String)) },
+  });
+
+  revalidatePath("/gestao/usuarios");
+  return "Áreas atualizadas!";
 }
 
 export async function redefinirSenhaUsuarioNucleo(
@@ -1199,7 +1275,7 @@ export async function redefinirSenhaUsuarioNucleo(
 }
 
 export async function criarQuestaoBanco(_prevState: string | undefined, formData: FormData) {
-  await requireGestao();
+  await requireGestao("questoes");
 
   const prova = formData.get("prova") as string;
   const materia = formData.get("materia") as string;
@@ -1239,7 +1315,7 @@ export async function criarQuestaoBanco(_prevState: string | undefined, formData
 }
 
 export async function editarQuestaoBanco(_prevState: string | undefined, formData: FormData) {
-  await requireGestao();
+  await requireGestao("questoes");
 
   const questaoId = formData.get("questaoId") as string;
   const prova = formData.get("prova") as string;

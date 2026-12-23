@@ -13,6 +13,7 @@ export default async function ProfessorDetalhePage({
   const { professorId } = await params;
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
+  if (session.user.role === "APOIO_PEDAGOGICO") redirect("/gestao");
 
   const professor = await getProfessorDetalhe(professorId, session.user.nucleoId);
   if (!professor) notFound();

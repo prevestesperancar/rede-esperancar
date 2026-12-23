@@ -4,6 +4,7 @@ import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { CalendarioMensal } from "@/components/gestao/CalendarioMensal";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
+import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
 import { getEventosDoNucleo, getNucleoNome, getGaleriaEventosDoNucleo } from "@/lib/queries/gestao";
 import { apagarEvento, apagarGaleriaEvento } from "@/actions/gestao";
 import { NovoEventoForm } from "@/components/gestao/NovoEventoForm";
@@ -23,6 +24,7 @@ export default async function GestaoEventosPage({
 
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
+  await exigirAreaNaPagina(session.user, "eventos");
 
   const [eventos, nucleoNome, galeria] = await Promise.all([
     getEventosDoNucleo(session.user.nucleoId),
@@ -81,11 +83,11 @@ export default async function GestaoEventosPage({
             >
               {e.publico ? "Público" : "Interno"}
             </span>
-            <ApagarItemButton
+            {(session.user.role !== "APOIO_PEDAGOGICO" || e.criadoPorId === session.user.id) && <ApagarItemButton
               id={e.id}
               action={apagarEvento}
               confirmMessage="Apagar este evento?"
-            />
+            />}
           </div>
         ))}
         {eventos.length === 0 && (
@@ -116,9 +118,9 @@ export default async function GestaoEventosPage({
                   
                 </a>
               )}
-              <div className="absolute top-1.5 right-1.5 bg-surface rounded-full shadow">
+              {(session.user.role !== "APOIO_PEDAGOGICO" || g.criadoPorId === session.user.id) && <div className="absolute top-1.5 right-1.5 bg-surface rounded-full shadow">
                 <ApagarItemButton id={g.id} action={apagarGaleriaEvento} confirmMessage="Apagar esta foto?" label="✕" />
-              </div>
+              </div>}
               {g.instagramUrl && (
                 <a
                   href={g.instagramUrl}

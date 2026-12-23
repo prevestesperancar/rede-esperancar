@@ -3,12 +3,21 @@ import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
 import { getProfessoresDoNucleo, getNucleoNome } from "@/lib/queries/gestao";
 import { NovoProfessorForm } from "@/components/gestao/NovoProfessorForm";
+
+function CartaoProfessor({ href, children }: { href: string | null; children: React.ReactNode }) {
+  if (!href) return <div className="text-center">{children}</div>;
+  return <Link href={href} className="text-center hover:opacity-80 transition-opacity">{children}</Link>;
+}
 
 export default async function ProfessoresPage() {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
+  await exigirAreaNaPagina(session.user, "professores");
+
+  const pedagogico = session.user.role === "APOIO_PEDAGOGICO";
 
   const [professores, nucleoNome] = await Promise.all([
     getProfessoresDoNucleo(session.user.nucleoId),
@@ -27,7 +36,7 @@ export default async function ProfessoresPage() {
         </div>
       </div>
 
-      <AbrirNovoForm rotulo="Novo professor"><NovoProfessorForm  /></AbrirNovoForm>
+      {!pedagogico && <AbrirNovoForm rotulo="Novo professor"><NovoProfessorForm  /></AbrirNovoForm>}
 
       <div className="bg-surface border border-border rounded-[18px] p-5">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
@@ -36,11 +45,7 @@ export default async function ProfessoresPage() {
               ...new Set(p.disciplinasQueLeciona.map((d) => d.disciplina.nome)),
             ];
             return (
-              <Link
-                key={p.id}
-                href={`/gestao/professores/${p.id}`}
-                className="text-center hover:opacity-80 transition-opacity"
-              >
+              <CartaoProfessor key={p.id} href={pedagogico ? null : `/gestao/professores/${p.id}`}>
                 <div className="w-16 h-16 rounded-full mx-auto mb-2.5 relative overflow-hidden bg-ink text-paper flex items-center justify-center font-display text-base">
                   {p.fotoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -57,12 +62,12 @@ export default async function ProfessoresPage() {
                 <div className="text-xs text-ink-soft mt-0.5">
                   {p.materia || disciplinas.join(", ") || "Sem disciplina"}
                 </div>
-              </Link>
+              </CartaoProfessor>
             );
           })}
         </div>
         <div className="pt-4 mt-2 text-xs text-ink-faint">
-          {professores.length} professor(es) voluntário(s) · clique em um professor para editar
+          {professores.length} professor(es) voluntário(s){pedagogico ? "" : " · clique em um professor para editar"}
         </div>
       </div>
     </div>

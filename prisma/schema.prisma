@@ -15,6 +15,7 @@ enum Role {
   PROFESSOR
   COORDENACAO
   APOIO_PSICOSSOCIAL
+  APOIO_PEDAGOGICO
   ADMIN
   // Acesso super restrito: só vê resultado/estatística de simulado de uma
   // lista específica de alunos (ver AcessoAlunoSimulado), nada mais no portal.
@@ -47,6 +48,8 @@ model User {
   precisaTrocarSenha Boolean  @default(false)
   // Primeiro acesso da coordenação: preenche pasta do Drive e links do núcleo
   onboardingConcluido Boolean @default(false)
+  // Áreas liberadas pela coordenação (só vale para APOIO_PEDAGOGICO)
+  areasPedagogicas   String[] @default([])
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
@@ -89,6 +92,7 @@ model GaleriaEvento {
   legenda      String?
   data         DateTime @default(now())
   createdAt    DateTime @default(now())
+  criadoPorId String? // quem criou; o apoio pedagógico só apaga o que é seu
 
   nucleoId String?
   nucleo   Nucleo? @relation(fields: [nucleoId], references: [id])
@@ -323,6 +327,7 @@ model Material {
   aula       String? // ex: "Aula 3 — Funções do 2º grau"
   publico    Boolean  @default(false) // true = aparece em "Materiais gratuitos" no site público
   createdAt  DateTime @default(now())
+  criadoPorId String? // quem criou; o apoio pedagógico só apaga o que é seu
 
   nucleoId String?
   nucleo   Nucleo? @relation(fields: [nucleoId], references: [id])
@@ -353,6 +358,7 @@ model Aviso {
   titulo    String
   corpo     String
   createdAt DateTime @default(now())
+  criadoPorId String? // quem criou; o apoio pedagógico só apaga o que é seu
 
   nucleoId String?
   nucleo   Nucleo? @relation(fields: [nucleoId], references: [id])
@@ -369,6 +375,7 @@ model Evento {
   data    DateTime
   local   String?
   publico Boolean  @default(true)
+  criadoPorId String? // quem criou; o apoio pedagógico só apaga o que é seu
 
   nucleoId String?
   nucleo   Nucleo? @relation(fields: [nucleoId], references: [id])
@@ -412,6 +419,7 @@ model Monitoria {
   materiais  String?
   link       String?
   global     Boolean @default(false)
+  criadoPorId String? // quem criou; o apoio pedagógico só apaga o que é seu
 
   nucleoId String
   nucleo   Nucleo @relation(fields: [nucleoId], references: [id])

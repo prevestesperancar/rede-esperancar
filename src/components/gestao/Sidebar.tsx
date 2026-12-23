@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { AREAS_PEDAGOGICAS } from "@/lib/pedagogico";
 import { Icone } from "@/components/ui/Icone";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -57,6 +58,7 @@ const ROLE_LABEL: Record<string, string> = {
   COORDENACAO: "Coordenação",
   PROFESSOR: "Professor(a)",
   APOIO_PSICOSSOCIAL: "Apoio psicossocial",
+  APOIO_PEDAGOGICO: "Apoio pedagógico",
   ADMIN: "Admin",
 };
 
@@ -67,6 +69,7 @@ export function Sidebar({
   solicitacoesPendentesCount = 0,
   role,
   materia,
+  areasPedagogicas = [],
   fotoUrl,
   notificacoes = [],
   naoLidas = 0,
@@ -77,6 +80,7 @@ export function Sidebar({
   solicitacoesPendentesCount?: number;
   role: string;
   materia?: string | null;
+  areasPedagogicas?: string[];
   fotoUrl?: string | null;
   notificacoes?: {
     id: string;
@@ -97,6 +101,11 @@ export function Sidebar({
         : ITEMS_PROFESSOR.filter((item) => item.href !== "/gestao/redacoes")
       : role === "APOIO_PSICOSSOCIAL"
       ? ITEMS_APOIO
+      : role === "APOIO_PEDAGOGICO"
+      ? [
+          { href: "/gestao", label: "Dashboard", icon: "home" as const },
+          ...AREAS_PEDAGOGICAS.filter((a) => areasPedagogicas.includes(a.id)).map((a) => ({ href: a.href, label: a.rotulo, icon: a.icone })),
+        ]
       : role === "ADMIN"
       ? ITEMS_ADMIN
       : ITEMS_COORDENACAO;

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArquivarEstudanteButton } from "@/components/gestao/ArquivarEstudanteButton";
 import { redirect, notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
+import { FichaEstudantePedagogico } from "@/components/gestao/EstudantesPedagogico";
 import { getEstudanteDetalhe } from "@/lib/queries/gestao";
 import { EditarEstudanteForm } from "@/components/gestao/EditarEstudanteForm";
 import { EditarEmailEstudanteForm } from "@/components/gestao/EditarEmailEstudanteForm";
@@ -55,6 +57,10 @@ export default async function EstudanteDetalhePage({
   if (!session?.user) redirect("/login");
   if (session.user.role === "PROFESSOR") redirect("/gestao/estudantes");
   if (session.user.role !== "ADMIN" && !session.user.nucleoId) redirect("/login");
+  if (session.user.role === "APOIO_PEDAGOGICO") {
+    await exigirAreaNaPagina(session.user, "estudantes");
+    return <FichaEstudantePedagogico matriculaId={matriculaId} nucleoId={session.user.nucleoId!} />;
+  }
 
   const matricula = await getEstudanteDetalhe(
     matriculaId,

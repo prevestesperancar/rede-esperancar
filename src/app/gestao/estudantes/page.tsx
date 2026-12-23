@@ -3,7 +3,9 @@ import Link from "next/link";
 import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { getEstudantesDoNucleo, getNucleoInfo, getTurmasDoNucleo } from "@/lib/queries/gestao";
+import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
+import { getEstudantesDoNucleo, getNucleoInfo, getNucleoNome, getTurmasDoNucleo } from "@/lib/queries/gestao";
+import { ListaEstudantesPedagogico } from "@/components/gestao/EstudantesPedagogico";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { ImportarPlanilhaForm } from "@/components/gestao/ImportarPlanilhaForm";
 import { FiltroStatusEstudantes } from "@/components/gestao/FiltroStatusEstudantes";
@@ -42,10 +44,27 @@ export default async function EstudantesPage({
 }) {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
+  await exigirAreaNaPagina(session.user, "estudantes");
 
   const { status, bolsista, busca, arquivo, turma: turmaId } = await searchParams;
   const verArquivados = arquivo === "1";
   const somenteLeitura = session.user.role === "PROFESSOR";
+
+  if (session.user.role === "APOIO_PEDAGOGICO") {
+    const [turmasDoNucleo, nucleo] = await Promise.all([
+      getTurmasDoNucleo(session.user.nucleoId),
+      getNucleoNome(session.user.nucleoId),
+    ]);
+    return (
+      <ListaEstudantesPedagogico
+        nucleoId={session.user.nucleoId}
+        nucleoNome={nucleo}
+        turmas={turmasDoNucleo.map((t) => ({ id: t.id, nome: t.nome, periodo: t.periodo }))}
+        turmaId={turmaId}
+        busca={busca}
+      />
+    );
+  }
 
   const [matriculas, nucleoInfo, turmas] = await Promise.all([
     getEstudantesDoNucleo(session.user.nucleoId, status, bolsista, verArquivados, turmaId),

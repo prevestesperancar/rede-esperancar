@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { pedagogicoTemArea } from "@/lib/acesso-pedagogico";
 import { getFrequenciaDetalhadaDoNucleo, getNucleoNome } from "@/lib/queries/gestao";
 import { criarPlanilhaComCabecalho, zebrarLinhas } from "@/lib/excel";
 
@@ -13,7 +14,7 @@ function corDoPercentual(p: number | null) {
 
 export async function GET() {
   const session = await auth();
-  if (!session?.user?.nucleoId || !PERMITIDOS.includes(session.user.role)) {
+  if (!session?.user?.nucleoId || (!PERMITIDOS.includes(session.user.role) && !(await pedagogicoTemArea(session.user, "frequencia")))) {
     return new Response("Não autorizado.", { status: 403 });
   }
 

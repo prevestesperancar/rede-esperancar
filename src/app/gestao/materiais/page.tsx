@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
+import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
 import { getMateriaisDoNucleoGestao, getNucleoNome, getDisciplinasDoNucleo } from "@/lib/queries/gestao";
 import { apagarMaterial } from "@/actions/gestao";
 import { NovoMaterialForm } from "@/components/gestao/NovoMaterialForm";
@@ -17,6 +18,7 @@ const TIPO_LABEL: Record<string, string> = {
 export default async function GestaoMateriaisPage() {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
+  await exigirAreaNaPagina(session.user, "materiais");
 
   const [materiais, nucleoNome, disciplinas] = await Promise.all([
     getMateriaisDoNucleoGestao(session.user.nucleoId),
@@ -71,11 +73,11 @@ export default async function GestaoMateriaisPage() {
                   <a href={m.arquivoUrl} className="text-xs font-bold text-terracotta">
                     Ver arquivo →
                   </a>
-                  <ApagarItemButton
+                  {(session.user.role !== "APOIO_PEDAGOGICO" || m.criadoPorId === session.user.id) && <ApagarItemButton
                     id={m.id}
                     action={apagarMaterial}
                     confirmMessage="Apagar este material?"
-                  />
+                  />}
                 </div>
               </div>
             ))}

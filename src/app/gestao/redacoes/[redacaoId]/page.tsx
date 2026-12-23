@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
 import { getRedacaoParaCorrigir } from "@/lib/queries/redacao";
 import { CorrigirRedacaoForm } from "@/components/gestao/CorrigirRedacaoForm";
 import { DiagnosticoIAButton } from "@/components/gestao/DiagnosticoIAButton";
 
-const GESTAO_ROLES = ["PROFESSOR", "COORDENACAO", "ADMIN"];
+const GESTAO_ROLES = ["PROFESSOR", "COORDENACAO", "APOIO_PEDAGOGICO", "ADMIN"];
 
 export default async function CorrigirRedacaoPage({
   params,
@@ -15,6 +16,7 @@ export default async function CorrigirRedacaoPage({
   const { redacaoId } = await params;
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
+  await exigirAreaNaPagina(session.user, "redacao");
   if (!GESTAO_ROLES.includes(session.user.role)) redirect("/gestao");
 
   const redacao = await getRedacaoParaCorrigir(redacaoId, session.user.nucleoId);
@@ -48,6 +50,11 @@ export default async function CorrigirRedacaoPage({
               {redacao.comentarioGeral}
             </p>
           )}
+        </div>
+      ) : session.user.role === "APOIO_PEDAGOGICO" ? (
+        <div className="bg-surface border border-border rounded-[18px] p-5">
+          <p className="text-sm font-bold text-terracotta mb-2">Aguardando correção</p>
+          <div className="text-sm whitespace-pre-line">{redacao.textoEnviado}</div>
         </div>
       ) : (
         <>

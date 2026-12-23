@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
+import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
 import {
   getMonitoriasDoNucleo,
   getMonitoriasDoProfessor,
@@ -18,6 +19,7 @@ import { ApagarItemButton } from "@/components/gestao/ApagarItemButton";
 export default async function GestaoMonitoriasPage() {
   const session = await auth();
   if (!session?.user?.nucleoId) redirect("/login");
+  await exigirAreaNaPagina(session.user, "monitorias");
 
   const isProfessor = session.user.role === "PROFESSOR";
 
@@ -87,7 +89,7 @@ export default async function GestaoMonitoriasPage() {
                         disciplinaId={m.disciplinaId}
                         disciplinas={disciplinas.map((d) => ({ id: d.id, nome: d.nome }))}
                       />
-                      <ApagarItemButton id={m.id} action={apagarMonitoria} confirmMessage="Apagar esta monitoria?" />
+                      {(session.user.role !== "APOIO_PEDAGOGICO" || m.criadoPorId === session.user.id) && <ApagarItemButton id={m.id} action={apagarMonitoria} confirmMessage="Apagar esta monitoria?" />}
                     </div>
                   )}
                 </div>

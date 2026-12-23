@@ -5,6 +5,7 @@ declare module "next-auth" {
     role?: string;
     nucleoId?: string | null;
     precisaTrocarSenha?: boolean;
+    marcaSenha?: string;
   }
 
   interface Session {
@@ -24,5 +25,6 @@ declare module "next-auth/jwt" {
     precisaTrocarSenha?: boolean;
     versaoSessao?: number;
     entrouEm?: number;
+    marcaSenha?: string;
   }
 }

@@ -1,8 +1,9 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/prisma";
 import { buscarContaPorEmail } from "@/lib/conta";
-import { DURACAO_SESSAO_S, VERSAO_SESSAO, sessaoValida } from "@/lib/sessao";
+import { DURACAO_SESSAO_S, VERSAO_SESSAO, marcaDaSenha, sessaoValida } from "@/lib/sessao";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   // Necessário no Vercel: sem isso, o NextAuth pode rejeitar o cookie de
@@ -35,6 +36,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           role: user.role,
           nucleoId: user.nucleoId,
           precisaTrocarSenha: user.precisaTrocarSenha,
+          marcaSenha: marcaDaSenha(user.passwordHash),
         };
       },
     }),
@@ -47,8 +49,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.precisaTrocarSenha = user.precisaTrocarSenha;
         token.versaoSessao = VERSAO_SESSAO;
         token.entrouEm = Date.now();
+        token.marcaSenha = user.marcaSenha;
+        return token;
       }
       if (!sessaoValida(token)) return null;
+
+      let conta: { passwordHash: string } | null;
+      try {
+        conta = await prisma.user.findUnique({ where: { id: token.sub }, select: { passwordHash: true } });
+      } catch (erro) {
+        // Falha passageira do banco não pode desconectar todo mundo.
+        console.error("Não foi possível conferir a sessão:", erro instanceof Error ? erro.name : "erro");
+        return token;
+      }
+      // Conta apagada ou senha trocada depois da entrada: encerra esta sessão.
+      if (!conta || token.marcaSenha !== marcaDaSenha(conta.passwordHash)) return null;
       return token;
     },
     session: async ({ session, token }) => {

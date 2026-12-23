@@ -69,7 +69,10 @@ export async function alterarSenha(
     data: { passwordHash },
   });
 
-  return "Senha alterada com sucesso!";
+  // As sessões abertas com a senha anterior caem; entra de novo só neste aparelho.
+  // O redirecionamento é necessário: a sessão nova só vale na requisição seguinte.
+  await signIn("credentials", { email: user.email, password: senhaNova, redirect: false });
+  redirect(user.role === "ESTUDANTE" ? "/aluno/perfil?senha=alterada" : "/gestao/perfil?senha=alterada");
 }
 
 export async function trocarSenhaObrigatoria(

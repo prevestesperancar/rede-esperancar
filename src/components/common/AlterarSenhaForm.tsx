@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { useSearchParams } from "next/navigation";
 import { alterarSenha } from "@/actions/auth";
 
 export function AlterarSenhaForm() {
   const [message, action, pending] = useActionState(alterarSenha, undefined);
-  const success = message === "Senha alterada com sucesso!";
+  const alterada = useSearchParams().get("senha") === "alterada" && !message && !pending;
 
   return (
     <form action={action} className="flex flex-col gap-3">
@@ -23,13 +24,10 @@ export function AlterarSenhaForm() {
         required
         className="rounded-xl border border-border-strong px-3.5 py-2.5 text-sm outline-none focus:border-ink"
       />
-      {message && (
-        <p
-          className={`text-sm font-semibold ${
-            success ? "text-teal" : "text-terracotta"
-          }`}
-        >
-          {message}
+      {message && <p role="alert" className="text-sm font-semibold text-terracotta">{message}</p>}
+      {alterada && (
+        <p role="status" className="text-sm font-semibold text-teal">
+          Senha alterada! Os outros aparelhos foram desconectados.
         </p>
       )}
       <button

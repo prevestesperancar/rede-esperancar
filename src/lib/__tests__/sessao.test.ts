@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VERSAO_SESSAO, sessaoValida } from "../sessao";
+import { VERSAO_SESSAO, marcaDaSenha, sessaoValida } from "../sessao";
 
 const DIA = 24 * 60 * 60 * 1000;
 const agora = Date.UTC(2026, 11, 23);
@@ -15,5 +15,10 @@ describe("sessão", () => {
     expect(sessaoValida({ ...token(0), versaoSessao: VERSAO_SESSAO - 1 }, agora)).toBe(false);
     expect(sessaoValida({ versaoSessao: VERSAO_SESSAO }, agora)).toBe(false);
     expect(sessaoValida({}, agora)).toBe(false);
+  });
+  it("muda a marca quando a senha muda, sem revelar o hash", () => {
+    expect(marcaDaSenha("hash-a")).toBe(marcaDaSenha("hash-a"));
+    expect(marcaDaSenha("hash-a")).not.toBe(marcaDaSenha("hash-b"));
+    expect(marcaDaSenha("hash-a")).not.toContain("hash-a");
   });
 });

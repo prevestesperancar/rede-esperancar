@@ -1,23 +1,25 @@
 import type { Metadata } from "next";
-import { Archivo_Black, Public_Sans, Space_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const archivoBlack = Archivo_Black({
+const archivoBlack = localFont({
+  src: "./fontes/archivo-black.woff2",
   weight: "400",
   variable: "--font-display",
-  subsets: ["latin"],
 });
 
-const publicSans = Public_Sans({
-  weight: ["400", "500", "600", "700", "800"],
+const publicSans = localFont({
+  src: "./fontes/public-sans-variavel.woff2",
+  weight: "400 800",
   variable: "--font-body",
-  subsets: ["latin"],
 });
 
-const spaceMono = Space_Mono({
-  weight: ["400", "700"],
+const spaceMono = localFont({
+  src: [
+    { path: "./fontes/space-mono-400.woff2", weight: "400" },
+    { path: "./fontes/space-mono-700.woff2", weight: "700" },
+  ],
   variable: "--font-mono",
-  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {

@@ -3,6 +3,10 @@ import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { buscarContaPorEmail } from "@/lib/conta";
 
+// Aumente este número para desconectar todo mundo: sessões de versões anteriores
+// deixam de valer e cada pessoa precisa entrar de novo.
+const VERSAO_SESSAO = 2;
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   // Necessário no Vercel: sem isso, o NextAuth pode rejeitar o cookie de
   // sessão se o domínio real não bater exatamente com AUTH_URL, o que
@@ -44,7 +48,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role = user.role;
         token.nucleoId = user.nucleoId;
         token.precisaTrocarSenha = user.precisaTrocarSenha;
+        token.versaoSessao = VERSAO_SESSAO;
       }
+      if (token.versaoSessao !== VERSAO_SESSAO) return null;
       return token;
     },
     session: async ({ session, token }) => {

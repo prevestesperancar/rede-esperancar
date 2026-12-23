@@ -22,5 +22,6 @@ declare module "next-auth/jwt" {
     role?: string;
     nucleoId?: string | null;
     precisaTrocarSenha?: boolean;
+    versaoSessao?: number;
   }
 }

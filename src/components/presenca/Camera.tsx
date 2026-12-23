@@ -58,7 +58,7 @@ function juntar(sala: HTMLCanvasElement, selfie: HTMLCanvasElement) {
   return new Promise<Blob | null>((ok) => sala.toBlob(ok, "image/jpeg", 0.8));
 }
 
-export function Camera({ fim }: { fim: string }) {
+export function Camera({ periodo, fim }: { periodo: string; fim: string }) {
   const router = useRouter();
   const [passo, setPasso] = useState<Passo>("inicio");
   const [erro, setErro] = useState("");
@@ -169,7 +169,7 @@ export function Camera({ fim }: { fim: string }) {
     <div>
       {passo === "inicio" && (
         <>
-          <p className="text-sm text-ink-soft mb-4">Aponte para a sala e toque uma vez. A câmera vira sozinha, conta até 3 e tira sua selfie. As duas saem na mesma foto. Aberta até {fim}.</p>
+          <p className="text-sm text-ink-soft mb-4">Aponte para a sala e toque uma vez. A câmera vira sozinha, conta até 3 e tira sua selfie. As duas saem na mesma foto. A presença da {periodo} fica aberta até {fim}.</p>
           <button type="button" disabled={ocupada} onClick={comecar} className={BOTAO}>{ocupada ? "Abrindo a câmera…" : "Abrir a câmera"}</button>
         </>
       )}

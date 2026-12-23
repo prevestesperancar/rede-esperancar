@@ -461,12 +461,14 @@ model Frequencia {
   estudanteId String
   turmaId     String
   data        DateTime
+  // MANHA, TARDE ou NOITE; vazio nos registros antigos, que valiam pelo dia todo.
+  periodo     String   @default("")
   presente    Boolean
 
   estudante Estudante @relation(fields: [estudanteId], references: [id])
   turma     Turma     @relation(fields: [turmaId], references: [id])
 
-  @@unique([estudanteId, turmaId, data])
+  @@unique([estudanteId, turmaId, data, periodo])
 }
 
 // Lista de alunos (por nome, casado por normalizarNome) que uma conta
@@ -813,10 +815,11 @@ model AutorizacaoFoto {
   @@unique([estudanteId, textoId])
 }
 
-// Uma presença com foto por estudante e por dia ("2026-12-26", horário de Brasília).
+// Uma presença com foto por estudante, dia ("2026-12-26", horário de Brasília) e período.
 model PresencaFoto {
   id        String   @id @default(cuid())
   dia       String
+  periodo   String   @default("")
   createdAt DateTime @default(now())
 
   estudanteId String
@@ -828,7 +831,7 @@ model PresencaFoto {
   selfieId    String?
   selfie      ItemDrive? @relation("FotoSelfie", fields: [selfieId], references: [id], onDelete: SetNull)
 
-  @@unique([estudanteId, turmaId, dia])
+  @@unique([estudanteId, turmaId, dia, periodo])
   @@index([turmaId, dia])
 }
 
@@ -840,14 +843,15 @@ model DiaSemAula {
   @@id([turmaId, dia])
 }
 
-// Garante que o aviso de cada turma saia uma vez só por dia.
+// Garante que o aviso de cada turma saia uma vez só por período.
 model AvisoPresenca {
   dia       String
+  periodo   String   @default("")
   enviadoEm DateTime @default(now())
   turmaId   String
   turma     Turma    @relation(fields: [turmaId], references: [id], onDelete: Cascade)
 
-  @@id([turmaId, dia])
+  @@id([turmaId, dia, periodo])
 }
 
 // Aparelho que aceitou receber avisos.

@@ -4,7 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { driveLigado } from "@/lib/drive-armazem";
-import { ETIQUETA_AGENDA, dataDaFrequencia, diaValido, estadoDaJanela, inicioNoDia, noBrasil } from "@/lib/presenca";
+import { ETIQUETA_AGENDA, dataDaFrequencia, diaValido, estadoDaJanela, noBrasil, periodoValido, periodosDoDia, semanaDe } from "@/lib/presenca";
 import { textoAtual } from "@/lib/presenca-servidor";
 import { enderecoPushValido } from "@/lib/push";
 
@@ -14,7 +14,7 @@ const falha = (mensagem: string): RespostaPresenca => ({ ok: false, mensagem });
 async function turmaDaCoordenacao(turmaId: string) {
   const u = (await auth())?.user;
   if (u?.role !== "COORDENACAO" || !u.nucleoId) return null;
-  return prisma.turma.findFirst({ where: { id: String(turmaId), nucleoId: u.nucleoId }, include: { disciplinas: { select: { diaSemana: true, horaInicio: true } } } });
+  return prisma.turma.findFirst({ where: { id: String(turmaId), nucleoId: u.nucleoId }, include: { disciplinas: { select: { diaSemana: true, horaInicio: true, horaFim: true } } } });
 }
 
 function atualizar() {
@@ -45,31 +45,33 @@ export async function marcarSemAula(turmaId: string, dia: string, semAula: boole
   return { ok: true, mensagem: semAula ? "Dia sem aula: ninguém será avisado." : "O dia voltou a ter aula." };
 }
 
-export async function marcarPresencaManual(turmaId: string, estudanteId: string, dia: string, presente: boolean): Promise<RespostaPresenca> {
+export async function marcarPresencaManual(turmaId: string, estudanteId: string, dia: string, periodo: string, presente: boolean): Promise<RespostaPresenca> {
   const turma = await turmaDaCoordenacao(turmaId);
-  if (!turma || !diaValido(dia) || dia > noBrasil().dia) return falha("Não foi possível marcar.");
+  if (!turma || !diaValido(dia) || !periodoValido(periodo) || dia > noBrasil().dia) return falha("Não foi possível marcar.");
   const matricula = await prisma.matricula.findFirst({ where: { turmaId: turma.id, estudanteId: String(estudanteId), status: "APROVADA" } });
   if (!matricula) return falha("Estudante não encontrado nesta turma.");
-  const chave = { estudanteId: matricula.estudanteId, turmaId: turma.id, data: dataDaFrequencia(dia) };
-  await prisma.frequencia.upsert({ where: { estudanteId_turmaId_data: chave }, update: { presente: !!presente }, create: { ...chave, presente: !!presente } });
+  const chave = { estudanteId: matricula.estudanteId, turmaId: turma.id, data: dataDaFrequencia(dia), periodo };
+  await prisma.frequencia.upsert({ where: { estudanteId_turmaId_data_periodo: chave }, update: { presente: !!presente }, create: { ...chave, presente: !!presente } });
   revalidatePath("/gestao/presenca");
   revalidatePath("/gestao/frequencia");
   return { ok: true, mensagem: presente ? "Presença marcada." : "Falta marcada." };
 }
 
-// Só para quem não tem registro no dia; nunca troca uma presença por falta.
-export async function marcarFaltasRestantes(turmaId: string, dia: string): Promise<RespostaPresenca> {
+// Só para quem não tem registro no período; nunca troca uma presença por falta.
+export async function marcarFaltasRestantes(turmaId: string, dia: string, periodo: string): Promise<RespostaPresenca> {
   const turma = await turmaDaCoordenacao(turmaId);
   const agora = noBrasil();
   if (!turma || !diaValido(dia) || dia > agora.dia) return falha("Não foi possível marcar.");
-  if (dia === agora.dia && ["antes", "aberta"].includes(estadoDaJanela(inicioNoDia(agora.semana, turma.disciplinas, turma.horarios), agora.minutos))) return falha("Espere a presença de hoje encerrar.");
+  const p = periodosDoDia(semanaDe(dia), turma.disciplinas, turma.horarios).find((x) => x.id === periodo);
+  if (!p) return falha("Não há aula neste período.");
+  if (dia === agora.dia && estadoDaJanela(p, agora.minutos) !== "encerrada") return falha(`Espere a presença da ${p.nome} encerrar.`);
   if (await prisma.diaSemAula.findUnique({ where: { turmaId_dia: { turmaId: turma.id, dia } } })) return falha("Este dia está marcado como sem aula.");
   const data = dataDaFrequencia(dia);
   const alunos = await prisma.matricula.findMany({
     where: { turmaId: turma.id, status: "APROVADA", estudante: { arquivado: false, status: { notIn: ["DESISTENTE", "TRANSFERIDO"] } } },
     select: { estudanteId: true },
   });
-  const { count } = await prisma.frequencia.createMany({ data: alunos.map((a) => ({ estudanteId: a.estudanteId, turmaId: turma.id, data, presente: false })), skipDuplicates: true });
+  const { count } = await prisma.frequencia.createMany({ data: alunos.map((a) => ({ estudanteId: a.estudanteId, turmaId: turma.id, data, periodo: p.id, presente: false })), skipDuplicates: true });
   revalidatePath("/gestao/presenca");
   revalidatePath("/gestao/frequencia");
   return { ok: true, mensagem: count === 1 ? "1 falta marcada." : `${count} faltas marcadas.` };

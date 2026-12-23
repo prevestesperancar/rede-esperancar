@@ -20,11 +20,14 @@ import {
 } from "@/lib/queries/gestao";
 import { AprovarRecusarButtons } from "@/components/gestao/AprovarRecusarButtons";
 import { ApagarItemButton } from "@/components/gestao/ApagarItemButton";
+import { diaValido, noBrasil } from "@/lib/presenca";
 import { FrequenciaDashboard } from "@/components/gestao/FrequenciaDashboard";
 import { PerfilEstudantesChart } from "@/components/gestao/PerfilEstudantesChart";
 import { AniversariantesCard } from "@/components/gestao/AniversariantesCard";
 import { getSolicitacoesAtrasadas, getContagemAtendimentosSemana, getContagemMonitoriaPendentes } from "@/lib/queries/agendamento";
 import { SolicitacoesAtrasadasCard } from "@/components/gestao/SolicitacoesAtrasadasCard";
+
+const daUltimaSemana = (quando: Date) => Date.now() - quando.getTime() < 7 * 24 * 60 * 60 * 1000;
 
 export default async function GestaoDashboardPage({
   searchParams,
@@ -35,7 +38,7 @@ export default async function GestaoDashboardPage({
   if (!session?.user?.nucleoId) redirect("/login");
   const nucleoId = session.user.nucleoId;
   const { data } = await searchParams;
-  const dataSelecionada = data ?? new Date().toISOString().slice(0, 10);
+  const dataSelecionada = data && diaValido(data) ? data : noBrasil().dia;
 
   if (session.user.role === "APOIO_PEDAGOGICO") {
     const [nucleoNome, areas] = await Promise.all([getNucleoNome(nucleoId), getAreasPedagogicas(session.user.id)]);
@@ -166,6 +169,8 @@ export default async function GestaoDashboardPage({
         <CabecalhoNucleo nome={nucleoNome} />
         <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-6">Meu painel</h1>
 
+        <FrequenciaDashboard turmas={frequencias} data={dataSelecionada} />
+
         <div className="bg-surface border border-border rounded-[18px] p-5 mb-4">
           <h3 className="font-extrabold text-[15px] mb-3.5">Meu horário de aula</h3>
           {grade.map((g) => (
@@ -231,7 +236,7 @@ export default async function GestaoDashboardPage({
   ]);
 
   const avisosRecentes = avisos.filter(
-    (a) => Date.now() - a.createdAt.getTime() < 7 * 24 * 60 * 60 * 1000
+    (a) => daUltimaSemana(a.createdAt)
   );
 
   return (

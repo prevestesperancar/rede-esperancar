@@ -11,7 +11,7 @@ import { Janela } from "@/components/drive/Janela";
 type Estudante = { id: string; nome: string; autorizou: boolean; presente: boolean | null; hora: string | null; sala: string | null; selfie: string | null };
 type Dados = {
   coordenacao: boolean; pronta: boolean; falta: string | null; turmas: { id: string; nome: string; ligada: boolean }[]; turmaId: string | null;
-  dia: string; hoje: string; semAula: boolean; inicio: string | null; fim: string | null; estado: EstadoJanela; estudantes: Estudante[];
+  dia: string; hoje: string; semAula: boolean; periodos: { id: string; nome: string }[]; periodo: string; inicio: string | null; fim: string | null; estado: EstadoJanela; estudantes: Estudante[];
 };
 const foto = (id: string) => `/api/drive/arquivo/${id}`;
 
@@ -27,12 +27,13 @@ export function PainelPresenca(p: Dados) {
       setAviso(r);
       if (r.ok) router.refresh();
     });
-  const ir = (turmaId: string, dia: string) => { setAviso(null); router.push(`/gestao/presenca?turma=${turmaId}&dia=${dia}`); };
+  const ir = (turmaId: string, dia: string, periodo?: string) => { setAviso(null); router.push(`/gestao/presenca?turma=${turmaId}&dia=${dia}${periodo === undefined ? "" : `&periodo=${periodo}`}`); };
+  const nomePeriodo = p.periodos.find((x) => x.id === p.periodo)?.nome;
 
   if (!turma) return <p className="text-sm text-ink-soft">Cadastre uma turma para usar a presença com foto.</p>;
   const comFoto = p.estudantes.filter((e) => e.hora).length;
   const semRegistro = p.estudantes.filter((e) => e.presente === null).length;
-  const janela = p.semAula ? "Dia marcado como sem aula." : !p.inicio ? "Não há aula na grade neste dia." : `A presença ${p.estado === "aberta" ? "está aberta" : p.estado === "encerrada" ? "ficou aberta" : "abre"} das ${p.inicio} às ${p.fim}.`;
+  const janela = p.semAula ? "Dia marcado como sem aula." : !p.inicio ? (p.periodos.length ? "Este período não está mais na grade." : "Não há aula na grade neste dia.") : `A presença da ${nomePeriodo} ${p.estado === "aberta" ? "está aberta" : p.estado === "encerrada" ? "ficou aberta" : "abre"} das ${p.inicio} às ${p.fim}.`;
   const passado = p.dia < p.hoje || (p.dia === p.hoje && p.estado === "encerrada");
 
   return (
@@ -53,10 +54,17 @@ export function PainelPresenca(p: Dados) {
       </div>
       <div role="status">{aviso && <p className={`text-sm font-bold rounded-xl px-4 py-2.5 mb-4 ${aviso.ok ? "text-teal bg-teal/10" : "text-terracotta bg-terracotta/10"}`}>{aviso.mensagem}</p>}</div>
 
+      {p.periodos.length > 1 && (
+        <div role="group" aria-label="Período" className="flex flex-wrap gap-2 mb-4">
+          {p.periodos.map((x) => (
+            <button key={x.id} type="button" aria-pressed={x.id === p.periodo} onClick={() => ir(turma.id, p.dia, x.id)} className={`rounded-full px-4 py-2 text-sm font-bold first-letter:uppercase ${x.id === p.periodo ? "bg-ink text-paper" : "bg-surface border border-border text-ink-soft"}`}>{x.nome}</button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4 text-sm">
         <p><b>{diaLegivel(p.dia)}.</b> {turma.ligada ? janela : "A presença com foto está desligada nesta turma."} {comFoto} de {p.estudantes.length} com foto.</p>
         {p.coordenacao && turma.ligada && passado && p.inicio && !p.semAula && semRegistro > 0 && (
-          <button type="button" disabled={indo} className={CONTROLE_BOTAO} onClick={() => confirm(`Marcar falta para ${semRegistro} ${semRegistro === 1 ? "estudante" : "estudantes"} sem registro em ${diaLegivel(p.dia)}?`) && rodar(() => marcarFaltasRestantes(turma.id, p.dia))}>
+          <button type="button" disabled={indo} className={CONTROLE_BOTAO} onClick={() => confirm(`Marcar falta para ${semRegistro} ${semRegistro === 1 ? "estudante" : "estudantes"} sem registro na ${nomePeriodo} de ${diaLegivel(p.dia)}?`) && rodar(() => marcarFaltasRestantes(turma.id, p.dia, p.periodo))}>
             Marcar falta de quem não registrou ({semRegistro})
           </button>
         )}
@@ -81,8 +89,8 @@ export function PainelPresenca(p: Dados) {
               <div className={`text-xs font-bold ${e.presente ? "text-teal" : e.presente === false ? "text-terracotta" : "text-ink-soft"}`}>{e.presente ? `Presente${e.hora ? `, às ${e.hora}` : ""}` : e.presente === false ? "Falta" : "Sem registro"}</div>
               {p.coordenacao && p.dia <= p.hoje && (
                 <div className="flex gap-3 mt-auto text-xs font-bold">
-                  {e.presente !== true && <button type="button" disabled={indo} onClick={() => rodar(() => marcarPresencaManual(turma.id, e.id, p.dia, true))} className="text-teal">Marcar presença</button>}
-                  {e.presente !== false && <button type="button" disabled={indo} onClick={() => rodar(() => marcarPresencaManual(turma.id, e.id, p.dia, false))} className="text-terracotta">Marcar falta</button>}
+                  {e.presente !== true && <button type="button" disabled={indo} onClick={() => rodar(() => marcarPresencaManual(turma.id, e.id, p.dia, p.periodo, true))} className="text-teal">Marcar presença</button>}
+                  {e.presente !== false && <button type="button" disabled={indo} onClick={() => rodar(() => marcarPresencaManual(turma.id, e.id, p.dia, p.periodo, false))} className="text-terracotta">Marcar falta</button>}
                 </div>
               )}
             </div>

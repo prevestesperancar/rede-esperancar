@@ -3,7 +3,7 @@ import { abrirSelo, selar } from "../bilhete";
 import { menuDaGestao } from "../menus";
 import { rotaDoMonitor } from "../monitor";
 import { rotaDoPedagogico } from "../pedagogico";
-import { diaValido, estadoDaJanela, fimDaJanela, inicioNoDia, noBrasil, nomeDeArquivo } from "../presenca";
+import { diaValido, estadoDaJanela, noBrasil, nomeDeArquivo, periodoValido, periodosDoDia } from "../presenca";
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 beforeAll(() => void (process.env.AUTH_SECRET = "segredo-de-teste"));
@@ -13,17 +13,27 @@ describe("presença com foto", () => {
     expect(noBrasil(new Date("2026-12-27T01:30:00Z"))).toEqual({ dia: "2026-12-26", semana: "sab", minutos: 22 * 60 + 30 });
     expect(noBrasil(new Date("2026-12-26T03:00:00Z"))).toEqual({ dia: "2026-12-26", semana: "sab", minutos: 0 });
   });
-  it("abre na primeira aula do dia, com os dois sábados valendo", () => {
-    const aulas = [{ diaSemana: "Sábado 1", horaInicio: "10:00" }, { diaSemana: "Sábado 2", horaInicio: "09:00" }, { diaSemana: "Quarta-feira", horaInicio: "18:30" }];
-    expect(inicioNoDia("sab", aulas, null)).toBe("09:00");
-    expect(inicioNoDia("qua", aulas, null)).toBe("18:30");
-    expect(inicioNoDia("seg", aulas, [{ dia: "seg", inicio: "08:00", fim: "09:00" }])).toBeNull();
-    expect(inicioNoDia("seg", [], [{ dia: "seg", inicio: "08:00", fim: "09:00" }])).toBe("08:00");
+  const aula = (diaSemana: string, horaInicio: string, horaFim: string) => ({ diaSemana, horaInicio, horaFim });
+  const curto = (p: { id: string; inicio: string; fim: string }[]) => p.map((x) => `${x.id} ${x.inicio}-${x.fim}`);
+  it("sábado tem manhã e tarde, fechando 1 hora antes do fim de cada uma", () => {
+    const s1 = [aula("Sábado 1", "09:00", "09:50"), aula("Sábado 1", "11:40", "12:30"), aula("Sábado 1", "13:30", "14:20"), aula("Sábado 1", "16:20", "17:10")];
+    expect(curto(periodosDoDia("sab", s1, null))).toEqual(["MANHA 09:00-11:30", "TARDE 13:30-16:10"]);
+    // Sábado 2 termina a manhã mais cedo: vale o término que vem antes.
+    expect(curto(periodosDoDia("sab", [...s1, aula("Sábado 2", "09:00", "09:50"), aula("Sábado 2", "10:50", "11:40")], null))).toEqual(["MANHA 09:00-10:40", "TARDE 13:30-16:10"]);
+    expect(periodosDoDia("seg", s1, null)).toEqual([]);
   });
-  it("fica aberta exatamente 20 minutos", () => {
-    expect([539, 540, 559, 560].map((m) => estadoDaJanela("09:00", m))).toEqual(["antes", "aberta", "aberta", "encerrada"]);
+  it("à noite é uma só, e período curto não fica sem presença", () => {
+    expect(curto(periodosDoDia("qua", [aula("Quarta-feira", "18:30", "19:20"), aula("Quarta-feira", "20:30", "21:30")], null))).toEqual(["NOITE 18:30-20:30"]);
+    expect(curto(periodosDoDia("qua", [aula("Quarta-feira", "20:25", "21:15")], null))).toEqual(["NOITE 20:25-20:45"]);
+  });
+  it("sem grade, usa o horário da turma e separa manhã e tarde", () => {
+    expect(curto(periodosDoDia("sab", [], [{ dia: "sab", inicio: "09:00", fim: "17:00" }]))).toEqual(["MANHA 09:00-11:00", "TARDE 13:00-16:00"]);
+  });
+  it("abre no começo e fecha no minuto do fim", () => {
+    const p = { inicio: "09:00", fim: "11:30" };
+    expect([539, 540, 689, 690].map((m) => estadoDaJanela(p, m))).toEqual(["antes", "aberta", "aberta", "encerrada"]);
     expect(estadoDaJanela(null, 540)).toBe("sem-aula");
-    expect(fimDaJanela("09:50")).toBe("10:10");
+    expect(["", "MANHA", "toString", "X", null].map(periodoValido)).toEqual([true, true, false, false, false]);
   });
   it("recusa dias inventados e limpa nomes", () => {
     expect(["2026-12-26", "2026-02-30", "26/12/2026", "2026-13-01"].map(diaValido)).toEqual([true, false, false, false]);

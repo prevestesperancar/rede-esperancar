@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import { noBrasil } from "@/lib/presenca";
 import { registrarFrequencia } from "@/actions/gestao";
 
 type Estudante = {
@@ -9,13 +10,14 @@ type Estudante = {
   nome: string;
   total: number;
   percentual: number | null;
-  statusHoje: "presente" | "falta" | null;
+  status: Record<string, boolean>;
 };
 
 type Turma = {
   turmaId: string;
   turmaNome: string;
   percentualGeral: number | null;
+  periodos: { id: string; nome: string }[];
   estudantes: Estudante[];
 };
 
@@ -44,13 +46,13 @@ export function FrequenciaDashboard({
         <input
           type="date"
           defaultValue={data}
-          max={new Date().toISOString().slice(0, 10)}
+          max={noBrasil().dia}
           onChange={(e) => router.push(`${pathname}?data=${e.target.value}`)}
           className="rounded-lg border border-border-strong px-2.5 py-1.5 text-xs outline-none focus:border-ink"
         />
       </div>
       <p className="text-xs text-ink-faint mb-3.5">
-        Marque presença ou falta do dia selecionado para cada estudante.
+        Marque presença ou falta em cada período do dia selecionado, por exemplo quando o estudante não conseguir registrar com foto.
       </p>
 
       {turmas.map((turma) => (
@@ -70,34 +72,29 @@ export function FrequenciaDashboard({
               <span className={`font-mono text-xs w-16 flex-shrink-0 ${corPercentual(e.percentual)}`}>
                 {e.percentual !== null ? `${e.percentual}%` : "—"}
               </span>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() =>
-                  startTransition(() => registrarFrequencia(e.estudanteId, turma.turmaId, true, data))
-                }
-                className={`text-[11px] font-bold px-2.5 py-1 rounded-full flex-shrink-0 disabled:opacity-50 ${
-                  e.statusHoje === "presente"
-                    ? "bg-teal text-white"
-                    : "bg-teal/10 text-teal"
-                }`}
-              >
-                Presente
-              </button>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() =>
-                  startTransition(() => registrarFrequencia(e.estudanteId, turma.turmaId, false, data))
-                }
-                className={`text-[11px] font-bold px-2.5 py-1 rounded-full flex-shrink-0 disabled:opacity-50 ${
-                  e.statusHoje === "falta"
-                    ? "bg-terracotta text-white"
-                    : "bg-terracotta/10 text-terracotta"
-                }`}
-              >
-                Faltou
-              </button>
+              <div className="flex flex-col gap-1.5 flex-shrink-0">
+                {turma.periodos.map((p) => (
+                  <div key={p.id} className="flex items-center justify-end gap-2">
+                    {p.id && <span className="text-[11px] font-bold text-ink-soft">{p.nome}</span>}
+                    {([true, false] as const).map((presente) => (
+                      <button
+                        key={String(presente)}
+                        type="button"
+                        disabled={pending}
+                        aria-pressed={e.status[p.id] === presente}
+                        onClick={() => startTransition(() => registrarFrequencia(e.estudanteId, turma.turmaId, presente, data, p.id))}
+                        className={`text-[11px] font-bold px-2.5 py-1 rounded-full disabled:opacity-50 ${
+                          presente
+                            ? e.status[p.id] === true ? "bg-teal text-white" : "bg-teal/10 text-teal"
+                            : e.status[p.id] === false ? "bg-terracotta text-white" : "bg-terracotta/10 text-terracotta"
+                        }`}
+                      >
+                        {presente ? "Presente" : "Faltou"}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
           {turma.estudantes.length === 0 && (

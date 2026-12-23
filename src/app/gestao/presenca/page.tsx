@@ -5,7 +5,7 @@ import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { PainelPresenca } from "@/components/presenca/PainelPresenca";
 import { driveLigado } from "@/lib/drive-armazem";
 import { getNucleoNome } from "@/lib/queries/gestao";
-import { dataDaFrequencia, diaValido, estadoDaJanela, fimDaJanela, inicioNoDia, noBrasil, semanaDe } from "@/lib/presenca";
+import { dataDaFrequencia, diaValido, estadoDaJanela, noBrasil, nomeDoPeriodo, periodosDoDia, semanaDe } from "@/lib/presenca";
 import { textoAtual } from "@/lib/presenca-servidor";
 
 export default async function PresencaGestaoPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -19,7 +19,7 @@ export default async function PresencaGestaoPage({ searchParams }: { searchParam
   const [turmas, texto, drive, nucleoNome] = await Promise.all([
     prisma.turma.findMany({
       where: { nucleoId: u.nucleoId, arquivada: false }, orderBy: { nome: "asc" },
-      select: { id: true, nome: true, horarios: true, presencaFoto: true, disciplinas: { select: { diaSemana: true, horaInicio: true } }, diasSemAula: { where: { dia } } },
+      select: { id: true, nome: true, horarios: true, presencaFoto: true, disciplinas: { select: { diaSemana: true, horaInicio: true, horaFim: true } }, diasSemAula: { where: { dia } } },
     }),
     textoAtual(), driveLigado(), getNucleoNome(u.nucleoId),
   ]);
@@ -31,8 +31,8 @@ export default async function PresencaGestaoPage({ searchParams }: { searchParam
           estudante: {
             select: {
               id: true, user: { select: { nome: true } },
-              frequencias: { where: { turmaId: turma.id, data: dataDaFrequencia(dia) }, select: { presente: true } },
-              presencasFoto: { where: { turmaId: turma.id, dia }, select: { createdAt: true, sala: { select: { id: true, excluidoEm: true } }, selfie: { select: { id: true, excluidoEm: true } } } },
+              frequencias: { where: { turmaId: turma.id, data: dataDaFrequencia(dia) }, select: { presente: true, periodo: true } },
+              presencasFoto: { where: { turmaId: turma.id, dia }, select: { createdAt: true, periodo: true, sala: { select: { id: true, excluidoEm: true } }, selfie: { select: { id: true, excluidoEm: true } } } },
               autorizacoesFoto: { where: { textoId: texto?.id ?? "", revogadaEm: null }, select: { id: true } },
             },
           },
@@ -40,7 +40,13 @@ export default async function PresencaGestaoPage({ searchParams }: { searchParam
       })
     : [];
 
-  const inicio = turma ? inicioNoDia(semanaDe(dia), turma.disciplinas, turma.horarios) : null;
+  const daGrade = turma ? periodosDoDia(semanaDe(dia), turma.disciplinas, turma.horarios) : [];
+  // Registros guardados em um período que saiu da grade continuam visíveis.
+  const guardados = new Set(matriculas.flatMap(({ estudante: e }) => [...e.presencasFoto, ...e.frequencias].map((r) => r.periodo)));
+  const periodos: { id: string; nome: string }[] = [...daGrade, ...["", "MANHA", "TARDE", "NOITE"].filter((id) => guardados.has(id) && !daGrade.some((p) => p.id === id)).map((id) => ({ id, nome: nomeDoPeriodo(id) }))];
+  const comEstado = daGrade.map((p) => ({ ...p, estado: dia < agora.dia ? ("encerrada" as const) : dia > agora.dia ? ("antes" as const) : estadoDaJanela(p, agora.minutos) }));
+  const periodo = periodos.find((p) => p.id === q.periodo)?.id ?? (comEstado.find((p) => p.estado === "aberta") ?? comEstado.findLast((p) => p.estado === "encerrada") ?? periodos[0])?.id ?? "";
+  const janela = comEstado.find((p) => p.id === periodo);
   const viva = (f?: { id: string; excluidoEm: Date | null } | null) => (f && !f.excluidoEm ? f.id : null);
   return (
     <div>
@@ -55,14 +61,16 @@ export default async function PresencaGestaoPage({ searchParams }: { searchParam
         dia={dia}
         hoje={agora.dia}
         semAula={!!turma?.diasSemAula.length}
-        inicio={inicio}
-        fim={inicio ? fimDaJanela(inicio) : null}
-        estado={dia < agora.dia ? (inicio ? "encerrada" : "sem-aula") : dia > agora.dia ? (inicio ? "antes" : "sem-aula") : estadoDaJanela(inicio, agora.minutos)}
+        periodos={periodos}
+        periodo={periodo}
+        inicio={janela?.inicio ?? null}
+        fim={janela?.fim ?? null}
+        estado={janela?.estado ?? "sem-aula"}
         estudantes={matriculas
           .map(({ estudante: e }) => {
-            const p = e.presencasFoto[0];
+            const p = e.presencasFoto.find((x) => x.periodo === periodo);
             return {
-              id: e.id, nome: e.user.nome, autorizou: e.autorizacoesFoto.length > 0, presente: e.frequencias[0]?.presente ?? null,
+              id: e.id, nome: e.user.nome, autorizou: e.autorizacoesFoto.length > 0, presente: e.frequencias.find((x) => x.periodo === periodo)?.presente ?? null,
               hora: p ? p.createdAt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : null,
               sala: viva(p?.sala), selfie: viva(p?.selfie),
             };

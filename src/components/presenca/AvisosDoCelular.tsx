@@ -60,7 +60,7 @@ export function AvisosDoCelular({ chave }: { chave: string }) {
       {estado === "pedir" && (
         <>
           <p className="font-extrabold mb-1">Receba um aviso na hora da presença</p>
-          <p className="text-ink-soft mb-3">A presença fica aberta por 20 minutos. O aviso chega mesmo com o site fechado.</p>
+          <p className="text-ink-soft mb-3">O aviso chega quando a presença abre, mesmo com o site fechado.</p>
           <button type="button" disabled={indo} onClick={pedir} className="inline-flex items-center gap-2 rounded-full bg-ink text-paper font-extrabold px-5 py-2.5 disabled:opacity-50"><Bell className="w-4 h-4" aria-hidden="true" />{indo ? "Ligando…" : "Ligar avisos"}</button>
         </>
       )}

@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
 import { getFrequenciaDetalhadaDoNucleo, getFrequenciaResumoDoNucleo, getNucleoNome } from "@/lib/queries/gestao";
 import { FrequenciaDashboard } from "@/components/gestao/FrequenciaDashboard";
+import { diaValido, noBrasil, nomeDoPeriodo } from "@/lib/presenca";
 import { FiltroTurmaFrequencia } from "@/components/gestao/FiltroTurmaFrequencia";
 import { FiltroNivelFrequencia } from "@/components/gestao/FiltroNivelFrequencia";
 
@@ -36,7 +37,7 @@ export default async function FrequenciaDetalhadaPage({
   if (!PERMITIDOS.includes(session.user.role)) redirect("/gestao");
 
   const { turma: turmaFiltro, nivel: nivelFiltro, busca, data } = await searchParams;
-  const dia = data && /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const dia = data && diaValido(data) ? data : noBrasil().dia;
   const registro = session.user.role === "APOIO_PEDAGOGICO" ? await getFrequenciaResumoDoNucleo(session.user.nucleoId, dia) : null;
   const termo = busca?.trim().toLowerCase() ?? "";
 
@@ -134,12 +135,12 @@ export default async function FrequenciaDetalhadaPage({
               {e.registros.map((r, i) => (
                 <span
                   key={i}
-                  title={r.data.toLocaleDateString("pt-BR")}
+                  title={`${r.data.toLocaleDateString("pt-BR")}, ${nomeDoPeriodo(r.periodo)}`}
                   className={`text-[10px] font-mono font-bold px-2 py-1 rounded-full ${
                     r.presente ? "bg-teal/10 text-teal" : "bg-terracotta/10 text-terracotta"
                   }`}
                 >
-                  {r.data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}
+                  {r.data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}{r.periodo && ` ${nomeDoPeriodo(r.periodo)}`}
                 </span>
               ))}
               {e.registros.length === 0 && (

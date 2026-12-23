@@ -8,7 +8,7 @@ import { ErroDrive, LIMITE_REDE_DRIVE, nomeLivre } from "@/lib/drive";
 import { SISTEMA_PRESENCA, usoDaRede } from "@/lib/drive-acesso";
 import { apagarObjetos, driveLigado, ehJpeg, enderecoDeEnvio, tamanhoReal } from "@/lib/drive-armazem";
 import {
-  ETIQUETA_AGENDA, FOLGA_ENVIO_MIN, JANELA_MIN, TAMANHO_MAXIMO_PRESENCA, dataDaFrequencia, estadoDaJanela, fimDaJanela, inicioNoDia, noBrasil, nomeDeArquivo, type Momento,
+  ETIQUETA_AGENDA, FOLGA_ENVIO_MIN, TAMANHO_MAXIMO_PRESENCA, dataDaFrequencia, estadoDaJanela, noBrasil, nomeDeArquivo, nomeDoPeriodo, periodosDoDia, type Momento,
 } from "@/lib/presenca";
 import { enviarPush } from "@/lib/push";
 
@@ -16,7 +16,7 @@ export const textoAtual = () => prisma.textoAutorizacao.findFirst({ orderBy: { c
 
 const DADOS_DA_TURMA = {
   id: true, nome: true, nucleoId: true, horarios: true, presencaFoto: true,
-  disciplinas: { select: { diaSemana: true, horaInicio: true } },
+  disciplinas: { select: { diaSemana: true, horaInicio: true, horaFim: true } },
 } as const;
 
 // null = a presença com foto ainda não existe para esta pessoa.
@@ -33,41 +33,46 @@ export async function situacaoDoEstudante(userId: string, agora: Momento = noBra
   ]);
   if (!estudante || estudante.arquivado || !texto || estudante.matriculas.length === 0) return null;
 
-  // Com mais de uma turma, mostra a que está com a presença aberta agora, ou a próxima do dia.
-  const PESO = { aberta: 0, antes: 1, encerrada: 2, "sem-aula": 3 };
-  const semAula = await prisma.diaSemAula.findMany({ where: { dia: agora.dia, turmaId: { in: estudante.matriculas.map((m) => m.turma.id) } } });
-  const [{ turma, inicio, estado }] = estudante.matriculas
-    .map(({ turma }) => {
-      const inicio = semAula.some((s) => s.turmaId === turma.id) ? null : inicioNoDia(agora.semana, turma.disciplinas, turma.horarios);
-      return { turma, inicio, estado: estadoDaJanela(inicio, agora.minutos) };
-    })
-    .sort((a, b) => PESO[a.estado] - PESO[b.estado] || (a.inicio ?? "").localeCompare(b.inicio ?? ""));
-
-  const [autorizacao, feita, frequencia] = await Promise.all([
+  const turmaIds = estudante.matriculas.map((m) => m.turma.id);
+  const [semAula, autorizacao, fotos, frequencias] = await Promise.all([
+    prisma.diaSemAula.findMany({ where: { dia: agora.dia, turmaId: { in: turmaIds } } }),
     prisma.autorizacaoFoto.findUnique({ where: { estudanteId_textoId: { estudanteId: estudante.id, textoId: texto.id } } }),
-    prisma.presencaFoto.findUnique({ where: { estudanteId_turmaId_dia: { estudanteId: estudante.id, turmaId: turma.id, dia: agora.dia } }, select: { createdAt: true } }),
-    prisma.frequencia.findUnique({ where: { estudanteId_turmaId_data: { estudanteId: estudante.id, turmaId: turma.id, data: dataDaFrequencia(agora.dia) } }, select: { presente: true } }),
+    prisma.presencaFoto.findMany({ where: { estudanteId: estudante.id, dia: agora.dia, turmaId: { in: turmaIds } }, select: { turmaId: true, periodo: true } }),
+    prisma.frequencia.findMany({ where: { estudanteId: estudante.id, data: dataDaFrequencia(agora.dia), turmaId: { in: turmaIds }, presente: true }, select: { turmaId: true, periodo: true } }),
   ]);
+  const deHoje = estudante.matriculas
+    .flatMap(({ turma }) =>
+      (semAula.some((x) => x.turmaId === turma.id) ? [] : periodosDoDia(agora.semana, turma.disciplinas, turma.horarios)).map((p) => {
+        const meu = (r: { turmaId: string; periodo: string }) => r.turmaId === turma.id && r.periodo === p.id;
+        return { ...p, turma, estado: estadoDaJanela(p, agora.minutos), comFoto: fotos.some(meu), feita: fotos.some(meu) || frequencias.some(meu) };
+      })
+    )
+    .sort((x, y) => x.inicio.localeCompare(y.inicio));
+  // Primeiro o que dá para registrar agora, depois o próximo, por fim o último que passou.
+  const atual = deHoje.find((p) => p.estado === "aberta" && !p.feita) ?? deHoje.find((p) => p.estado === "antes" && !p.feita) ?? deHoje.at(-1) ?? null;
+  const turma = atual?.turma ?? estudante.matriculas[0].turma;
   return {
     estudanteId: estudante.id, nome: estudante.user.nome, turma: { id: turma.id, nome: turma.nome, nucleoId: turma.nucleoId },
-    texto: { id: texto.id, texto: texto.texto }, autorizado: !!autorizacao && !autorizacao.revogadaEm,
-    inicio, fim: inicio ? fimDaJanela(inicio) : null, estado, feitaEm: feita?.createdAt ?? null, presente: frequencia?.presente ?? null, agora,
+    texto: { id: texto.id, texto: texto.texto }, autorizado: !!autorizacao && !autorizacao.revogadaEm, agora,
+    atual: atual && { id: atual.id, nome: atual.nome, inicio: atual.inicio, fim: atual.fim, estado: atual.estado, feita: atual.feita, comFoto: atual.comFoto },
+    periodos: deHoje.map(({ id, nome, inicio, fim, estado, feita, turma: t }) => ({ chave: `${t.id}-${id}`, nome, inicio, fim, estado, feita })),
   };
 }
 
-type Bilhete = { userId: string; estudanteId: string; turmaId: string; dia: string; foto: string; ate: number };
+type Bilhete = { userId: string; estudanteId: string; turmaId: string; dia: string; periodo: string; foto: string; ate: number };
 
 export async function prepararPresenca(userId: string) {
   const s = await situacaoDoEstudante(userId);
   if (!s) throw new ErroDrive("A presença com foto não está disponível para você.");
   if (!s.autorizado) throw new ErroDrive("Falta autorizar o uso das fotos.");
-  if (s.feitaEm) throw new ErroDrive("Sua presença de hoje já foi registrada.");
-  if (s.estado !== "aberta") throw new ErroDrive("A presença não está aberta agora. Fale com a coordenação.");
+  const atual = s.atual;
+  if (atual?.feita) throw new ErroDrive(`Sua presença da ${atual.nome} já foi registrada.`);
+  if (atual?.estado !== "aberta") throw new ErroDrive("A presença não está aberta agora. Fale com a coordenação.");
   if (!(await driveLigado()) || (await usoDaRede()) + TAMANHO_MAXIMO_PRESENCA > LIMITE_REDE_DRIVE) throw new ErroDrive("Não foi possível guardar a foto agora. Fale com a coordenação para marcar sua presença.");
 
   const foto = `${s.turma.nucleoId}/presenca/${randomUUID()}`;
-  const restante = emMinutos(s.inicio!) + JANELA_MIN + FOLGA_ENVIO_MIN - s.agora.minutos;
-  const bilhete: Bilhete = { userId, estudanteId: s.estudanteId, turmaId: s.turma.id, dia: s.agora.dia, foto, ate: Date.now() + restante * 60_000 };
+  const restante = emMinutos(atual.fim) + FOLGA_ENVIO_MIN - s.agora.minutos;
+  const bilhete: Bilhete = { userId, estudanteId: s.estudanteId, turmaId: s.turma.id, dia: s.agora.dia, periodo: atual.id, foto, ate: Date.now() + restante * 60_000 };
   return { url: await enderecoDeEnvio(foto, "image/jpeg"), bilhete: selar("presenca", bilhete) };
 }
 
@@ -81,8 +86,8 @@ async function pastaDoSite(tx: Prisma.TransactionClient, nucleoId: string, paiId
 
 export async function concluirPresenca(userId: string, texto: string) {
   const b = abrirSelo<Bilhete>("presenca", texto);
-  if (!b?.foto || b.userId !== userId) throw new ErroDrive("Envio inválido.");
-  const onde = { estudanteId_turmaId_dia: { estudanteId: b.estudanteId, turmaId: b.turmaId, dia: b.dia } };
+  if (!b?.foto || !b.periodo || b.userId !== userId) throw new ErroDrive("Envio inválido.");
+  const onde = { estudanteId_turmaId_dia_periodo: { estudanteId: b.estudanteId, turmaId: b.turmaId, dia: b.dia, periodo: b.periodo } };
   if (await prisma.presencaFoto.findUnique({ where: onde })) return;
   if (b.ate < Date.now()) throw new ErroDrive("O tempo da presença acabou. Fale com a coordenação.");
 
@@ -110,15 +115,15 @@ export async function concluirPresenca(userId: string, texto: string) {
     const daTurma = await pastaDoSite(tx, turma.nucleoId, raiz, nomeDeArquivo(turma.nome));
     const doDia = await pastaDoSite(tx, turma.nucleoId, daTurma, b.dia);
     const usados = (await tx.itemDrive.findMany({ where: { paiId: doDia, excluidoEm: null }, select: { nome: true } })).map((i) => i.nome);
-    const nome = nomeLivre(`${nomeDeArquivo(s.nome)}.jpg`, usados);
+    const nome = nomeLivre(`${nomeDeArquivo(s.nome)} - ${nomeDoPeriodo(b.periodo)}.jpg`, usados);
     // Sala e selfie já chegam juntas em uma imagem só; "selfie" separada existe apenas nos registros antigos.
     const { id: salaId } = await tx.itemDrive.create({ data: { nucleoId: turma.nucleoId, paiId: doDia, sistema: SISTEMA_PRESENCA, nome, chave: b.foto, tamanho, mime: "image/jpeg", criadoPorId: userId, modificadoPorId: userId }, select: { id: true } });
-    await tx.presencaFoto.create({ data: { estudanteId: b.estudanteId, turmaId: b.turmaId, dia: b.dia, salaId } });
+    await tx.presencaFoto.create({ data: { estudanteId: b.estudanteId, turmaId: b.turmaId, dia: b.dia, periodo: b.periodo, salaId } });
     const data = dataDaFrequencia(b.dia);
     await tx.frequencia.upsert({
-      where: { estudanteId_turmaId_data: { estudanteId: b.estudanteId, turmaId: b.turmaId, data } },
+      where: { estudanteId_turmaId_data_periodo: { estudanteId: b.estudanteId, turmaId: b.turmaId, data, periodo: b.periodo } },
       update: { presente: true },
-      create: { estudanteId: b.estudanteId, turmaId: b.turmaId, data, presente: true },
+      create: { estudanteId: b.estudanteId, turmaId: b.turmaId, data, periodo: b.periodo, presente: true },
     });
   }, { timeout: 20_000, maxWait: 20_000 });
 }
@@ -127,40 +132,41 @@ export async function concluirPresenca(userId: string, texto: string) {
 const agenda = unstable_cache(
   async () =>
     (await textoAtual()) ? prisma.turma.findMany({ where: { presencaFoto: true, arquivada: false }, select: { id: true, horarios: true, disciplinas: DADOS_DA_TURMA.disciplinas } }) : [],
-  ["agenda-presenca-v2"],
+  ["agenda-presenca-v3"],
   { revalidate: 3600, tags: [ETIQUETA_AGENDA] }
 );
 
+const abertoAgora = (t: { disciplinas: { diaSemana: string; horaInicio: string; horaFim: string }[]; horarios: unknown }, agora: Momento) =>
+  periodosDoDia(agora.semana, t.disciplinas, t.horarios).find((p) => estadoDaJanela(p, agora.minutos) === "aberta");
+
 export async function avisarTurmas(agora: Momento = noBrasil()) {
-  const naHora = (await agenda()).filter((t) => estadoDaJanela(inicioNoDia(agora.semana, t.disciplinas, t.horarios), agora.minutos) === "aberta");
+  const naHora = (await agenda()).filter((t) => abertoAgora(t, agora));
   if (naHora.length === 0) return 0;
   const texto = await textoAtual();
   if (!texto) return 0;
   let avisadas = 0;
   for (const { id } of naHora) {
-    const turma = await prisma.turma.findFirst({
-      where: { id, presencaFoto: true, arquivada: false, diasSemAula: { none: { dia: agora.dia } } },
-      select: {
-        ...DADOS_DA_TURMA,
-        matriculas: {
-          where: {
-            status: "APROVADA",
-            estudante: { arquivado: false, status: { notIn: ["DESISTENTE", "TRANSFERIDO"] }, autorizacoesFoto: { some: { textoId: texto.id, revogadaEm: null } }, presencasFoto: { none: { turmaId: id, dia: agora.dia } } },
-          },
-          select: { estudante: { select: { userId: true } } },
-        },
-      },
-    });
-    const inicio = turma && inicioNoDia(agora.semana, turma.disciplinas, turma.horarios);
-    if (!turma || !inicio || estadoDaJanela(inicio, agora.minutos) !== "aberta") continue;
-    // Só um pedido consegue reservar o aviso do dia; os outros param aqui.
-    const { count } = await prisma.avisoPresenca.createMany({ data: { turmaId: id, dia: agora.dia }, skipDuplicates: true });
+    const turma = await prisma.turma.findFirst({ where: { id, presencaFoto: true, arquivada: false, diasSemAula: { none: { dia: agora.dia } } }, select: DADOS_DA_TURMA });
+    const p = turma && abertoAgora(turma, agora);
+    if (!p) continue;
+    // Só um pedido consegue reservar o aviso do período; os outros param aqui.
+    const { count } = await prisma.avisoPresenca.createMany({ data: { turmaId: id, dia: agora.dia, periodo: p.id }, skipDuplicates: true });
     if (count === 0) continue;
-    const pessoas = turma.matriculas.map((m) => m.estudante.userId);
+    const alunos = await prisma.estudante.findMany({
+      where: {
+        arquivado: false, status: { notIn: ["DESISTENTE", "TRANSFERIDO"] },
+        matriculas: { some: { turmaId: id, status: "APROVADA" } },
+        autorizacoesFoto: { some: { textoId: texto.id, revogadaEm: null } },
+        presencasFoto: { none: { turmaId: id, dia: agora.dia, periodo: p.id } },
+        frequencias: { none: { turmaId: id, data: dataDaFrequencia(agora.dia), periodo: p.id, presente: true } },
+      },
+      select: { userId: true },
+    });
+    const pessoas = alunos.map((x) => x.userId);
     if (pessoas.length === 0) continue;
-    const mensagem = `Hora da presença! Tire sua foto até ${fimDaJanela(inicio)}.`;
+    const mensagem = `Presença da ${p.nome} aberta! Tire sua foto até ${p.fim}.`;
     await prisma.notificacao.createMany({ data: pessoas.map((userId) => ({ userId, tipo: "PRESENCA", mensagem, link: "/aluno/presenca" })) });
-    await enviarPush(pessoas, { titulo: "Hora da presença", texto: `Tire sua foto até ${fimDaJanela(inicio)}.`, link: "/aluno/presenca" }, (emMinutos(inicio) + JANELA_MIN - agora.minutos) * 60);
+    await enviarPush(pessoas, { titulo: `Presença da ${p.nome}`, texto: `Tire sua foto até ${p.fim}.`, link: "/aluno/presenca" }, Math.max(60, (emMinutos(p.fim) - agora.minutos) * 60));
     avisadas++;
   }
   return avisadas;

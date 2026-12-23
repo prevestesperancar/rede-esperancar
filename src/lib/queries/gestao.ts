@@ -3,6 +3,7 @@ import { ordenarPorDiaSemana } from "@/lib/dias";
 import { montarGabaritoEfetivo, IDIOMAS_BLOCO_LINGUA } from "@/lib/simulado";
 import { grupoDaMateria } from "@/lib/grupo-materia";
 import { normalizarNome } from "@/lib/normalizar-nome";
+import { noBrasil, nomeDoPeriodo, periodosDoDia, semanaDe } from "@/lib/presenca";
 
 export async function getUsuariosDoNucleo(nucleoId: string, role?: string) {
   return prisma.user.findMany({
@@ -406,6 +407,7 @@ export async function getFrequenciaResumoDoNucleo(
   const turmas = await prisma.turma.findMany({
     where: { nucleoId, ...(turmaIds ? { id: { in: turmaIds } } : {}) },
     include: {
+      disciplinas: { select: { diaSemana: true, horaInicio: true, horaFim: true } },
       matriculas: {
         where: { status: "APROVADA" },
         include: {
@@ -421,27 +423,29 @@ export async function getFrequenciaResumoDoNucleo(
     orderBy: { nome: "asc" },
   });
 
-  const dataISO = dataSelecionada ?? new Date().toISOString().slice(0, 10);
+  const dataISO = dataSelecionada ?? noBrasil().dia;
 
   return turmas.map((turma) => {
+    // Os períodos da grade; registros antigos, do dia todo, continuam aparecendo no dia deles.
+    const doDia = turma.matriculas.flatMap((m) => m.estudante.frequencias).filter((f) => f.turmaId === turma.id && f.data.toISOString().slice(0, 10) === dataISO);
+    const daGrade: string[] = periodosDoDia(semanaDe(dataISO), turma.disciplinas, turma.horarios).map((p) => p.id);
+    const extras = ["", "MANHA", "TARDE", "NOITE"].filter((p) => !daGrade.includes(p) && doDia.some((f) => f.periodo === p));
+    const ids = [...daGrade, ...extras];
+    const periodos = (ids.length ? ids : [""]).map((id) => ({ id, nome: nomeDoPeriodo(id) }));
     const estudantes = turma.matriculas.map((m) => {
       const registros = m.estudante.frequencias.filter(
         (f) => f.turmaId === turma.id
       );
       const total = registros.length;
       const presentes = registros.filter((r) => r.presente).length;
-      const registroDia = registros.find(
-        (r) => r.data.toISOString().slice(0, 10) === dataISO
-      );
+      const status: Record<string, boolean> = {};
+      for (const f of registros) if (f.data.toISOString().slice(0, 10) === dataISO) status[f.periodo] = f.presente;
       return {
         estudanteId: m.estudante.id,
         nome: m.estudante.user.nome,
         total,
         percentual: total > 0 ? Math.round((presentes / total) * 100) : null,
-        statusHoje: (registroDia ? (registroDia.presente ? "presente" : "falta") : null) as
-          | "presente"
-          | "falta"
-          | null,
+        status,
       };
     });
 
@@ -456,6 +460,7 @@ export async function getFrequenciaResumoDoNucleo(
     return {
       turmaId: turma.id,
       turmaNome: `${turma.nome} — ${turma.periodo}`,
+      periodos,
       percentualGeral: totalGeral > 0 ? Math.round((presentesGeral / totalGeral) * 100) : null,
       estudantes,
     };
@@ -515,7 +520,7 @@ export async function getFrequenciaDetalhadaDoNucleo(nucleoId: string) {
       turmaNome: `${m.turma.nome} — ${m.turma.periodo}`,
       percentual: total > 0 ? Math.round((presentes / total) * 100) : null,
       percentualMes: totalMes > 0 ? Math.round((presentesMes / totalMes) * 100) : null,
-      registros: registros.map((r) => ({ data: r.data, presente: r.presente })),
+      registros: registros.map((r) => ({ data: r.data, presente: r.presente, periodo: r.periodo })),
     };
   });
 }

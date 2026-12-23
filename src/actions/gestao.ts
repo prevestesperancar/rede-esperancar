@@ -5,7 +5,7 @@ import { conflitosDe, emHora, emMinutos } from "@/lib/conflitos-grade";
 import { DIAS_MONITORIA, diaPadrao } from "@/lib/dias";
 import { PAPEIS_DE_MONITORIA } from "@/lib/monitor";
 import { revalidatePath, updateTag } from "next/cache";
-import { ETIQUETA_AGENDA } from "@/lib/presenca";
+import { ETIQUETA_AGENDA, periodoValido } from "@/lib/presenca";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
@@ -895,9 +895,11 @@ export async function registrarFrequencia(
   estudanteId: string,
   turmaId: string,
   presente: boolean,
-  dataISO?: string
+  dataISO?: string,
+  periodo: string = ""
 ) {
   const user = await requireGestao("frequencia");
+  if (!periodoValido(periodo)) throw new Error("Período inválido.");
   await exigirTurmaDoNucleo(user, turmaId);
 
   const data = dataISO ? new Date(`${dataISO}T00:00:00`) : new Date();
@@ -905,10 +907,10 @@ export async function registrarFrequencia(
 
   await prisma.frequencia.upsert({
     where: {
-      estudanteId_turmaId_data: { estudanteId, turmaId, data },
+      estudanteId_turmaId_data_periodo: { estudanteId, turmaId, data, periodo },
     },
     update: { presente },
-    create: { estudanteId, turmaId, data, presente },
+    create: { estudanteId, turmaId, data, periodo, presente },
   });
 
   revalidatePath("/gestao");

@@ -67,14 +67,14 @@ export function PainelPresenca(p: Dados) {
         {p.estudantes.map((e) => (
           <li key={e.id} className="rounded-[18px] bg-surface border border-border overflow-hidden flex flex-col">
             {e.sala || e.selfie ? (
-              <button type="button" onClick={() => setVendo(e)} aria-label={`Ver fotos de ${e.nome}`} className="relative block aspect-[4/3] bg-paper">
+              <button type="button" onClick={() => setVendo(e)} aria-label={`Ver foto de ${e.nome}`} className="relative block aspect-[3/4] bg-paper">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {e.sala && <img src={foto(e.sala)} alt="" loading="lazy" className="w-full h-full object-cover" />}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {e.selfie && <img src={foto(e.selfie)} alt="" loading="lazy" className="absolute top-2.5 left-2.5 w-14 h-[74px] object-cover rounded-xl border-2 border-surface" />}
               </button>
             ) : (
-              <div className="aspect-[4/3] bg-paper flex flex-col items-center justify-center gap-1.5 text-xs text-ink-soft"><CameraOff className="w-6 h-6" aria-hidden="true" />{e.hora ? "Foto apagada" : e.autorizou || !p.pronta ? "Sem foto" : "Ainda não autorizou fotos"}</div>
+              <div className="aspect-[3/4] bg-paper flex flex-col items-center justify-center gap-1.5 text-xs text-ink-soft"><CameraOff className="w-6 h-6" aria-hidden="true" />{e.hora ? "Foto apagada" : e.autorizou || !p.pronta ? "Sem foto" : "Ainda não autorizou fotos"}</div>
             )}
             <div className="p-3.5 flex-1 flex flex-col gap-2">
               <div className="font-bold text-sm break-words">{e.nome}</div>
@@ -92,11 +92,11 @@ export function PainelPresenca(p: Dados) {
       {vendo && (
         <Janela titulo={vendo.nome} larga fechar={() => setVendo(null)}>
           <p className="text-sm text-ink-soft mb-3">{diaLegivel(p.dia)}, às {vendo.hora}</p>
-          <div className="grid grid-cols-2 gap-3 mb-4">
+          <div className="flex justify-center gap-3 mb-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {vendo.sala && <img src={foto(vendo.sala)} alt="Foto da sala" className="w-full rounded-xl" />}
+            {vendo.sala && <img src={foto(vendo.sala)} alt={`Foto da presença de ${vendo.nome}`} className="min-w-0 max-h-[60vh] rounded-xl" />}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {vendo.selfie && <img src={foto(vendo.selfie)} alt="Selfie" className="w-full rounded-xl" />}
+            {vendo.selfie && <img src={foto(vendo.selfie)} alt="Selfie" className="min-w-0 max-h-[60vh] rounded-xl" />}
           </div>
           <button type="button" onClick={() => setVendo(null)} className="font-bold text-sm px-5 py-2.5 rounded-full border border-border-strong text-ink-soft">Fechar</button>
         </Janela>

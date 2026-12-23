@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { ordenarPorDiaSemana } from "@/lib/dias";
+import { NUCLEO_CAMPOS_PUBLICOS } from "@/lib/nucleo-campos";
 
 export async function getNucleos(busca?: string) {
   return prisma.nucleo.findMany({
@@ -16,8 +17,9 @@ export async function getNucleos(busca?: string) {
           }
         : {}),
     },
-    include: {
-      turmas: { where: { ativo: true } },
+    select: {
+      ...NUCLEO_CAMPOS_PUBLICOS,
+      turmas: { where: { ativo: true }, select: { id: true } },
     },
     orderBy: { nome: "asc" },
   });

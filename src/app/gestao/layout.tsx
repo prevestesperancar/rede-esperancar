@@ -27,6 +27,15 @@ export default async function GestaoLayout({
 
   if (session.user.role !== "ADMIN" && !nucleo) redirect("/");
 
+  // Os links internos só são buscados para a coordenação que ainda vai preencher o primeiro acesso.
+  const linksPrimeiroAcesso =
+    session.user.role === "COORDENACAO" && nucleo && usuario && !usuario.onboardingConcluido
+      ? await prisma.nucleo.findUnique({
+          where: { id: nucleo.id },
+          select: { pastaDriveUrl: true, googleSheetsUrl: true, instagram: true },
+        })
+      : null;
+
   const [notificacoes, naoLidas, solicitacoesPendentesCount] = await Promise.all([
     getNotificacoesDoUsuario(session.user.id),
     getContagemNaoLidas(session.user.id),
@@ -51,13 +60,13 @@ export default async function GestaoLayout({
         naoLidas={naoLidas}
       />
       <main className="flex-1 min-w-0 p-9">
-        {session.user.role === "COORDENACAO" && usuario && !usuario.onboardingConcluido ? (
+        {linksPrimeiroAcesso ? (
           <PrimeiroAcessoForm
             nucleoNome={nucleo?.nome ?? ""}
             iniciais={{
-              pastaDriveUrl: nucleo?.pastaDriveUrl ?? "",
-              googleSheetsUrl: nucleo?.googleSheetsUrl ?? "",
-              instagram: nucleo?.instagram ?? "",
+              pastaDriveUrl: linksPrimeiroAcesso.pastaDriveUrl ?? "",
+              googleSheetsUrl: linksPrimeiroAcesso.googleSheetsUrl ?? "",
+              instagram: linksPrimeiroAcesso.instagram ?? "",
             }}
           />
         ) : (

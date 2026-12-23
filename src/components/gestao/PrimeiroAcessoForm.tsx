@@ -52,8 +52,9 @@ export function PrimeiroAcessoForm({ nucleoNome, iniciais }: { nucleoNome: strin
       <form action={acao} noValidate className="bg-surface border border-border rounded-[18px] p-6 flex flex-col gap-5">
         <div className="rounded-xl bg-yellow/15 border border-yellow/40 p-4 text-sm">
           <b>Pasta do Google Drive.</b> Crie uma pasta no seu Drive, clique em <b>Compartilhar</b> e, em{" "}
-          <b>Acesso geral</b>, escolha <b>Qualquer pessoa com o link</b>, como <b>Leitor</b>. Qualquer pessoa com o
-          link poderá ver o conteúdo, então não guarde nela documentos ou dados pessoais de estudantes.
+          <b>Acesso geral</b>, escolha <b>Qualquer pessoa com o link</b>, como <b>Leitor</b>. Só a
+          coordenação deste núcleo verá o link aqui no sistema. Mesmo assim, não o divulgue e não guarde na pasta
+          documentos ou dados pessoais de estudantes, porque quem tiver o link consegue abrir.
         </div>
 
         {CAMPOS.map(({ nome, rotulo, exemplo }) => {

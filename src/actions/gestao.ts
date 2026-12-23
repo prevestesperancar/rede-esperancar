@@ -1592,3 +1592,21 @@ export async function salvarPrimeiroAcesso(_prevState: string | undefined, formD
   revalidatePath("/gestao", "layout");
   return undefined;
 }
+
+export async function atualizarPastaDriveNucleo(
+  _prevState: { erro?: string; link: string } | undefined,
+  formData: FormData
+): Promise<{ erro?: string; link: string }> {
+  const link = String(formData.get("pastaDriveUrl") ?? "").trim();
+  const quem = await coordenacaoDoNucleo();
+  if (!quem) return { erro: "Não autorizado.", link };
+
+  const endereco = enderecoPastaDrive(link);
+  if (!endereco) return { erro: "Cole o link de uma pasta do Google Drive.", link };
+  const erro = await conferirPastaPrimeiroAcesso(endereco);
+  if (erro) return { erro, link };
+
+  await prisma.nucleo.update({ where: { id: quem.nucleoId }, data: { pastaDriveUrl: endereco } });
+  revalidatePath("/gestao/perfil");
+  return { link: endereco };
+}

@@ -7,6 +7,7 @@ import { AlterarSenhaForm } from "@/components/common/AlterarSenhaForm";
 import { CapaNucleoForm } from "@/components/gestao/CapaNucleoForm";
 import { InstagramNucleoForm } from "@/components/gestao/InstagramNucleoForm";
 import { GoogleSheetsNucleoForm } from "@/components/gestao/GoogleSheetsNucleoForm";
+import { PastaDriveNucleoForm } from "@/components/gestao/PastaDriveNucleoForm";
 import { LinksAgendamentoForm } from "@/components/gestao/LinksAgendamentoForm";
 
 export default async function GestaoPerfilPage() {
@@ -19,6 +20,21 @@ export default async function GestaoPerfilPage() {
   const nucleo = user.nucleoId
     ? await prisma.nucleo.findUnique({ where: { id: user.nucleoId } })
     : null;
+
+  const podeEditarNucleo = user.role === "COORDENACAO" || user.role === "ADMIN";
+  const links =
+    nucleo && podeEditarNucleo
+      ? await prisma.nucleo.findUnique({
+          where: { id: nucleo.id },
+          select: {
+            googleSheetsUrl: true,
+            linkMonitoriaProfessor: true,
+            linkApoioPsicossocial: true,
+            // A pasta do Drive é só da coordenação: nem o admin recebe o link.
+            pastaDriveUrl: user.role === "COORDENACAO",
+          },
+        })
+      : null;
 
   return (
     <div className="max-w-lg">
@@ -42,7 +58,7 @@ export default async function GestaoPerfilPage() {
         <AlterarSenhaForm />
       </div>
 
-      {nucleo && (user.role === "COORDENACAO" || user.role === "ADMIN") && (
+      {nucleo && links && (
         <>
           <div className="bg-surface border border-border rounded-[18px] p-5 mb-4">
             <div className="font-extrabold text-sm mb-3">Foto de capa do núcleo</div>
@@ -54,6 +70,16 @@ export default async function GestaoPerfilPage() {
             <InstagramNucleoForm instagram={nucleo.instagram} />
           </div>
 
+          {user.role === "COORDENACAO" && (
+            <div className="bg-surface border border-border rounded-[18px] p-5 mb-4">
+              <div className="font-extrabold text-sm mb-3">Pasta do Google Drive</div>
+              <p className="text-xs text-ink-faint mb-3">
+                Só a coordenação deste núcleo vê este link. Não o divulgue: quem tiver o link consegue abrir a pasta.
+              </p>
+              <PastaDriveNucleoForm pastaDriveUrl={links.pastaDriveUrl} />
+            </div>
+          )}
+
           <div className="bg-surface border border-border rounded-[18px] p-5 mb-6">
             <div className="font-extrabold text-sm mb-3">Planilha do Google Sheets</div>
             <p className="text-xs text-ink-faint mb-3">
@@ -62,7 +88,7 @@ export default async function GestaoPerfilPage() {
               planilha na web: ela tem CPF, RG e dados bancários. Para importar os alunos para o
               sistema, use "Importar alunos de um arquivo CSV" em Estudantes.
             </p>
-            <GoogleSheetsNucleoForm googleSheetsUrl={nucleo.googleSheetsUrl} />
+            <GoogleSheetsNucleoForm googleSheetsUrl={links.googleSheetsUrl} />
           </div>
 
           <div className="bg-surface border border-border rounded-[18px] p-5 mb-6">
@@ -74,8 +100,8 @@ export default async function GestaoPerfilPage() {
               o apoio psicossocial deste núcleo.
             </p>
             <LinksAgendamentoForm
-              linkMonitoriaProfessor={nucleo.linkMonitoriaProfessor}
-              linkApoioPsicossocial={nucleo.linkApoioPsicossocial}
+              linkMonitoriaProfessor={links.linkMonitoriaProfessor}
+              linkApoioPsicossocial={links.linkApoioPsicossocial}
             />
           </div>
         </>

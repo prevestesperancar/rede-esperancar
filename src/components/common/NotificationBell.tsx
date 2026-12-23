@@ -1,5 +1,6 @@
 "use client";
 
+import { Icone } from "@/components/ui/Icone";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { marcarNotificacaoLida, marcarTodasNotificacoesLidas } from "@/actions/notificacoes";
@@ -29,12 +30,13 @@ export function NotificationBell({
     <div className="relative">
       <button
         type="button"
+        aria-label="Notificações"
         onClick={() => setAberto((v) => !v)}
         className={`relative w-9 h-9 rounded-full flex items-center justify-center text-base ${
           dark ? "bg-white/10 text-paper" : "bg-surface border border-border"
         }`}
       >
-        🔔
+        <Icone nome="notificacoes" className="w-[18px] h-[18px]" />
         {naoLidas > 0 && (
           <span className="absolute -top-1 -right-1 bg-terracotta text-white text-[10px] font-bold rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center">
             {naoLidas > 9 ? "9+" : naoLidas}

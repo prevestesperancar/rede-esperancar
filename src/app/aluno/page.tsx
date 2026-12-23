@@ -6,6 +6,7 @@ import {
   getProximasProvasPorTipo,
 } from "@/lib/queries/aluno";
 import Link from "next/link";
+import { Icone } from "@/components/ui/Icone";
 import { GradeCard } from "@/components/aluno/GradeCard";
 
 function diasAte(data: Date) {
@@ -92,13 +93,13 @@ export default async function AlunoDashboardPage() {
           href="/aluno/apoio"
           className="flex items-center justify-center gap-2 bg-terracotta/10 text-terracotta font-extrabold text-sm py-3 rounded-full"
         >
-          💬 Apoio psicossocial
+          <Icone nome="historias" className="w-4 h-4" /> Apoio psicossocial
         </Link>
         <Link
           href="/aluno/redacao"
           className="flex items-center justify-center gap-2 bg-yellow/20 text-yellow-ink font-extrabold text-sm py-3 rounded-full"
         >
-          ✍️ Redação
+          <Icone nome="redacao" className="w-4 h-4" /> Redação
         </Link>
       </div>
 
@@ -107,7 +108,7 @@ export default async function AlunoDashboardPage() {
           href="/aluno/cronograma"
           className="flex items-center justify-center gap-2 bg-teal/10 text-teal font-extrabold text-sm py-3 rounded-full mb-5"
         >
-          🗓️ Ver meu plano de estudos
+          <Icone nome="eventos" className="w-4 h-4" /> Ver meu plano de estudos
         </Link>
       )}
 

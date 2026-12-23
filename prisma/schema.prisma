@@ -199,7 +199,8 @@ model SolicitacaoAgendamento {
 model Turma {
   id           String  @id @default(cuid())
   nome         String
-  periodo      String
+  periodo      String // texto exibido, montado a partir de `horarios`
+  horarios     Json? // [{ dia: "seg", inicio: "18:00", fim: "21:00" }]; null nas turmas antigas
   capacidade   Int
   whatsappLink String?
   ativo        Boolean @default(true)

@@ -1,58 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
-import { AREAS_PEDAGOGICAS } from "@/lib/pedagogico";
+import { ChevronDown } from "lucide-react";
+import { itemAtivo, menuDaGestao, type ItemMenu } from "@/lib/menus";
 import { Icone } from "@/components/ui/Icone";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/common/NotificationBell";
 import { ehProfessorDeRedacao } from "@/lib/redacao-professor";
-
-const ITEMS_COORDENACAO = [
-  { href: "/gestao", label: "Dashboard", icon: "home" },
-  { href: "/gestao/estudantes", label: "Estudantes", icon: "estudantes" },
-  { href: "/gestao/turmas", label: "Turmas", icon: "turmas" },
-  { href: "/gestao/professores", label: "Professores", icon: "professores" },
-  { href: "/gestao/materiais", label: "Materiais", icon: "materiais" },
-  { href: "/gestao/historias", label: "Histórias", icon: "historias" },
-  { href: "/gestao/monitorias", label: "Monitorias", icon: "monitorias" },
-  { href: "/gestao/redacoes", label: "Redação", icon: "redacao" },
-  { href: "/gestao/eventos", label: "Eventos", icon: "eventos" },
-  { href: "/gestao/avisos", label: "Avisos", icon: "avisos" },
-  { href: "/gestao/simulados", label: "Simulados", icon: "simulados" },
-  { href: "/gestao/questoes", label: "Banco de questões", icon: "questoes" },
-  { href: "/gestao/identidade", label: "Identidade", icon: "identidade" },
-  { href: "/gestao/artes", label: "Gerar arte", icon: "artes" },
-  { href: "/gestao/frequencia", label: "Frequência detalhada", icon: "frequencia" },
-  { href: "/gestao/formularios", label: "Formulários", icon: "formularios" },
-  { href: "/gestao/inscricoes", label: "Inscrições", icon: "inscricoes" },
-  { href: "/gestao/usuarios", label: "Usuários", icon: "usuarios" },
-];
-
-const ITEMS_PROFESSOR = [
-  { href: "/gestao", label: "Dashboard", icon: "home" },
-  { href: "/gestao/estudantes", label: "Estudantes", icon: "estudantes" },
-  { href: "/gestao/materiais", label: "Materiais", icon: "materiais" },
-  { href: "/gestao/monitorias", label: "Minha grade", icon: "monitorias" },
-  { href: "/gestao/solicitacoes", label: "Solicitações", icon: "historias" },
-  { href: "/gestao/redacoes", label: "Redação", icon: "redacao" },
-  { href: "/gestao/eventos", label: "Eventos", icon: "eventos" },
-  { href: "/gestao/avisos", label: "Avisos", icon: "avisos" },
-  { href: "/gestao/simulados/minhas-questoes", label: "Simulados", icon: "simulados" },
-  { href: "/gestao/questoes", label: "Banco de questões", icon: "questoes" },
-];
-
-const ITEMS_APOIO = [
-  { href: "/gestao", label: "Dashboard", icon: "home" },
-  { href: "/gestao/solicitacoes", label: "Solicitações", icon: "historias" },
-  { href: "/gestao/estudantes", label: "Estudantes", icon: "estudantes" },
-  { href: "/gestao/identidade", label: "Identidade", icon: "identidade" },
-  { href: "/gestao/artes", label: "Gerar arte", icon: "artes" },
-  { href: "/gestao/frequencia", label: "Frequência detalhada", icon: "frequencia" },
-  { href: "/gestao/simulados", label: "Desempenho em simulados", icon: "simulados" },
-];
-
-const ITEMS_ADMIN = [{ href: "/admin/usuarios", label: "Usuários", icon: "usuarios" }];
 
 const ROLE_LABEL: Record<string, string> = {
   COORDENACAO: "Coordenação",
@@ -94,21 +50,40 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
 
-  const items =
-    role === "PROFESSOR"
-      ? ehProfessorDeRedacao(materia)
-        ? ITEMS_PROFESSOR
-        : ITEMS_PROFESSOR.filter((item) => item.href !== "/gestao/redacoes")
-      : role === "APOIO_PSICOSSOCIAL"
-      ? ITEMS_APOIO
-      : role === "APOIO_PEDAGOGICO"
-      ? [
-          { href: "/gestao", label: "Dashboard", icon: "home" as const },
-          ...AREAS_PEDAGOGICAS.filter((a) => areasPedagogicas.includes(a.id)).map((a) => ({ href: a.href, label: a.rotulo, icon: a.icone })),
-        ]
-      : role === "ADMIN"
-      ? ITEMS_ADMIN
-      : ITEMS_COORDENACAO;
+  const grupos = menuDaGestao(role, {
+    professorDeRedacao: ehProfessorDeRedacao(materia),
+    areasPedagogicas,
+  });
+  // Com muitas opções, os grupos abrem e fecham; com poucas, fica tudo à vista.
+  const recolhivel = grupos.reduce((n, g) => n + g.itens.length, 0) > 12;
+  const [abertos, setAbertos] = useState<Record<string, boolean>>({});
+
+  const pendencias = (href: string) =>
+    href === "/gestao/inscricoes" ? pendentesCount : href === "/gestao/solicitacoes" ? solicitacoesPendentesCount : 0;
+
+  const linkDoItem = (item: ItemMenu) => {
+    const active = itemAtivo(item.href, pathname);
+    const total = pendencias(item.href);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={`flex items-center justify-between gap-2.5 px-3 py-2 rounded-[10px] text-sm font-semibold transition-colors ${
+          active
+            ? "bg-yellow text-yellow-ink font-extrabold"
+            : "text-paper/65 hover:bg-white/5 hover:text-paper"
+        }`}
+      >
+        <span className="flex items-center gap-2.5"><Icone nome={item.icon} className="w-[18px] h-[18px]" />{item.label}</span>
+        {total > 0 && (
+          <span className={`font-mono text-[11px] font-bold px-1.5 py-0.5 rounded-full ${active ? "bg-yellow-ink text-yellow" : "bg-star text-white"}`}>
+            {total}
+          </span>
+        )}
+      </Link>
+    );
+  };
 
   return (
     <aside className="w-[230px] flex-shrink-0 bg-ink text-paper p-[18px] flex flex-col sticky top-0 h-screen">
@@ -126,35 +101,33 @@ export function Sidebar({
       </div>
 
       <nav className="flex flex-col gap-0.5 flex-1 min-h-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {items.map((item) => {
-          const active =
-            item.href === "/gestao"
-              ? pathname === "/gestao"
-              : pathname.startsWith(item.href);
+        {grupos.map((grupo) => {
+          if (!grupo.titulo) return grupo.itens.map(linkDoItem);
+          const titulo = grupo.titulo;
+          const aberto = !recolhivel || (abertos[titulo] ?? grupo.itens.some((i) => itemAtivo(i.href, pathname)));
+          const total = grupo.itens.reduce((n, i) => n + pendencias(i.href), 0);
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center justify-between gap-2.5 px-3 py-2 rounded-[10px] text-sm font-semibold transition-colors ${
-                active
-                  ? "bg-yellow text-yellow-ink font-extrabold"
-                  : "text-paper/65 hover:bg-white/5 hover:text-paper"
-              }`}
-            >
-              <span>
-                <span className="flex items-center gap-2.5"><Icone nome={item.icon} className="w-[18px] h-[18px]" />{item.label}</span>
-              </span>
-              {((item.href === "/gestao/inscricoes" && pendentesCount > 0) ||
-                (item.href === "/gestao/solicitacoes" && solicitacoesPendentesCount > 0)) && (
-                <span
-                  className={`font-mono text-[11px] font-bold px-1.5 py-0.5 rounded-full ${
-                    active ? "bg-yellow-ink text-yellow" : "bg-star text-white"
-                  }`}
+            <div key={titulo} className="mt-3">
+              {recolhivel ? (
+                <button
+                  type="button"
+                  aria-expanded={aberto}
+                  onClick={() => setAbertos((a) => ({ ...a, [titulo]: !aberto }))}
+                  className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] text-sm font-extrabold text-paper hover:bg-white/5"
                 >
-                  {item.href === "/gestao/inscricoes" ? pendentesCount : solicitacoesPendentesCount}
-                </span>
+                  {titulo}
+                  <span className="flex items-center gap-2">
+                    {!aberto && total > 0 && (
+                      <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-star text-white">{total}</span>
+                    )}
+                    <ChevronDown aria-hidden="true" className={`w-4 h-4 text-paper/55 transition-transform ${aberto ? "rotate-180" : ""}`} />
+                  </span>
+                </button>
+              ) : (
+                <div className="px-3 pb-1 text-xs font-extrabold text-paper/55">{titulo}</div>
               )}
-            </Link>
+              {aberto && <div className="flex flex-col gap-0.5">{grupo.itens.map(linkDoItem)}</div>}
+            </div>
           );
         })}
       </nav>

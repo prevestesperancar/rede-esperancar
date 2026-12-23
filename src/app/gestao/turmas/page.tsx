@@ -18,6 +18,7 @@ import { EditarTurmaForm } from "@/components/gestao/EditarTurmaForm";
 import { ToggleTurmaAtivaButton } from "@/components/gestao/ToggleTurmaAtivaButton";
 import { ApagarItemButton } from "@/components/gestao/ApagarItemButton";
 import { GradeSemanal } from "@/components/gestao/GradeSemanal";
+import { lerHorarios } from "@/lib/horario-turma";
 import { GradeToolbar } from "@/components/gestao/GradeToolbar";
 
 export default async function TurmasPage({
@@ -171,6 +172,7 @@ export default async function TurmasPage({
                 turmaId={turma.id}
                 nome={turma.nome}
                 periodo={turma.periodo}
+                horarios={lerHorarios(turma.horarios)}
                 capacidade={turma.capacidade}
                 whatsappLink={turma.whatsappLink}
               />

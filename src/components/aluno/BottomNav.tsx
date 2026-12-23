@@ -3,16 +3,7 @@
 import Link from "next/link";
 import { Icone } from "@/components/ui/Icone";
 import { usePathname } from "next/navigation";
-
-const ITEMS = [
-  { href: "/aluno", label: "Início", icon: "home" },
-  { href: "/aluno/turma", label: "Turma", icon: "turma" },
-  { href: "/aluno/materiais", label: "Materiais", icon: "materiais" },
-  { href: "/aluno/monitorias", label: "Monitorias", icon: "monitorias" },
-  { href: "/aluno/reunioes", label: "Reuniões", icon: "eventos" },
-  { href: "/aluno/questoes", label: "Questões", icon: "simulados" },
-  { href: "/aluno/perfil", label: "Perfil", icon: "perfil" },
-];
+import { ABAS_ALUNO, abaAtiva } from "@/lib/menus";
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -20,16 +11,14 @@ export function BottomNav() {
   return (
     <nav className="fixed bottom-0 left-0 right-0 bg-surface border-t border-border">
       <div className="max-w-md mx-auto flex justify-around px-2 py-3.5 pb-5">
-        {ITEMS.map((item) => {
-          const active =
-            item.href === "/aluno"
-              ? pathname === "/aluno"
-              : pathname.startsWith(item.href);
+        {ABAS_ALUNO.map((item) => {
+          const active = abaAtiva(item, pathname);
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+              aria-current={active ? "page" : undefined}
+              className={`flex flex-col items-center gap-1 flex-1 text-[11px] font-bold ${
                 active ? "text-ink" : "text-ink-faint"
               }`}
             >

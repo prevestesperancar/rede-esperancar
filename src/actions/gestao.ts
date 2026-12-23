@@ -1,5 +1,6 @@
 "use server";
 
+import { erroNosHorarios, lerHorarios, textoDosHorarios } from "@/lib/horario-turma";
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
@@ -522,6 +523,7 @@ export async function criarDisciplinaGrade(
   if (!turmaId || !disciplinaNome || !professorId || !diaSemana || !horaInicio || !horaFim) {
     return "Preencha todos os campos da grade.";
   }
+  if (horaFim <= horaInicio) return "O término da aula precisa ser depois do início.";
 
   await exigirTurmaDoNucleo(user, turmaId);
 
@@ -721,18 +723,21 @@ export async function criarTurma(_prevState: string | undefined, formData: FormD
   const user = await requireCoordenacao();
 
   const nome = formData.get("nome") as string;
-  const periodo = formData.get("periodo") as string;
+  const horarios = lerHorarios(formData.get("horarios"));
   const capacidade = formData.get("capacidade") as string;
   const whatsappLink = formData.get("whatsappLink") as string;
 
-  if (!nome || !periodo || !capacidade) return "Preencha nome, período e capacidade.";
+  if (!nome || !capacidade) return "Preencha nome e capacidade.";
+  const erroHorarios = erroNosHorarios(horarios);
+  if (erroHorarios) return erroHorarios;
 
   const nucleo = await prisma.nucleo.findUnique({ where: { id: user.nucleoId! }, select: { slug: true } });
 
   await prisma.turma.create({
     data: {
       nome,
-      periodo,
+      periodo: textoDosHorarios(horarios),
+      horarios,
       capacidade: Number(capacidade),
       whatsappLink: whatsappLink || null,
       nucleoId: user.nucleoId!,
@@ -776,7 +781,7 @@ export async function editarTurma(_prevState: string | undefined, formData: Form
 
   const turmaId = formData.get("turmaId") as string;
   const nome = formData.get("nome") as string;
-  const periodo = formData.get("periodo") as string;
+  const horarios = lerHorarios(formData.get("horarios"));
   const capacidade = formData.get("capacidade") as string;
 
   const turma = await prisma.turma.findUnique({
@@ -784,11 +789,13 @@ export async function editarTurma(_prevState: string | undefined, formData: Form
     include: { nucleo: { select: { slug: true } } },
   });
   if (!turma || turma.nucleoId !== user.nucleoId) return "Turma não encontrada.";
-  if (!nome || !periodo || !capacidade) return "Preencha nome, período e capacidade.";
+  if (!nome || !capacidade) return "Preencha nome e capacidade.";
+  const erroHorarios = erroNosHorarios(horarios);
+  if (erroHorarios) return erroHorarios;
 
   await prisma.turma.update({
     where: { id: turmaId },
-    data: { nome, periodo, capacidade: Number(capacidade) },
+    data: { nome, periodo: textoDosHorarios(horarios), horarios, capacidade: Number(capacidade) },
   });
 
   revalidatePath("/gestao/turmas");

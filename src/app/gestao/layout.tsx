@@ -52,7 +52,14 @@ export default async function GestaoLayout({
       />
       <main className="flex-1 min-w-0 p-9">
         {session.user.role === "COORDENACAO" && usuario && !usuario.onboardingConcluido ? (
-          <PrimeiroAcessoForm nucleoNome={nucleo?.nome ?? ""} />
+          <PrimeiroAcessoForm
+            nucleoNome={nucleo?.nome ?? ""}
+            iniciais={{
+              pastaDriveUrl: nucleo?.pastaDriveUrl ?? "",
+              googleSheetsUrl: nucleo?.googleSheetsUrl ?? "",
+              instagram: nucleo?.instagram ?? "",
+            }}
+          />
         ) : (
           children
         )}

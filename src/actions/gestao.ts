@@ -11,6 +11,7 @@ import { corrigirComLingua } from "@/lib/simulado";
 import { getEstatisticasSimuladoPorSecoes } from "@/lib/queries/gestao";
 import { proximoCodigoEstudante } from "@/lib/codigo-estudante";
 import { conferirPastaDrive, enderecoPastaDrive } from "@/lib/pasta-drive";
+import { ERRO_PASTA, errosDosLinks } from "@/lib/primeiro-acesso";
 import {
   classificarSituacaoEscolar,
   classificarProvas,
@@ -1553,71 +1554,41 @@ export async function arquivarEstudantesDaTurma(turmaId: string, arquivar: boole
 }
 
 // Primeiro acesso da coordenação: pasta do Drive e links do núcleo.
-function linkValido(valor: string, dominios: RegExp) {
-  try {
-    const url = new URL(valor);
-    return url.protocol === "https:" && dominios.test(url.hostname);
-  } catch {
-    return false;
-  }
+async function coordenacaoDoNucleo() {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "COORDENACAO" || !session.user.nucleoId) return null;
+  return { userId: session.user.id, nucleoId: session.user.nucleoId };
 }
 
-type EstadoPrimeiroAcesso =
-  | { erro: string; pastaDriveUrl: string; googleSheetsUrl: string; instagram: string }
-  | undefined;
+// Devolve o erro da pasta, ou null se ela estiver aberta.
+export async function conferirPastaPrimeiroAcesso(link: string): Promise<string | null> {
+  if (!(await coordenacaoDoNucleo())) return "Não autorizado.";
+  const endereco = enderecoPastaDrive(String(link));
+  if (!endereco) return ERRO_PASTA.inexistente;
+  const situacao = await conferirPastaDrive(endereco);
+  return situacao === "aberta" ? null : ERRO_PASTA[situacao];
+}
 
-export async function salvarPrimeiroAcesso(
-  _prevState: EstadoPrimeiroAcesso,
-  formData: FormData
-): Promise<EstadoPrimeiroAcesso> {
-  const pastaDrive = String(formData.get("pastaDriveUrl") ?? "").trim();
-  const planilha = String(formData.get("googleSheetsUrl") ?? "").trim();
-  const instagram = String(formData.get("instagram") ?? "").trim();
-  // Devolve o que foi digitado, porque o formulário é limpo depois do envio.
-  const falha = (erro: string) => ({ erro, pastaDriveUrl: pastaDrive, googleSheetsUrl: planilha, instagram });
+export async function salvarPrimeiroAcesso(_prevState: string | undefined, formData: FormData) {
+  const quem = await coordenacaoDoNucleo();
+  if (!quem) return "Não autorizado.";
 
-  const session = await auth();
-  if (!session?.user || session.user.role !== "COORDENACAO" || !session.user.nucleoId) {
-    return falha("Não autorizado.");
-  }
-  const nucleoId = session.user.nucleoId;
+  const links = {
+    pastaDriveUrl: String(formData.get("pastaDriveUrl") ?? "").trim(),
+    googleSheetsUrl: String(formData.get("googleSheetsUrl") ?? "").trim(),
+    instagram: String(formData.get("instagram") ?? "").trim(),
+  };
+  const erro = Object.values(errosDosLinks(links))[0] ?? (await conferirPastaPrimeiroAcesso(links.pastaDriveUrl));
+  if (erro) return erro;
 
-  const enderecoPasta = enderecoPastaDrive(pastaDrive);
-  if (!enderecoPasta) {
-    return falha("Cole o link de uma pasta do Google Drive (https://drive.google.com/drive/folders/...).");
-  }
-  if (planilha && !linkValido(planilha, /(^|\.)google\.com$/)) {
-    return falha("O link da planilha de inscritos deve ser do Google Sheets.");
-  }
-  if (instagram && !linkValido(instagram, /(^|\.)instagram\.com$/)) {
-    return falha("O link do Instagram deve começar com https://instagram.com.");
-  }
+  await prisma.$transaction([
+    prisma.nucleo.update({
+      where: { id: quem.nucleoId },
+      data: { ...links, pastaDriveUrl: enderecoPastaDrive(links.pastaDriveUrl) },
+    }),
+    prisma.user.update({ where: { id: quem.userId }, data: { onboardingConcluido: true } }),
+  ]);
 
-  const situacao = await conferirPastaDrive(enderecoPasta);
-  if (situacao === "fechada") {
-    return falha("A pasta está fechada. No Drive, clique em Compartilhar e, em Acesso geral, escolha \"Qualquer pessoa com o link\". Depois salve de novo.");
-  }
-  if (situacao === "inexistente") {
-    return falha("Não encontramos essa pasta. Confira se o link está completo e se ela não foi apagada.");
-  }
-  if (situacao === "indisponivel") {
-    return falha("Não conseguimos conferir a pasta agora. Tente de novo em alguns minutos.");
-  }
-
-  await prisma.nucleo.update({
-    where: { id: nucleoId },
-    data: {
-      pastaDriveUrl: enderecoPasta,
-      // Em branco mantém o link que o núcleo já tinha.
-      googleSheetsUrl: planilha || undefined,
-      instagram: instagram || undefined,
-    },
-  });
-  await prisma.user.update({
-    where: { id: session.user.id },
-    data: { onboardingConcluido: true },
-  });
-
-  revalidatePath("/gestao");
+  revalidatePath("/gestao", "layout");
   return undefined;
 }

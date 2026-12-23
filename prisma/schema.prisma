@@ -119,7 +119,7 @@ model Nucleo {
   fotoUrl                String?
   instagram              String?
   googleSheetsUrl        String?
-  // Pasta do Google Drive do núcleo (a coordenação compartilha com o sistema como editor)
+  // Pasta do Google Drive do núcleo (aberta para qualquer pessoa com o link)
   pastaDriveUrl          String?
   linkMonitoriaProfessor String?
   linkApoioPsicossocial  String?

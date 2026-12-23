@@ -83,7 +83,7 @@ export async function getNucleosComCoordenadas() {
 export async function getDepoimentosPublicos() {
   return prisma.depoimento.findMany({
     orderBy: { createdAt: "desc" },
-    take: 3,
+    include: { nucleo: { select: { nome: true, slug: true, ativo: true } } },
   });
 }
 

@@ -225,6 +225,14 @@ export async function getTurmasDoNucleo(nucleoId: string) {
   });
 }
 
+export async function getTurmasParaEscolha(nucleoId: string) {
+  return prisma.turma.findMany({
+    where: { nucleoId, arquivada: false },
+    select: { id: true, nome: true, periodo: true },
+    orderBy: { nome: "asc" },
+  });
+}
+
 export async function getEstudantesDoNucleo(
   nucleoId: string,
   statusFiltro?: string,
@@ -274,7 +282,7 @@ export async function getProfessoresDoNucleo(nucleoId: string) {
 export async function getMateriaisDoNucleoGestao(nucleoId: string) {
   return prisma.material.findMany({
     where: { nucleoId },
-    include: { disciplina: true },
+    include: { disciplina: true, turmas: { select: { id: true, nome: true }, orderBy: { nome: "asc" } } },
     orderBy: { createdAt: "desc" },
   });
 }

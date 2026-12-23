@@ -2,17 +2,7 @@
 
 import { useActionState } from "react";
 import { criarDisciplinaGrade } from "@/actions/gestao";
-
-const DIAS_SEMANA = [
-  "Segunda-feira",
-  "Terça-feira",
-  "Quarta-feira",
-  "Quinta-feira",
-  "Sexta-feira",
-  "Sábado 1",
-  "Sábado 2",
-  "Domingo",
-];
+import { DIAS_GRADE } from "@/lib/horario-turma";
 
 export function NovaDisciplinaGradeForm({
   turmaId,
@@ -53,7 +43,7 @@ export function NovaDisciplinaGradeForm({
         <option value="" disabled>
           Dia
         </option>
-        {DIAS_SEMANA.map((dia) => (
+        {DIAS_GRADE.map((dia) => (
           <option key={dia} value={dia}>
             {dia}
           </option>

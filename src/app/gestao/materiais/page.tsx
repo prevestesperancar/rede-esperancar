@@ -3,8 +3,9 @@ import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { AbrirNovoForm } from "@/components/gestao/AbrirNovoForm";
 import { auth } from "@/lib/auth";
 import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
-import { getMateriaisDoNucleoGestao, getNucleoNome, getDisciplinasDoNucleo } from "@/lib/queries/gestao";
+import { getMateriaisDoNucleoGestao, getNucleoNome, getDisciplinasDoNucleo, getTurmasParaEscolha } from "@/lib/queries/gestao";
 import { apagarMaterial } from "@/actions/gestao";
+import { TurmasDoMaterialForm } from "@/components/gestao/TurmasDoMaterialForm";
 import { NovoMaterialForm } from "@/components/gestao/NovoMaterialForm";
 import { ApagarItemButton } from "@/components/gestao/ApagarItemButton";
 
@@ -20,10 +21,11 @@ export default async function GestaoMateriaisPage() {
   if (!session?.user?.nucleoId) redirect("/login");
   await exigirAreaNaPagina(session.user, "materiais");
 
-  const [materiais, nucleoNome, disciplinas] = await Promise.all([
+  const [materiais, nucleoNome, disciplinas, turmas] = await Promise.all([
     getMateriaisDoNucleoGestao(session.user.nucleoId),
     getNucleoNome(session.user.nucleoId),
     getDisciplinasDoNucleo(session.user.nucleoId),
+    getTurmasParaEscolha(session.user.nucleoId),
   ]);
 
   const grupos = new Map<string, typeof materiais>();
@@ -42,7 +44,7 @@ export default async function GestaoMateriaisPage() {
         </div>
       </div>
 
-      <AbrirNovoForm rotulo="Novo material"><NovoMaterialForm disciplinas={disciplinas} /></AbrirNovoForm>
+      <AbrirNovoForm rotulo="Novo material"><NovoMaterialForm disciplinas={disciplinas} turmas={turmas} /></AbrirNovoForm>
 
       {materiais.length === 0 && (
         <p className="text-sm text-ink-faint">Nenhum material ainda.</p>
@@ -69,6 +71,12 @@ export default async function GestaoMateriaisPage() {
                 <div className="font-extrabold text-sm mb-1">{m.titulo}</div>
                 {m.aula && <div className="text-xs text-terracotta font-bold mb-1">{m.aula}</div>}
                 <p className="text-xs text-ink-soft mb-2.5">{m.descricao}</p>
+                <div className="text-xs font-bold text-ink-soft mb-2.5">
+                  Para: {m.todasTurmas ? "todas as turmas" : m.turmas.map((t) => t.nome).join(", ") || "nenhuma turma"}
+                </div>
+                {(session.user.role !== "APOIO_PEDAGOGICO" || m.criadoPorId === session.user.id) && (
+                  <TurmasDoMaterialForm materialId={m.id} turmas={turmas} todas={m.todasTurmas} escolhidas={m.turmas.map((t) => t.id)} />
+                )}
                 <div className="flex items-center justify-between">
                   <a href={m.arquivoUrl} className="text-xs font-bold text-terracotta">
                     Ver arquivo →

@@ -216,6 +216,7 @@ model Turma {
   avisos      Aviso[]
   frequencias Frequencia[]
   monitorias  Monitoria[]
+  materiais   Material[]
 
   @@index([nucleoId])
 }
@@ -336,6 +337,10 @@ model Material {
 
   disciplinaId String?
   disciplina   Disciplina? @relation(fields: [disciplinaId], references: [id])
+
+  // true = todas as turmas do núcleo; false = só as turmas escolhidas em `turmas`.
+  todasTurmas Boolean @default(true)
+  turmas      Turma[]
 
   favoritos MaterialFavorito[]
 

@@ -1,7 +1,8 @@
 "use server";
 
-import { erroNosHorarios, lerHorarios, textoDosHorarios } from "@/lib/horario-turma";
+import { DIAS_GRADE, erroNosHorarios, horaValida, lerHorarios, textoDosHorarios } from "@/lib/horario-turma";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { auth } from "@/lib/auth";
@@ -306,6 +307,16 @@ export async function criarAviso(_prevState: string | undefined, formData: FormD
   return undefined;
 }
 
+// Lê a escolha de turmas do formulário e confere se são mesmo do núcleo.
+async function turmasDoMaterial(nucleoId: string | null, formData: FormData) {
+  if (formData.get("todasTurmas") === "sim") return { todasTurmas: true, ids: [] as string[] };
+  const pedidas = [...new Set(formData.getAll("turmaIds").map(String))];
+  if (pedidas.length === 0) return "Escolha pelo menos uma turma.";
+  const turmas = await prisma.turma.findMany({ where: { id: { in: pedidas }, nucleoId: nucleoId ?? "" }, select: { id: true } });
+  if (turmas.length !== pedidas.length) return "Turma não encontrada neste núcleo.";
+  return { todasTurmas: false, ids: pedidas };
+}
+
 export async function criarMaterial(_prevState: string | undefined, formData: FormData) {
   const user = await requireGestao("materiais");
 
@@ -321,6 +332,8 @@ export async function criarMaterial(_prevState: string | undefined, formData: Fo
   if (!titulo || ((!arquivo || arquivo.size === 0) && !linkVideo)) {
     return "Preencha o título e selecione um arquivo ou cole o link do vídeo.";
   }
+  const destino = await turmasDoMaterial(user.nucleoId, formData);
+  if (typeof destino === "string") return destino;
 
   let arquivoUrl: string | null = null;
   if (arquivo && arquivo.size > 0) {
@@ -345,12 +358,32 @@ export async function criarMaterial(_prevState: string | undefined, formData: Fo
       disciplinaId: disciplinaId || null,
       nucleoId: user.nucleoId,
       criadoPorId: user.id,
+      todasTurmas: destino.todasTurmas,
+      turmas: { connect: destino.ids.map((id) => ({ id })) },
     },
   });
 
   revalidatePath("/gestao/materiais");
   revalidatePath("/");
   return undefined;
+}
+
+export async function atualizarTurmasDoMaterial(_prevState: string | undefined, formData: FormData) {
+  const user = await requireGestao("materiais");
+  const material = await prisma.material.findUnique({ where: { id: String(formData.get("materialId")) } });
+  if (!material || material.nucleoId !== user.nucleoId) return "Material não encontrado neste núcleo.";
+  exigirAutoria(user, material.criadoPorId);
+
+  const destino = await turmasDoMaterial(user.nucleoId, formData);
+  if (typeof destino === "string") return destino;
+  await prisma.material.update({
+    where: { id: material.id },
+    data: { todasTurmas: destino.todasTurmas, turmas: { set: destino.ids.map((id) => ({ id })) } },
+  });
+
+  revalidatePath("/gestao/materiais");
+  revalidatePath("/aluno/materiais");
+  return "Turmas atualizadas!";
 }
 
 export async function apagarMaterial(materialId: string) {
@@ -587,6 +620,33 @@ export async function criarDepoimento(_prevState: string | undefined, formData: 
   return undefined;
 }
 
+export async function editarDepoimento(_prevState: string | undefined, formData: FormData) {
+  const user = await requireCoordenacao();
+  const depoimento = await prisma.depoimento.findUnique({ where: { id: String(formData.get("depoimentoId")) } });
+  if (!depoimento || depoimento.nucleoId !== user.nucleoId) return "História não encontrada neste núcleo.";
+
+  const texto = (campo: string) => String(formData.get(campo) ?? "").trim();
+  if (!texto("nome") || !texto("quote")) return "Preencha nome e depoimento.";
+
+  let fotoUrl = formData.get("removerFoto") === "on" ? null : depoimento.fotoUrl;
+  try {
+    fotoUrl = (await salvarArquivo(formData.get("foto") as File | null, "depoimentos")) ?? fotoUrl;
+  } catch (error) {
+    if (error instanceof ArquivoInvalidoError) return error.message;
+    throw error;
+  }
+
+  await prisma.depoimento.update({
+    where: { id: depoimento.id },
+    data: { nome: texto("nome"), curso: texto("curso"), universidade: texto("universidade"), quote: texto("quote"), fotoUrl },
+  });
+
+  revalidatePath("/gestao/historias");
+  revalidatePath("/");
+  revalidatePath("/nucleos/[slug]", "page");
+  return "História atualizada!";
+}
+
 export async function apagarDepoimento(depoimentoId: string) {
   const user = await requireCoordenacao();
   const depoimento = await prisma.depoimento.findUnique({ where: { id: depoimentoId } });
@@ -752,6 +812,72 @@ export async function criarTurma(_prevState: string | undefined, formData: FormD
     revalidatePath(`/nucleos/${nucleo.slug}/inscricao`);
   }
   return undefined;
+}
+
+export type AulaDuplicada = { disciplinaId: string; professorId: string; diaSemana: string; horaInicio: string; horaFim: string };
+
+// Cria uma turma nova a partir de outra. Matrículas, frequência, avisos e materiais ficam só na original.
+export async function duplicarTurma(dados: {
+  origemId: string;
+  nome: string;
+  capacidade: number;
+  whatsappLink: string;
+  aberta: boolean;
+  horarios: unknown;
+  aulas: AulaDuplicada[];
+}): Promise<string | undefined> {
+  const user = await requireCoordenacao();
+
+  const origem = await prisma.turma.findUnique({
+    where: { id: String(dados.origemId) },
+    include: { disciplinas: true, nucleo: { select: { slug: true } } },
+  });
+  if (!origem || origem.nucleoId !== user.nucleoId) return "Turma não encontrada neste núcleo.";
+
+  const nome = String(dados.nome ?? "").trim();
+  const capacidade = Number(dados.capacidade);
+  if (!nome) return "Preencha o nome da turma nova.";
+  if (!Number.isInteger(capacidade) || capacidade < 1) return "Preencha a capacidade da turma nova.";
+  const horarios = lerHorarios(dados.horarios);
+  const erroHorarios = erroNosHorarios(horarios);
+  if (erroHorarios) return erroHorarios;
+
+  const professores = await prisma.user.findMany({ where: { nucleoId: origem.nucleoId, role: "PROFESSOR" }, select: { id: true } });
+  const professoresOk = new Set([...professores.map((p) => p.id), ...origem.disciplinas.map((d) => d.professorId)]);
+  const disciplinasOk = new Set(origem.disciplinas.map((d) => d.disciplinaId));
+  const diasOk = new Set([...DIAS_GRADE, ...origem.disciplinas.map((d) => d.diaSemana)]);
+  const aulas = (Array.isArray(dados.aulas) ? dados.aulas : []).map((a) => ({
+    disciplinaId: String(a.disciplinaId),
+    professorId: String(a.professorId),
+    diaSemana: String(a.diaSemana),
+    horaInicio: String(a.horaInicio),
+    horaFim: String(a.horaFim),
+  }));
+  for (const a of aulas) {
+    if (!disciplinasOk.has(a.disciplinaId) || !professoresOk.has(a.professorId) || !diasOk.has(a.diaSemana)) return "Há uma aula com dados inválidos na grade.";
+    if (!horaValida(a.horaInicio) || !horaValida(a.horaFim)) return "Preencha o horário de todas as aulas.";
+    if (a.horaFim <= a.horaInicio) return "Em uma das aulas, o término está antes do início.";
+  }
+
+  const nova = await prisma.turma.create({
+    data: {
+      nome,
+      capacidade,
+      horarios,
+      periodo: textoDosHorarios(horarios),
+      whatsappLink: String(dados.whatsappLink ?? "").trim() || null,
+      ativo: dados.aberta === true,
+      nucleoId: origem.nucleoId,
+      disciplinas: { create: aulas },
+    },
+  });
+
+  revalidatePath("/gestao/turmas");
+  revalidatePath("/");
+  revalidatePath("/nucleos");
+  revalidatePath(`/nucleos/${origem.nucleo.slug}`);
+  revalidatePath(`/nucleos/${origem.nucleo.slug}/inscricao`);
+  redirect(`/gestao/turmas?turma=${nova.id}`);
 }
 
 export async function atualizarTurmaWhatsapp(

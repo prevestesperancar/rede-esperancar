@@ -9,9 +9,13 @@ export const DIAS = [
   { id: "dom", curto: "Dom", nome: "domingo", busca: /domingo|\bdom\b/ },
 ] as const;
 
+// Dias usados na grade de aulas (o sábado alterna entre duas semanas).
+export const DIAS_GRADE = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado 1", "Sábado 2", "Domingo"];
+
 export type HorarioDia = { dia: string; inicio: string; fim: string };
 
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const horaValida = (hora: string) => HORA.test(hora);
 const posicao = (dia: string) => DIAS.findIndex((d) => d.id === dia);
 
 export function ordenarHorarios(horarios: HorarioDia[]) {

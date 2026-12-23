@@ -23,14 +23,14 @@ export default async function GestaoHistoriasPage() {
           <CabecalhoNucleo nome={nucleoNome} />
           <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">Histórias da rede</h1>
           <p className="text-sm text-ink-soft mt-1">
-            Aparecem na Home do site público.
+            Aparecem na página inicial do site e na página do {nucleoNome}.
           </p>
         </div>
       </div>
 
       <AbrirNovoForm rotulo="Nova história"><NovoDepoimentoForm  /></AbrirNovoForm>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
         {depoimentos.map((d) => (
           <div key={d.id} className="bg-surface border border-border rounded-[18px] p-4">
             <div className="flex items-center gap-2.5 mb-2.5">
@@ -50,13 +50,18 @@ export default async function GestaoHistoriasPage() {
               </div>
             </div>
             <p className="text-sm text-ink-soft">&ldquo;{d.quote}&rdquo;</p>
-            <div className="mt-2.5 text-right">
-              <ApagarItemButton
-                id={d.id}
-                action={apagarDepoimento}
-                confirmMessage="Apagar esta história?"
-              />
-            </div>
+            <details className="mt-3 border-t border-border pt-3">
+              <summary className="cursor-pointer list-none text-xs font-bold text-terracotta">Editar história</summary>
+              <NovoDepoimentoForm historia={{ id: d.id, nome: d.nome, curso: d.curso, universidade: d.universidade, quote: d.quote, fotoUrl: d.fotoUrl }} />
+              <div className="mt-3 text-right">
+                <ApagarItemButton
+                  id={d.id}
+                  action={apagarDepoimento}
+                  confirmMessage="Apagar esta história? Ela sai do site na hora."
+                  label="Apagar história"
+                />
+              </div>
+            </details>
           </div>
         ))}
         {depoimentos.length === 0 && (

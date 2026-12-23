@@ -1,3 +1,4 @@
+import { CartaoHistoria } from "@/components/site/CartaoHistoria";
 import Image from "next/image";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
@@ -167,26 +168,22 @@ export default async function Home() {
               <h2 className="font-display text-[clamp(2.2rem,4.5vw,3.4rem)] leading-[1]">Histórias da rede</h2>
             </div>
             <div className="grid sm:grid-cols-3 gap-5">
-              {depoimentos.map((d) => (
-                <figure key={d.id} className="bg-paper text-ink rounded-[18px] p-6 shadow-sm flex flex-col gap-5">
-                  <blockquote className="text-[15px] leading-relaxed">&ldquo;{d.quote}&rdquo;</blockquote>
-                  <figcaption className="mt-auto flex items-center gap-3">
-                    {d.fotoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={d.fotoUrl} alt={d.nome} className="w-11 h-11 rounded-full object-cover flex-shrink-0 border border-ink/10" />
-                    ) : (
-                      <span className="w-11 h-11 rounded-full bg-yellow flex items-center justify-center font-display text-sm flex-shrink-0">
-                        {d.nome.split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase()}
-                      </span>
-                    )}
-                    <span>
-                      <span className="block font-extrabold text-sm">{d.nome}</span>
-                      <span className="block text-xs opacity-70 font-mono">{[d.curso, d.universidade].filter(Boolean).join(" · ")}</span>
-                    </span>
-                  </figcaption>
-                </figure>
+              {depoimentos.slice(0, 6).map((d) => (
+                <CartaoHistoria key={d.id} historia={d} />
               ))}
             </div>
+            {depoimentos.length > 6 && (
+              <details className="mt-6">
+                <summary className="cursor-pointer list-none inline-flex font-extrabold text-sm px-5 py-3 rounded-full bg-ink text-paper">
+                  Ver todas as histórias
+                </summary>
+                <div className="grid sm:grid-cols-3 gap-5 mt-6">
+                  {depoimentos.slice(6).map((d) => (
+                    <CartaoHistoria key={d.id} historia={d} />
+                  ))}
+                </div>
+              </details>
+            )}
           </div>
         </section>
       )}

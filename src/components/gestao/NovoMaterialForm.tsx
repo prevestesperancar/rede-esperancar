@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { criarMaterial } from "@/actions/gestao";
+import { TurmasMaterialInput, type TurmaOpcao } from "@/components/gestao/TurmasMaterialInput";
 import { CampoArquivo } from "@/components/common/CampoArquivo";
 import { TAMANHO_MAXIMO_DOCUMENTO } from "@/lib/upload-limits";
 
@@ -12,8 +13,14 @@ const TIPO_LABEL: Record<string, string> = {
   OUTRO: "Outro",
 };
 
-export function NovoMaterialForm({ disciplinas }: { disciplinas: { id: string; nome: string }[] }) {
-  const [error, action, pending] = useActionState(criarMaterial, undefined);
+export function NovoMaterialForm({ disciplinas, turmas }: { disciplinas: { id: string; nome: string }[]; turmas: TurmaOpcao[] }) {
+  // Muda a cada material salvo, para a escolha de turmas voltar ao início.
+  const [vez, setVez] = useState(0);
+  const [error, action, pending] = useActionState(async (anterior: string | undefined, dados: FormData) => {
+    const erro = await criarMaterial(anterior, dados);
+    if (!erro) setVez((v) => v + 1);
+    return erro;
+  }, undefined);
 
   return (
     <form action={action} className="bg-surface border border-border rounded-[18px] p-5 mb-6 flex flex-col gap-3">
@@ -81,9 +88,10 @@ export function NovoMaterialForm({ disciplinas }: { disciplinas: { id: string; n
           className="w-full rounded-xl border border-border-strong px-3.5 py-2.5 text-sm outline-none focus:border-ink"
         />
       </div>
+      <TurmasMaterialInput key={vez} turmas={turmas} />
       <label className="flex items-center gap-2 text-sm font-semibold">
         <input type="checkbox" name="publico" className="w-4 h-4" />
-        Tornar público (aparece no site, em &ldquo;Materiais gratuitos&rdquo;)
+        Tornar público (aparece no site para qualquer pessoa, em &ldquo;Materiais gratuitos&rdquo;)
       </label>
       {error && <p className="text-sm text-terracotta font-semibold">{error}</p>}
       <button

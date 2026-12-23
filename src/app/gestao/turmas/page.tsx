@@ -14,6 +14,7 @@ import {
 import { apagarDisciplinaGrade, apagarTurma } from "@/actions/gestao";
 import { NovaDisciplinaGradeForm } from "@/components/gestao/NovaDisciplinaGradeForm";
 import { NovaTurmaForm } from "@/components/gestao/NovaTurmaForm";
+import { DuplicarTurmaForm } from "@/components/gestao/DuplicarTurmaForm";
 import { EditarTurmaForm } from "@/components/gestao/EditarTurmaForm";
 import { ToggleTurmaAtivaButton } from "@/components/gestao/ToggleTurmaAtivaButton";
 import { ApagarItemButton } from "@/components/gestao/ApagarItemButton";
@@ -214,6 +215,28 @@ export default async function TurmasPage({
                 </div>
               </div>
             </details>
+            {!pedagogico && (
+              <details className="mt-3">
+                <summary className="cursor-pointer list-none inline-flex items-center gap-2 text-sm font-bold px-4 py-2 rounded-full border border-border-strong text-ink-soft hover:text-ink">
+                  Duplicar turma
+                </summary>
+                <DuplicarTurmaForm
+                  origem={{ id: turma.id, nome: turma.nome, periodo: turma.periodo, capacidade: turma.capacidade, ativo: turma.ativo }}
+                  horariosOrigem={lerHorarios(turma.horarios)}
+                  aulasOrigem={turma.disciplinas.map((d) => ({
+                    id: d.id,
+                    disciplinaId: d.disciplinaId,
+                    disciplina: d.disciplina.nome,
+                    professorId: d.professorId,
+                    professor: d.professor.nome,
+                    diaSemana: d.diaSemana,
+                    horaInicio: d.horaInicio,
+                    horaFim: d.horaFim,
+                  }))}
+                  professores={professores.map((p) => ({ id: p.id, nome: p.nome }))}
+                />
+              </details>
+            )}
             <div className="mt-5 flex items-center justify-between gap-3 flex-wrap">
               <span className="text-sm font-bold">
                 {turma.matriculas.length} matriculado(s)

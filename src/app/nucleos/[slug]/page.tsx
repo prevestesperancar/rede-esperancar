@@ -1,3 +1,4 @@
+import { CartaoHistoria } from "@/components/site/CartaoHistoria";
 import Image from "next/image";
 import { Etiqueta } from "@/components/ui/Etiqueta";
 import Link from "next/link";
@@ -281,15 +282,7 @@ export default async function NucleoPage({
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {historias.map((h) => (
-              <div key={h.id} className="bg-surface border border-border rounded-[18px] p-6">
-                <p className="text-[15px] leading-relaxed">&ldquo;{h.quote}&rdquo;</p>
-                <div className="mt-5">
-                  <div className="font-extrabold text-sm">{h.nome}</div>
-                  <div className="text-xs text-ink-faint font-mono">
-                    {[h.curso, h.universidade].filter(Boolean).join(" · ")}
-                  </div>
-                </div>
-              </div>
+              <CartaoHistoria key={h.id} historia={h} />
             ))}
           </div>
         </section>

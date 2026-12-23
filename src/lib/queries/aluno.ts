@@ -50,7 +50,14 @@ export async function getTurmaAtivaDoEstudante(estudanteId: string) {
 
 export async function getMateriaisDoNucleo(nucleoId: string, estudanteId?: string) {
   return prisma.material.findMany({
-    where: { nucleoId },
+    where: {
+      nucleoId,
+      // Material de turmas escolhidas só aparece para quem está matriculado nelas.
+      OR: [
+        { todasTurmas: true },
+        ...(estudanteId ? [{ turmas: { some: { matriculas: { some: { estudanteId, status: "APROVADA" as const } } } } }] : []),
+      ],
+    },
     include: {
       disciplina: true,
       favoritos: estudanteId ? { where: { estudanteId } } : false,

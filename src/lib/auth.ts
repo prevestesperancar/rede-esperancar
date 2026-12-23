@@ -1,7 +1,7 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/prisma";
+import { buscarContaPorEmail } from "@/lib/conta";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   // Necessário no Vercel: sem isso, o NextAuth pode rejeitar o cookie de
@@ -21,7 +21,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const password = credentials?.password as string | undefined;
         if (!email || !password) return null;
 
-        const user = await prisma.user.findUnique({ where: { email } });
+        const user = await buscarContaPorEmail(email);
         if (!user) return null;
 
         const valid = await bcrypt.compare(password, user.passwordHash);

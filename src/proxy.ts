@@ -20,7 +20,7 @@ export default async function proxy(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Quem foi importado por CSV entra com a senha padrão — obriga a trocar
+  // Quem recebeu uma senha inicial da coordenação é obrigado a trocar
   // antes de acessar qualquer outra parte do portal.
   if (
     session?.user?.precisaTrocarSenha &&

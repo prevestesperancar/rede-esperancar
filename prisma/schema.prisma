@@ -67,6 +67,7 @@ model User {
   redacoesCorrigidas        Redacao[]                @relation("RedacoesCorrigidas")
   notificacoes              Notificacao[]
   acessosAlunoSimulado      AcessoAlunoSimulado[]
+  codigoAcesso              CodigoAcesso?
 
   @@index([nucleoId])
 }
@@ -662,4 +663,17 @@ model FotoSite {
   createdAt DateTime @default(now())
 
   @@index([secao, ordem])
+}
+
+// Código enviado por e-mail no primeiro acesso ou em "esqueci minha senha".
+// Um por pessoa; guarda só o hash do código.
+model CodigoAcesso {
+  userId     String   @id
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codigoHash String
+  expiraEm   DateTime
+  tentativas Int      @default(0)
+  enviadoEm  DateTime
+  enviosDia  Int      @default(1)
+  diaEnvios  String // AAAA-MM-DD, para limitar os envios por dia
 }

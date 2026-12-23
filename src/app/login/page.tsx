@@ -1,8 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import { emailConfigurado } from "@/lib/email";
 import { LoginForm } from "@/components/site/LoginForm";
 
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ senha?: string }> }) {
+  const { senha } = await searchParams;
+
   return (
     <div className="min-h-screen flex items-center justify-center px-6 bg-paper">
       <div className="w-full max-w-sm">
@@ -21,7 +24,17 @@ export default function LoginPage() {
           <p className="text-sm text-ink-soft mb-6">
             Entre com seu e-mail e senha para acessar o portal.
           </p>
+          {senha === "criada" && (
+            <p role="status" className="mb-5 rounded-xl bg-teal/10 text-teal text-sm font-semibold px-4 py-3">
+              Senha criada! Agora é só entrar.
+            </p>
+          )}
           <LoginForm />
+          {emailConfigurado() && (
+            <Link href="/primeiro-acesso" className="block text-center mt-5 text-sm font-bold text-terracotta">
+              Primeiro acesso ou esqueci a senha
+            </Link>
+          )}
         </div>
       </div>
     </div>

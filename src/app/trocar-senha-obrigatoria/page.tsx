@@ -12,7 +12,7 @@ export default async function TrocarSenhaObrigatoriaPage() {
       <div className="max-w-sm w-full bg-surface border border-border rounded-[18px] p-6">
         <h1 className="font-display text-xl mb-1">Troque sua senha</h1>
         <p className="text-sm text-ink-soft mb-5">
-          Sua conta foi criada com uma senha padrão — defina uma senha só sua antes de continuar.
+          Sua conta está com uma senha inicial. Defina uma senha só sua antes de continuar.
         </p>
         <TrocarSenhaObrigatoriaForm />
       </div>

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -1423,7 +1424,8 @@ export async function importarEstudantesPlanilha(
   const linhas = parseCsv(csvText);
   if (linhas.length < 2) return "A planilha parece vazia.";
 
-  const senhaPadrao = await bcrypt.hash("esperancar123", 10);
+  // Senha aleatória que ninguém conhece: cada estudante cria a sua pelo código enviado por e-mail.
+  const senhaPadrao = await bcrypt.hash(randomBytes(32).toString("base64url"), 10);
 
   let criados = 0;
   let matriculados = 0;
@@ -1545,7 +1547,7 @@ export async function importarEstudantesPlanilha(
 
   revalidatePath("/gestao/estudantes");
   revalidatePath("/gestao/turmas");
-  return `Importação concluída: ${criados} aluno(s) novo(s) criado(s), ${matriculados} matrícula(s) adicionada(s), ${ignorados} linha(s) ignorada(s). A senha padrão para quem foi criado agora é "esperancar123" — avise os alunos para trocarem no perfil.`;
+  return `Importação concluída: ${criados} aluno(s) novo(s) criado(s), ${matriculados} matrícula(s) adicionada(s), ${ignorados} linha(s) ignorada(s). Avise os alunos: na tela de entrada, clicar em "Primeiro acesso" e usar o e-mail cadastrado para criar a senha.`;
 }
 
 export async function apagarEstudante(estudanteId: string) {

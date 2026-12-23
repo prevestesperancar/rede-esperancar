@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { auth, signIn, signOut } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { buscarContaPorEmail } from "@/lib/conta";
 import { salvarArquivo, ArquivoInvalidoError } from "@/lib/upload";
 import { validarSenhaForte } from "@/lib/senha";
 
@@ -24,10 +25,7 @@ export async function login(_prevState: string | undefined, formData: FormData) 
 
   // Não usamos auth() aqui: o cookie de sessão que signIn() acabou de definir
   // só fica visível numa requisição seguinte, então lemos o papel direto do banco.
-  const user = await prisma.user.findUnique({
-    where: { email },
-    select: { role: true },
-  });
+  const user = await buscarContaPorEmail(email);
 
   if (user?.role === "ESTUDANTE") {
     redirect("/aluno");

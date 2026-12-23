@@ -6,7 +6,10 @@ const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  const senhaPadrao = await bcrypt.hash("esperancar123", 10);
+  // Nunca deixe uma senha fixa aqui: este código é público.
+  const senhaInicial = process.env.SEED_SENHA;
+  if (!senhaInicial) throw new Error("Defina SEED_SENHA para rodar o seed.");
+  const senhaPadrao = await bcrypt.hash(senhaInicial, 10);
 
   const coordenadora = await prisma.user.upsert({
     where: { email: "pamela@esperancar.org" },

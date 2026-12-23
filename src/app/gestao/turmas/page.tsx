@@ -185,13 +185,13 @@ export default async function TurmasPage({
                     {turma.disciplinas.map((d) => (
                       <div
                         key={d.id}
-                        className="grid grid-cols-[100px_90px_minmax(0,1.2fr)_minmax(0,1fr)_auto] items-center gap-2.5 py-2.5 border-b border-border last:border-b-0 text-sm"
+                        className="grid grid-cols-[100px_110px_minmax(0,1.2fr)_minmax(0,1fr)_auto] items-center gap-2.5 py-2.5 border-b border-border last:border-b-0 text-sm"
                       >
                         <span className="font-mono text-xs text-ink-faint">
                           {d.diaSemana}
                         </span>
                         <span className="font-mono text-xs text-ink-faint">
-                          {d.horaInicio}–{d.horaFim}
+                          {d.horaInicio} às {d.horaFim}
                         </span>
                         <span className="font-bold min-w-0 [overflow-wrap:anywhere]">
                           {d.disciplina.nome}

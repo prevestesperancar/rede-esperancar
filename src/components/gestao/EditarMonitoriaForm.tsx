@@ -2,16 +2,7 @@
 
 import { useState, useActionState } from "react";
 import { editarMonitoria } from "@/actions/gestao";
-
-const DIAS_SEMANA = [
-  "Segunda-feira",
-  "Terça-feira",
-  "Quarta-feira",
-  "Quinta-feira",
-  "Sexta-feira",
-  "Sábado",
-  "Domingo",
-];
+import { DIAS_MONITORIA, diaPadrao } from "@/lib/dias";
 
 export function EditarMonitoriaForm({
   monitoriaId,
@@ -54,13 +45,13 @@ export function EditarMonitoriaForm({
   return (
     <form action={action} className="flex flex-col gap-2 mt-2 w-full">
       <input type="hidden" name="monitoriaId" value={monitoriaId} />
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid gap-2">
         <select
           name="diaSemana"
-          defaultValue={diaSemana}
+          defaultValue={diaPadrao(diaSemana)}
           className="rounded-lg border border-border-strong px-2 py-1.5 text-xs outline-none focus:border-ink bg-surface"
         >
-          {DIAS_SEMANA.map((d) => (
+          {[...new Set([...DIAS_MONITORIA, diaPadrao(diaSemana)])].map((d) => (
             <option key={d} value={d}>
               {d}
             </option>
@@ -131,7 +122,7 @@ export function EditarMonitoriaForm({
         >
           Cancelar
         </button>
-        {message && <span className="text-xs text-teal font-semibold">{message}</span>}
+        {message && <span className={`text-xs font-semibold ${message === "Monitoria remarcada!" ? "text-teal" : "text-terracotta"}`}>{message}</span>}
       </div>
     </form>
   );

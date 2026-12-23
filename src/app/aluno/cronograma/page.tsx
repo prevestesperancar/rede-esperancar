@@ -1,3 +1,4 @@
+import { diaPadrao } from "@/lib/dias";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -55,7 +56,7 @@ export default async function AlunoCronogramaPage() {
           const concluido = chave ? concluidosSet.has(chave) : false;
           return (
             <div key={dia} className="flex flex-col gap-3">
-              <div className="font-mono text-xs font-bold text-terracotta uppercase text-center">{dia}</div>
+              <div className="font-mono text-xs font-bold text-terracotta uppercase text-center">{diaPadrao(dia)}</div>
 
               {disciplina ? (
                 <Link

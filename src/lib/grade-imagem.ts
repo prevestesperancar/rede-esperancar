@@ -82,7 +82,7 @@ export function montarSvgGrade(titulo: string, aulas: AulaGrade[]) {
         const prof = primeiroESegundoNome(a.professor);
         partes.push(
           `<rect x="${x0 + 8}" y="${topo + 2}" width="${COL - 16}" height="${altBloco}" rx="10" fill="#f19700"/>`,
-          `<text x="${x0 + 18}" y="${topo + 18}" font-family="Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#14161f">${a.horaInicio}–${a.horaFim}</text>`
+          `<text x="${x0 + 18}" y="${topo + 18}" font-family="Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#14161f">${a.horaInicio} às ${a.horaFim}</text>`
         );
         linhas.slice(0, 3).forEach((l, k) =>
           partes.push(

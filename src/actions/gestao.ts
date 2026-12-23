@@ -1,7 +1,8 @@
 "use server";
 
-import { DIAS_GRADE, erroNosHorarios, horaValida, lerHorarios, textoDosHorarios } from "@/lib/horario-turma";
-import { conflitosDaAula, emHora, emMinutos } from "@/lib/conflitos-grade";
+import { DIAS_GRADE, erroNaFaixa, erroNosHorarios, horaValida, lerHorarios, textoDosHorarios } from "@/lib/horario-turma";
+import { conflitosDe, emHora, emMinutos } from "@/lib/conflitos-grade";
+import { DIAS_MONITORIA, diaPadrao } from "@/lib/dias";
 import { PAPEIS_DE_MONITORIA } from "@/lib/monitor";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -484,9 +485,8 @@ export async function criarMonitoria(_prevState: string | undefined, formData: F
   const link = formData.get("link") as string;
   const disciplinaId = formData.get("disciplinaId") as string;
 
-  if (!diaSemana || !horaInicio || !horaFim) {
-    return "Preencha dia e horário.";
-  }
+  const erroFaixa = erroNaFaixa(diaSemana, horaInicio, horaFim, DIAS_MONITORIA);
+  if (erroFaixa) return erroFaixa;
   if (escopo === "turma" && !turmaId) return "Escolha a turma.";
   const responsavel = await responsavelDaMonitoria(user, formData);
   if (typeof responsavel === "string") return responsavel;
@@ -545,7 +545,8 @@ export async function editarMonitoria(_prevState: string | undefined, formData: 
   if (user.role === "PROFESSOR" && monitoria.professorId !== user.id) {
     return "Você só pode editar monitorias vinculadas a você.";
   }
-  if (!diaSemana || !horaInicio || !horaFim) return "Preencha dia e horário.";
+  const erroFaixa = erroNaFaixa(diaSemana, horaInicio, horaFim, DIAS_MONITORIA);
+  if (erroFaixa) return erroFaixa;
   const responsavel = await responsavelDaMonitoria(user, formData);
   if (typeof responsavel === "string") return responsavel;
 
@@ -576,7 +577,8 @@ export async function criarDisciplinaGrade(
   if (!turmaId || !disciplinaNome || !professorId || !diaSemana || !horaInicio || !horaFim) {
     return "Preencha todos os campos da grade.";
   }
-  if (horaFim <= horaInicio) return "O término da aula precisa ser depois do início.";
+  const erroFaixa = erroNaFaixa(diaSemana, horaInicio, horaFim, DIAS_GRADE);
+  if (erroFaixa) return erroFaixa;
 
   await exigirTurmaDoNucleo(user, turmaId);
 
@@ -602,63 +604,114 @@ export async function criarDisciplinaGrade(
   return undefined;
 }
 
-// Muda uma aula de dia/horário. Sem `confirmar`, só confere os conflitos e não grava nada.
-export async function moverAula(dados: {
-  aulaId: string;
+type PedidoDeMudanca = {
+  id: string;
   de: { diaSemana: string; horaInicio: string };
   diaSemana: string;
   horaInicio: string;
   confirmar: boolean;
-}): Promise<{ ok: boolean; mensagem: string; conflitos: string[] }> {
-  const user = await requireCoordenacao("turmas");
-  const recusar = (mensagem: string, conflitos: string[] = []) => ({ ok: false, mensagem, conflitos });
+};
+type RespostaMudanca = { ok: boolean; mensagem: string; conflitos: string[] };
 
-  const aula = await prisma.turmaDisciplina.findUnique({
-    where: { id: String(dados.aulaId) },
-    include: { turma: true, disciplina: true, professor: { select: { nome: true } } },
-  });
-  if (!aula || (user.role !== "ADMIN" && aula.turma.nucleoId !== user.nucleoId)) return recusar("Aula não encontrada neste núcleo.");
-  const jaMudou = "Outra pessoa mudou esta aula agora há pouco. Atualize a página e tente de novo.";
-  if (aula.diaSemana !== dados.de?.diaSemana || aula.horaInicio !== dados.de?.horaInicio) return recusar(jaMudou);
+const recusarMudanca = (mensagem: string, conflitos: string[] = []): RespostaMudanca => ({ ok: false, mensagem, conflitos });
+const JA_MUDOU = "Outra pessoa mudou este horário agora há pouco. Atualize a página e tente de novo.";
 
+// Confere o pedido e calcula o novo término, mantendo a duração.
+function novaFaixa(atual: { diaSemana: string; horaInicio: string; horaFim: string }, dados: PedidoDeMudanca, diasValidos: string[]) {
+  if (diaPadrao(atual.diaSemana) !== diaPadrao(String(dados.de?.diaSemana)) || atual.horaInicio !== dados.de?.horaInicio) return JA_MUDOU;
   const diaSemana = String(dados.diaSemana);
   const horaInicio = String(dados.horaInicio);
-  if (!DIAS_GRADE.includes(diaSemana) && diaSemana !== aula.diaSemana) return recusar("Dia inválido.");
-  if (!horaValida(horaInicio)) return recusar("Preencha o horário de início.");
-  const termino = emMinutos(horaInicio) + emMinutos(aula.horaFim) - emMinutos(aula.horaInicio);
-  if (termino >= 24 * 60) return recusar("A aula terminaria depois da meia-noite.");
-  const horaFim = emHora(termino);
+  if (!diasValidos.includes(diaSemana) && diaSemana !== diaPadrao(atual.diaSemana)) return "Dia inválido.";
+  if (!horaValida(horaInicio)) return "Preencha o horário de início.";
+  const termino = emMinutos(horaInicio) + emMinutos(atual.horaFim) - emMinutos(atual.horaInicio);
+  if (termino >= 24 * 60) return "Terminaria depois da meia-noite.";
+  return { diaSemana, horaInicio, horaFim: emHora(termino) };
+}
 
-  const [outras, monitorias] = await Promise.all([
+// Tudo o que ocupa a turma ou a pessoa responsável.
+async function conflitosNaAgenda(
+  item: { id: string; turmaId: string | null; professorId: string | null; diaSemana: string; horaInicio: string; horaFim: string },
+  pessoa: string | null
+) {
+  const { turmaId, professorId } = item;
+  const [aulas, monitorias] = await Promise.all([
     prisma.turmaDisciplina.findMany({
-      where: { id: { not: aula.id }, OR: [{ turmaId: aula.turmaId }, { professorId: aula.professorId, turma: { arquivada: false } }] },
+      where: { OR: [...(turmaId ? [{ turmaId }] : []), ...(professorId ? [{ professorId, turma: { arquivada: false } }] : [])] },
       include: { turma: { select: { nome: true } }, disciplina: { select: { nome: true } } },
     }),
     prisma.monitoria.findMany({
-      where: { professorId: aula.professorId },
-      select: { diaSemana: true, horaInicio: true, horaFim: true },
+      where: { OR: [...(turmaId ? [{ turmaId }] : []), ...(professorId ? [{ professorId }] : [])] },
+      include: { disciplina: { select: { nome: true } } },
     }),
   ]);
-  const professor = aula.professor.nome;
-  const conflitos = conflitosDaAula(
-    { ...aula, turma: aula.turma.nome, disciplina: aula.disciplina.nome, professor, diaSemana, horaInicio, horaFim },
-    outras.map((o) => ({ ...o, turma: o.turma.nome, disciplina: o.disciplina.nome, professor })),
-    monitorias
+  return conflitosDe(
+    item,
+    pessoa,
+    aulas.map((a) => ({ ...a, turma: a.turma.nome, disciplina: a.disciplina.nome })),
+    monitorias.map((m) => ({ ...m, disciplina: m.disciplina?.nome ?? null }))
   );
-  if (conflitos.length > 0) return recusar("Não dá para mudar para este horário:", conflitos);
+}
+
+// Muda uma aula de dia/horário. Sem `confirmar`, só confere os conflitos e não grava nada.
+export async function moverAula(dados: PedidoDeMudanca): Promise<RespostaMudanca> {
+  const user = await requireCoordenacao("turmas");
+  const aula = await prisma.turmaDisciplina.findUnique({
+    where: { id: String(dados.id) },
+    include: { turma: true, disciplina: true, professor: { select: { nome: true } } },
+  });
+  if (!aula || (user.role !== "ADMIN" && aula.turma.nucleoId !== user.nucleoId)) return recusarMudanca("Aula não encontrada neste núcleo.");
+
+  const faixa = novaFaixa(aula, dados, DIAS_GRADE);
+  if (typeof faixa === "string") return recusarMudanca(faixa);
+  const conflitos = await conflitosNaAgenda({ id: aula.id, turmaId: aula.turmaId, professorId: aula.professorId, ...faixa }, aula.professor.nome);
+  if (conflitos.length > 0) return recusarMudanca("Não dá para mudar para este horário:", conflitos);
   if (dados.confirmar !== true) return { ok: true, mensagem: "Sem conflitos.", conflitos: [] };
 
   const { count } = await prisma.turmaDisciplina.updateMany({
     where: { id: aula.id, diaSemana: aula.diaSemana, horaInicio: aula.horaInicio },
-    data: { diaSemana, horaInicio, horaFim },
+    data: faixa,
   });
-  if (count === 0) return recusar(jaMudou);
+  if (count === 0) return recusarMudanca(JA_MUDOU);
 
   revalidatePath("/gestao/turmas");
   revalidatePath("/gestao");
   revalidatePath("/aluno");
   revalidatePath("/aluno/turma");
-  return { ok: true, mensagem: `Pronto! ${aula.disciplina.nome} agora é ${diaSemana}, das ${horaInicio} às ${horaFim}.`, conflitos: [] };
+  return { ok: true, mensagem: `Pronto! ${aula.disciplina.nome} agora é ${faixa.diaSemana}, das ${faixa.horaInicio} às ${faixa.horaFim}.`, conflitos: [] };
+}
+
+export async function moverMonitoria(dados: PedidoDeMudanca): Promise<RespostaMudanca> {
+  const user = await requireGestao("monitorias");
+  const monitoria = await prisma.monitoria.findUnique({
+    where: { id: String(dados.id) },
+    include: { disciplina: { select: { nome: true } }, professor: { select: { nome: true } } },
+  });
+  if (!monitoria || monitoria.nucleoId !== user.nucleoId) return recusarMudanca("Monitoria não encontrada neste núcleo.");
+  if (user.role === "PROFESSOR" && monitoria.professorId !== user.id) return recusarMudanca("Você só pode mudar monitorias vinculadas a você.");
+
+  const faixa = novaFaixa(monitoria, dados, DIAS_MONITORIA);
+  if (typeof faixa === "string") return recusarMudanca(faixa);
+  const { id, turmaId, professorId } = monitoria;
+  const conflitos = await conflitosNaAgenda({ id, turmaId, professorId, ...faixa }, monitoria.professor?.nome ?? null);
+  if (conflitos.length > 0) return recusarMudanca("Não dá para mudar para este horário:", conflitos);
+  if (dados.confirmar !== true) {
+    const mensagem = professorId
+      ? "Sem conflitos."
+      : `${turmaId ? "Sem conflitos na turma. " : ""}Esta monitoria não tem responsável definido, então não dá para conferir a agenda da pessoa.`;
+    return { ok: true, mensagem, conflitos: [] };
+  }
+
+  const { count } = await prisma.monitoria.updateMany({
+    where: { id, diaSemana: monitoria.diaSemana, horaInicio: monitoria.horaInicio },
+    data: faixa,
+  });
+  if (count === 0) return recusarMudanca(JA_MUDOU);
+
+  revalidatePath("/gestao/monitorias");
+  revalidatePath("/gestao");
+  revalidatePath("/aluno/monitorias");
+  const nome = monitoria.disciplina ? `A monitoria de ${monitoria.disciplina.nome}` : "A monitoria";
+  return { ok: true, mensagem: `Pronto! ${nome} agora é ${faixa.diaSemana}, das ${faixa.horaInicio} às ${faixa.horaFim}.`, conflitos: [] };
 }
 
 export async function apagarDisciplinaGrade(turmaDisciplinaId: string) {

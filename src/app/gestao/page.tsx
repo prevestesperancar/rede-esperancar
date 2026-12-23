@@ -1,3 +1,4 @@
+import { diaPadrao } from "@/lib/dias";
 import Link from "next/link";
 import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { redirect } from "next/navigation";
@@ -170,8 +171,8 @@ export default async function GestaoDashboardPage({
           {grade.map((g) => (
             <div key={g.id} className="flex items-center gap-3 py-2 border-b border-border last:border-b-0 text-sm">
               <span className="font-mono text-xs text-ink-faint w-[100px] flex-shrink-0">{g.diaSemana}</span>
-              <span className="font-mono text-xs text-ink-faint w-[90px] flex-shrink-0">
-                {g.horaInicio}–{g.horaFim}
+              <span className="font-mono text-xs text-ink-faint w-[110px] flex-shrink-0">
+                {g.horaInicio} às {g.horaFim}
               </span>
               <span className="font-bold flex-1">{g.disciplina.nome}</span>
               <span className="text-ink-soft text-xs">{g.turma.nome}</span>
@@ -189,9 +190,9 @@ export default async function GestaoDashboardPage({
           </div>
           {monitorias.map((m) => (
             <div key={m.id} className="flex items-center gap-3 py-2 border-b border-border last:border-b-0 text-sm">
-              <span className="font-mono text-xs text-ink-faint w-[100px] flex-shrink-0">{m.diaSemana}</span>
-              <span className="font-mono text-xs text-ink-faint w-[90px] flex-shrink-0">
-                {m.horaInicio}–{m.horaFim}
+              <span className="font-mono text-xs text-ink-faint w-[100px] flex-shrink-0">{diaPadrao(m.diaSemana)}</span>
+              <span className="font-mono text-xs text-ink-faint w-[110px] flex-shrink-0">
+                {m.horaInicio} às {m.horaFim}
               </span>
               <span className="font-bold flex-1">
                 {m.disciplina?.nome ?? "Monitoria"} · {m.turma ? m.turma.nome : m.global ? "Todos os prés" : "Todo o núcleo"}

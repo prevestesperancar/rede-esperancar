@@ -2,16 +2,7 @@
 
 import { useState, useActionState } from "react";
 import { criarMonitoria } from "@/actions/gestao";
-
-const DIAS_SEMANA = [
-  "Segunda-feira",
-  "Terça-feira",
-  "Quarta-feira",
-  "Quinta-feira",
-  "Sexta-feira",
-  "Sábado",
-  "Domingo",
-];
+import { DIAS_MONITORIA } from "@/lib/dias";
 
 export function NovaMonitoriaForm({
   turmas,
@@ -110,7 +101,7 @@ export function NovaMonitoriaForm({
           <option value="" disabled>
             Dia da semana
           </option>
-          {DIAS_SEMANA.map((dia) => (
+          {DIAS_MONITORIA.map((dia) => (
             <option key={dia} value={dia}>
               {dia}
             </option>

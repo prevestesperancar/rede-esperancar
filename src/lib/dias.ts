@@ -12,3 +12,11 @@ export function indiceDiaSemana(diaSemana: string): number {
 export function ordenarPorDiaSemana<T extends { diaSemana: string }>(itens: T[]): T[] {
   return [...itens].sort((a, b) => indiceDiaSemana(a.diaSemana) - indiceDiaSemana(b.diaSemana));
 }
+
+export const DIAS_MONITORIA = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo"];
+
+// Cadastros antigos têm só "Quarta"; os novos, "Quarta-feira". Aqui viram o mesmo dia.
+export function diaPadrao(diaSemana: string): string {
+  const dia = diaSemana.trim();
+  return DIAS_MONITORIA.find((d) => d === `${dia}-feira`) ?? dia;
+}

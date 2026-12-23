@@ -7,6 +7,7 @@ import {
   getMonitoriasDaTurma,
 } from "@/lib/queries/aluno";
 import { getResponsaveisDeMonitoria } from "@/lib/queries/agendamento";
+import { diaPadrao } from "@/lib/dias";
 import { SolicitarMonitoriaForm } from "@/components/aluno/SolicitarMonitoriaForm";
 
 export default async function AlunoMonitoriasPage() {
@@ -34,7 +35,7 @@ export default async function AlunoMonitoriasPage() {
         {monitorias.map((m) => (
           <div key={m.id} className="bg-surface border border-border rounded-2xl p-4">
             <div className="font-mono text-xs font-bold text-terracotta">
-              {m.diaSemana} · {m.horaInicio}–{m.horaFim}
+              {diaPadrao(m.diaSemana)} · {m.horaInicio} às {m.horaFim}
             </div>
             {m.disciplina && (
               <div className="font-extrabold text-sm mt-1">{m.disciplina.nome}</div>

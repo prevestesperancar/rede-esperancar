@@ -1,24 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { GripVertical } from "lucide-react";
 import { moverAula } from "@/actions/gestao";
+import { duracao, useMudarHorario } from "@/components/gestao/useMudarHorario";
 import { emHora, emMinutos } from "@/lib/conflitos-grade";
 import { DIAS_GRADE } from "@/lib/horario-turma";
 
 type Aula = { id: string; diaSemana: string; horaInicio: string; horaFim: string; disciplina: string; professor: string };
-type Mudanca = { aula: Aula; dia: string; inicio: string };
-type Conferencia = { ok: boolean; mensagem: string; conflitos: string[] };
+type Arraste = { aula: Aula; dia: string; inicio: string; dx: number; dy: number };
 
 const ALTURA_HORA = 96;
 const CABECALHO = 36;
 const PASSO = 15;
-const CAMPO = "rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink";
 
 // "Maria Clara da Silva" -> "Maria Clara"
 const primeiroESegundoNome = (nome: string) => nome.trim().split(/\s+/).slice(0, 2).join(" ");
-const duracao = (a: Aula) => emMinutos(a.horaFim) - emMinutos(a.horaInicio);
-const fimDe = (m: Mudanca) => (m.inicio ? emHora(emMinutos(m.inicio) + duracao(m.aula)) : "");
 
 // Grade semanal: uma coluna por dia. Com `editavel`, os cards podem ser arrastados
 // ou clicados para mudar de dia e horário; nada é salvo sem confirmação.
@@ -26,26 +23,17 @@ export function GradeSemanal({ aulas, editavel = false }: { aulas: Aula[]; edita
   const colunas = useRef<Record<string, HTMLDivElement | null>>({});
   const inicioArraste = useRef<{ aula: Aula; x: number; y: number; pegou: number } | null>(null);
   const arrastou = useRef(false);
-  const consulta = useRef(0);
-  const janela = useRef<HTMLDialogElement>(null);
-  const [arraste, setArraste] = useState<(Mudanca & { dx: number; dy: number }) | null>(null);
-  const [mudanca, setMudanca] = useState<Mudanca | null>(null);
-  const [conferencia, setConferencia] = useState<Conferencia | null>(null);
-  const [salvando, setSalvando] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [arraste, setArraste] = useState<Arraste | null>(null);
 
-  const aberta = mudanca !== null;
-  useEffect(() => {
-    if (aberta) janela.current?.showModal();
-  }, [aberta]);
+  const comAula = [...new Set(aulas.map((a) => a.diaSemana))];
+  const conhecidos = DIAS_GRADE.filter((d) => editavel || comAula.includes(d));
+  const dias = [...conhecidos, ...comAula.filter((d) => !DIAS_GRADE.includes(d))];
+  const { propor, elementos } = useMudarHorario(moverAula, dias);
 
   if (aulas.length === 0) {
     return <p className="text-sm text-ink-faint">Esta turma ainda não tem horários cadastrados.</p>;
   }
 
-  const comAula = [...new Set(aulas.map((a) => a.diaSemana))];
-  const conhecidos = DIAS_GRADE.filter((d) => editavel || comAula.includes(d));
-  const dias = [...conhecidos, ...comAula.filter((d) => !DIAS_GRADE.includes(d))];
   // Na edição sobra uma hora livre antes e depois, para dar onde soltar.
   const folga = editavel ? 60 : 0;
   const inicio = Math.max(0, Math.floor(Math.min(...aulas.map((a) => emMinutos(a.horaInicio))) / 60) * 60 - folga);
@@ -56,46 +44,7 @@ export function GradeSemanal({ aulas, editavel = false }: { aulas: Aula[]; edita
   const topoDe = (hora: string) => ((emMinutos(hora) - inicio) / 60) * ALTURA_HORA + CABECALHO;
   const alturaDe = (a: Aula) => Math.max((duracao(a) / 60) * ALTURA_HORA - 4, 72);
 
-  async function chamar(m: Mudanca, confirmar: boolean): Promise<Conferencia> {
-    try {
-      return await moverAula({
-        aulaId: m.aula.id,
-        de: { diaSemana: m.aula.diaSemana, horaInicio: m.aula.horaInicio },
-        diaSemana: m.dia,
-        horaInicio: m.inicio,
-        confirmar,
-      });
-    } catch {
-      return { ok: false, mensagem: "Não foi possível concluir. Verifique a conexão e tente de novo.", conflitos: [] };
-    }
-  }
-
-  async function propor(m: Mudanca) {
-    const vez = ++consulta.current;
-    setMudanca(m);
-    setConferencia(null);
-    setAviso(null);
-    if (m.dia === m.aula.diaSemana && m.inicio === m.aula.horaInicio) return;
-    const resposta = await chamar(m, false);
-    if (vez === consulta.current) setConferencia(resposta);
-  }
-
-  function fechar() {
-    consulta.current++;
-    janela.current?.close();
-    setMudanca(null);
-    setConferencia(null);
-  }
-
-  async function confirmar() {
-    if (!mudanca) return;
-    setSalvando(true);
-    const resposta = await chamar(mudanca, true);
-    setSalvando(false);
-    if (!resposta.ok) return setConferencia(resposta);
-    fechar();
-    setAviso(resposta.mensagem);
-  }
+  const movel = (a: Aula) => ({ ...a, titulo: a.disciplina, pessoa: a.professor });
 
   function pegar(e: PointerEvent<HTMLButtonElement>, aula: Aula) {
     arrastou.current = false;
@@ -129,7 +78,7 @@ export function GradeSemanal({ aulas, editavel = false }: { aulas: Aula[]; edita
   function soltar() {
     inicioArraste.current = null;
     if (arraste && (arraste.dia !== arraste.aula.diaSemana || arraste.inicio !== arraste.aula.horaInicio)) {
-      propor({ aula: arraste.aula, dia: arraste.dia, inicio: arraste.inicio });
+      propor({ item: movel(arraste.aula), dia: arraste.dia, inicio: arraste.inicio });
     }
     setArraste(null);
   }
@@ -139,16 +88,12 @@ export function GradeSemanal({ aulas, editavel = false }: { aulas: Aula[]; edita
     setArraste(null);
   }
 
-  const mudou = mudanca && (mudanca.dia !== mudanca.aula.diaSemana || mudanca.inicio !== mudanca.aula.horaInicio);
-
   return (
     <div>
       {editavel && (
         <p className="text-sm text-ink-soft mb-3">Arraste uma aula para mudar o dia ou o horário, ou clique nela para escolher.</p>
       )}
-      <p role="status" className={aviso ? "text-sm font-bold text-teal bg-teal/10 rounded-xl px-4 py-2.5 mb-3" : "sr-only"}>
-        {aviso}
-      </p>
+      {elementos}
       <div className="flex">
         <div className="relative w-12 flex-shrink-0" style={{ height: total + CABECALHO }}>
           {horas.map((h) => (
@@ -206,7 +151,7 @@ export function GradeSemanal({ aulas, editavel = false }: { aulas: Aula[]; edita
                   const conteudo = (
                     <>
                       <span className="block font-mono text-[10px] font-bold">
-                        {a.horaInicio}–{a.horaFim}
+                        {a.horaInicio} às {a.horaFim}
                       </span>
                       <span className="block text-xs font-extrabold leading-tight break-words">{a.disciplina}</span>
                       <span className="block text-[10px] text-ink/75 leading-tight">{primeiroESegundoNome(a.professor)}</span>
@@ -231,7 +176,7 @@ export function GradeSemanal({ aulas, editavel = false }: { aulas: Aula[]; edita
                       onClick={(e) => {
                         // O clique que vem depois de arrastar não conta; o do teclado (detail 0) sempre conta.
                         if (arrastou.current && e.detail !== 0) return;
-                        propor({ aula: a, dia: a.diaSemana, inicio: a.horaInicio });
+                        propor({ item: movel(a), dia: a.diaSemana, inicio: a.horaInicio });
                       }}
                       className={`${classe} flex flex-col justify-start select-none ${movendo ? "z-20 cursor-grabbing opacity-80 shadow-lg" : "cursor-grab"}`}
                       style={estilo}
@@ -248,69 +193,6 @@ export function GradeSemanal({ aulas, editavel = false }: { aulas: Aula[]; edita
         })}
       </div>
 
-      {mudanca && (
-        <dialog
-          ref={janela}
-          aria-labelledby="titulo-mudar-aula"
-          onCancel={(e) => {
-            e.preventDefault();
-            if (!salvando) fechar();
-          }}
-          className="m-auto w-[min(440px,calc(100vw-2rem))] rounded-[18px] bg-surface text-ink p-6 backdrop:bg-ink/50"
-        >
-          <h3 id="titulo-mudar-aula" className="font-display text-xl mb-1">Mudar {mudanca.aula.disciplina}</h3>
-          <p className="text-sm text-ink-soft mb-4">
-            Hoje: {mudanca.aula.diaSemana}, {mudanca.aula.horaInicio} às {mudanca.aula.horaFim}, com {mudanca.aula.professor}.
-          </p>
-          <div className="flex flex-wrap gap-3 mb-4">
-            <label className="text-sm font-bold flex flex-col gap-1.5 flex-1 min-w-[150px]">
-              Novo dia
-              <select value={mudanca.dia} disabled={salvando} onChange={(e) => propor({ ...mudanca, dia: e.target.value })} className={CAMPO}>
-                {dias.map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-bold flex flex-col gap-1.5">
-              Novo início
-              <input type="time" value={mudanca.inicio} disabled={salvando} onChange={(e) => propor({ ...mudanca, inicio: e.target.value })} className={CAMPO} />
-            </label>
-          </div>
-          <div role="status" className="text-sm font-semibold min-h-[44px] mb-4">
-            {!mudou ? (
-              <span className="text-ink-soft">Escolha outro dia ou horário.</span>
-            ) : !conferencia ? (
-              <span className="text-ink-soft">Conferindo conflitos…</span>
-            ) : conferencia.ok ? (
-              <span className="text-teal">
-                Sem conflitos. A aula vai para {mudanca.dia}, {mudanca.inicio} às {fimDe(mudanca)}.
-              </span>
-            ) : (
-              <div className="text-terracotta">
-                {conferencia.mensagem}
-                <ul className="list-disc pl-5 mt-1">
-                  {conferencia.conflitos.map((c) => (
-                    <li key={c}>{c}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-          <div className="flex gap-2.5">
-            <button
-              type="button"
-              onClick={confirmar}
-              disabled={!mudou || !conferencia?.ok || salvando}
-              className="font-extrabold text-sm px-5 py-2.5 rounded-full bg-yellow text-yellow-ink disabled:opacity-40"
-            >
-              {salvando ? "Salvando…" : "Confirmar mudança"}
-            </button>
-            <button type="button" onClick={fechar} disabled={salvando} className="font-bold text-sm px-5 py-2.5 rounded-full border border-border-strong text-ink-soft">
-              Cancelar
-            </button>
-          </div>
-        </dialog>
-      )}
     </div>
   );
 }

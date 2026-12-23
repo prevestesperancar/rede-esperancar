@@ -16,6 +16,16 @@ export type HorarioDia = { dia: string; inicio: string; fim: string };
 
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const horaValida = (hora: string) => HORA.test(hora);
+
+// Conferência única de dia e horário para aulas e monitorias.
+export function erroNaFaixa(dia: string, inicio: string, fim: string, diasValidos: string[]): string | null {
+  if (!dia || !inicio || !fim) return "Preencha dia e horário.";
+  if (!diasValidos.includes(dia)) return "Escolha um dia da lista.";
+  if (!HORA.test(inicio) || !HORA.test(fim)) return "Use o horário no formato 09:00.";
+  if (fim <= inicio) return "O término precisa ser depois do início.";
+  return null;
+}
+
 const posicao = (dia: string) => DIAS.findIndex((d) => d.id === dia);
 
 export function ordenarHorarios(horarios: HorarioDia[]) {

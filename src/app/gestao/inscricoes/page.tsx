@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getInscricoesPendentes, getNucleoNome } from "@/lib/queries/gestao";
-import { getFormularioDetalhe, getFormulariosDeInscricao } from "@/lib/queries/formularios";
+import { getFormularioDetalhe, getFormulariosDeInscricao, getTurmasComVagas, getTurmasDasMatriculas } from "@/lib/queries/formularios";
 import { lerCampos } from "@/lib/formularios";
 import { lerRespostas } from "@/lib/formularios-servidor";
 import { conferirCriterios, dadosDaPessoa, idadeEm, lerAviso, situacaoValida, type Candidato } from "@/lib/inscricoes";
@@ -132,6 +132,10 @@ export default async function InscricoesPage({ searchParams }: { searchParams: P
   const [pendentes, formularios, nucleo] = await Promise.all([getInscricoesPendentes(nucleoId), getFormulariosDeInscricao(nucleoId), getNucleoNome(nucleoId)]);
   const f = q.formulario === "site" ? undefined : (formularios.find((x) => x.id === q.formulario) ?? formularios[0]);
   const detalhe = f && (await getFormularioDetalhe(f.id, nucleoId));
+  const [turmas, matriculas] = await Promise.all([
+    f?.inscricao === "ESTUDANTES" ? getTurmasComVagas(nucleoId) : null,
+    getTurmasDasMatriculas((detalhe?.respostas ?? []).flatMap((r) => r.matriculaId ?? [])),
+  ]);
   const campos = detalhe ? lerCampos(detalhe.campos) : [];
   const abertas = new Set(campos.filter((c) => !c.removido && !c.sigiloso && c.tipo !== "arquivo" && c.tipo !== "secao").map((c) => c.id));
   const hoje = noBrasil().dia;
@@ -139,7 +143,7 @@ export default async function InscricoesPage({ searchParams }: { searchParams: P
     const dados = lerRespostas(r.respostas);
     const { nascimento, ...pessoa } = dadosDaPessoa(campos, dados);
     return {
-      id: r.id, ...pessoa, idade: idadeEm(nascimento, hoje), quando: r.createdAt.toISOString(), avisadaEm: r.avisadaEm?.toISOString() ?? null,
+      id: r.id, ...pessoa, idade: idadeEm(nascimento, hoje), quando: r.createdAt.toISOString(), avisadaEm: r.avisadaEm?.toISOString() ?? null, turma: matriculas.get(r.matriculaId ?? "") ?? null,
       situacao: situacaoValida(r.situacao) ? r.situacao : "PENDENTE",
       // CPF, conta e anexos não vão para esta lista: só na resposta completa.
       respostas: Object.fromEntries(Object.entries(dados).filter(([id]) => abertas.has(id))) as Candidato["respostas"],
@@ -155,7 +159,7 @@ export default async function InscricoesPage({ searchParams }: { searchParams: P
         <Link href="/gestao/inscricoes?formulario=site" aria-current={f ? undefined : "page"} className={aba(!f)}>Cadastro pelo site ({pendentes.length})</Link>
       </nav>
       {f && detalhe ? (
-        <Selecao key={f.id} formularioId={f.id} nucleo={nucleo ?? "Rede Esperançar"} campos={campos} candidatos={candidatos} criteriosIniciais={conferirCriterios(detalhe.criterios, campos)} aviso={lerAviso(detalhe.aviso)} />
+        <Selecao key={f.id} formularioId={f.id} nucleo={nucleo ?? "Rede Esperançar"} turmas={turmas} campos={campos} candidatos={candidatos} criteriosIniciais={conferirCriterios(detalhe.criterios, campos)} aviso={lerAviso(detalhe.aviso)} />
       ) : (
         <>
           {formularios.length === 0 && <p className="bg-surface border border-border rounded-[14px] p-4 text-sm text-ink-soft mb-5">Para receber inscrições por formulário, crie um modelo de inscrição em <Link href="/gestao/formularios" className="font-bold text-terracotta">Formulários</Link>.</p>}

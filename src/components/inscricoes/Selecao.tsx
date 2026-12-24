@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { Mail, X } from "lucide-react";
-import { decidirInscricoes, salvarCriterios } from "@/actions/inscricoes-formulario";
+import { aprovarNaTurma, decidirInscricoes, salvarCriterios } from "@/actions/inscricoes-formulario";
 import { Avisar } from "@/components/inscricoes/Avisar";
 import { camposAtivos, type Campo } from "@/lib/formularios";
 import { SEM_FILTROS, SITUACOES, filtrar, opcoesDe, perguntasDeEscolha, pontosDe, type Aviso, type Candidato, type Criterio, type Filtros, type Situacao } from "@/lib/inscricoes";
@@ -43,7 +43,9 @@ function Criterios({ formularioId, perguntas, criterios, mudar }: { formularioId
   );
 }
 
-export function Selecao({ formularioId, nucleo, campos, candidatos, criteriosIniciais, aviso }: { formularioId: string; nucleo: string; campos: Campo[]; candidatos: Candidato[]; criteriosIniciais: Criterio[]; aviso: Aviso }) {
+export type TurmaVaga = { id: string; nome: string; periodo: string; capacidade: number; ocupadas: number };
+
+export function Selecao({ formularioId, nucleo, turmas, campos, candidatos, criteriosIniciais, aviso }: { turmas: TurmaVaga[] | null; formularioId: string; nucleo: string; campos: Campo[]; candidatos: Candidato[]; criteriosIniciais: Criterio[]; aviso: Aviso }) {
   const perguntas = useMemo(() => perguntasDeEscolha(campos), [campos]);
   const visiveis = useMemo(() => camposAtivos(campos).filter((c) => c.tipo !== "secao" && c.tipo !== "arquivo" && !c.sigiloso), [campos]);
   const [f, setF] = useState<Filtros>(SEM_FILTROS);
@@ -51,10 +53,12 @@ export function Selecao({ formularioId, nucleo, campos, candidatos, criteriosIni
   const [ordem, setOrdem] = useState<"pontos" | "chegada" | "nome">(criteriosIniciais.length ? "pontos" : "chegada");
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set());
   const [aberto, setAberto] = useState<string | null>(null);
-  const [painel, setPainel] = useState<"" | "criterios" | "email">("");
+  const [painel, setPainel] = useState<"" | "criterios" | "email" | "turma">("");
   const [vagas, setVagas] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [mudando, iniciar] = useTransition();
+  const [turmaId, setTurmaId] = useState(turmas?.length === 1 ? turmas[0].id : "");
+  const [feito, setFeito] = useState<{ matriculados: number; falhas: string[] } | null>(null);
 
   const lista = useMemo(() => {
     const comPontos = filtrar(candidatos, f).map((c) => ({ ...c, pontos: pontosDe(c, criterios) }));
@@ -73,14 +77,41 @@ export function Selecao({ formularioId, nucleo, campos, candidatos, criteriosIni
     iniciar(async () => {
       setErro(null);
       const avisados = escolhidos.filter((c) => c.avisadaEm && situacao !== "APROVADA").length;
+      const naTurma = escolhidos.filter((c) => c.turma && situacao !== "APROVADA").length;
+      if (naTurma && !confirm(`${naTurma === 1 ? "1 pessoa já está" : `${naTurma} pessoas já estão`} em uma turma e vai sair dela. O cadastro continua guardado. Continuar?`)) return;
       if (avisados && !confirm(`${avisados === 1 ? "1 pessoa já recebeu" : `${avisados} pessoas já receberam`} o e-mail de aprovação. Mudar a situação mesmo assim?`)) return;
       try {
         await decidirInscricoes(formularioId, escolhidos.map((c) => c.id), situacao);
         if (situacao !== "APROVADA") setMarcados(new Set());
       } catch {
-        setErro("Não foi possível mudar agora. Tente de novo.");
+        setErro("Não foi possível mudar agora. Atualize a página e tente de novo.");
       }
     });
+
+  const matricularEscolhidos = () => {
+    const turma = turmas?.find((t) => t.id === turmaId);
+    if (!turma) return;
+    const novos = escolhidos.filter((c) => c.turma?.id !== turma.id);
+    const passa = turma.ocupadas + novos.length - turma.capacidade;
+    if (passa > 0 && !confirm(`A turma ${turma.nome} vai passar ${passa === 1 ? "1 vaga" : `${passa} vagas`} do limite de ${turma.capacidade}. Matricular mesmo assim?`)) return;
+    iniciar(async () => {
+      setErro(null);
+      setFeito(null);
+      const total = { matriculados: 0, falhas: [] as string[] };
+      const ids = escolhidos.map((c) => c.id);
+      try {
+        for (let i = 0; i < ids.length; i += 10) {
+          const r = await aprovarNaTurma(formularioId, ids.slice(i, i + 10), turma.id);
+          total.matriculados += r.matriculados;
+          total.falhas.push(...r.falhas);
+        }
+        setPainel("");
+      } catch {
+        setErro("A matrícula parou no meio. Atualize a página e tente de novo: quem já entrou na turma não entra em dobro.");
+      }
+      setFeito(total);
+    });
+  };
 
   return (
     <div>
@@ -135,7 +166,7 @@ export function Selecao({ formularioId, nucleo, campos, candidatos, criteriosIni
         {painel === "criterios" && <div className="mt-4"><Criterios formularioId={formularioId} perguntas={perguntas} criterios={criterios} mudar={setCriterios} /></div>}
       </div>
 
-      {painel === "email" && <Avisar formularioId={formularioId} nucleo={nucleo} pessoas={escolhidos} inicial={aviso} fechar={() => setPainel("")} />}
+      {painel === "email" && <Avisar formularioId={formularioId} nucleo={nucleo} estudantes={!!turmas} pessoas={escolhidos} inicial={aviso} fechar={() => setPainel("")} />}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-3 text-sm">
         <label className="flex items-center gap-2 font-bold"><input type="checkbox" checked={lista.length > 0 && escolhidos.length === lista.length} onChange={(e) => marcar(e.target.checked ? lista.map((c) => c.id) : [])} className="w-[18px] h-[18px] accent-[var(--teal)]" />Selecionar todas ({lista.length})</label>
@@ -145,12 +176,37 @@ export function Selecao({ formularioId, nucleo, campos, candidatos, criteriosIni
       {escolhidos.length > 0 && (
         <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-[18px] border border-border bg-surface p-3 mb-3 shadow-[0_6px_18px_-12px_rgba(20,22,31,0.4)]">
           <strong className="text-sm px-2">{escolhidos.length === 1 ? "1 selecionada" : `${escolhidos.length} selecionadas`}</strong>
-          <button type="button" disabled={mudando} onClick={() => decidir("APROVADA")} className="rounded-full bg-teal text-white px-4 py-2 text-sm font-bold disabled:opacity-50">Aprovar</button>
+          <button type="button" disabled={mudando} onClick={() => { setFeito(null); if (turmas) setPainel(painel === "turma" ? "" : "turma"); else decidir("APROVADA"); }} className="rounded-full bg-teal text-white px-4 py-2 text-sm font-bold disabled:opacity-50">Aprovar</button>
           <button type="button" disabled={mudando} onClick={() => decidir("ESPERA")} className={BOTAO}>Lista de espera</button>
           <button type="button" disabled={mudando} onClick={() => decidir("RECUSADA")} className={BOTAO}>Não selecionar</button>
           <button type="button" disabled={mudando} onClick={() => decidir("PENDENTE")} className={BOTAO}>Voltar para pendente</button>
           <button type="button" onClick={() => { setPainel("email"); scrollTo({ top: 0, behavior: "smooth" }); }} className="inline-flex items-center gap-2 rounded-full bg-yellow text-yellow-ink px-4 py-2 text-sm font-extrabold"><Mail className="w-4 h-4" aria-hidden="true" />Avisar por e-mail</button>
           {erro && <span role="alert" className="text-sm font-semibold text-terracotta">{erro}</span>}
+        </div>
+      )}
+
+      {painel === "turma" && turmas && escolhidos.length > 0 && (
+        <section aria-label="Aprovar e matricular" className="bg-surface border-2 border-teal rounded-[18px] p-5 mb-3 text-sm">
+          <h2 className="font-extrabold text-base mb-1">Aprovar {escolhidos.length === 1 ? "1 pessoa" : `${escolhidos.length} pessoas`} e matricular na turma</h2>
+          <p className="text-ink-soft mb-4">O site cria o acesso ao portal de cada estudante. A senha é a própria pessoa que cria, com um código que chega por e-mail.</p>
+          {turmas.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <select aria-label="Turma" value={turmaId} onChange={(e) => setTurmaId(e.target.value)} className={`${CAMPO} sm:w-96`}>
+                <option value="">Escolha a turma</option>
+                {turmas.map((t) => <option key={t.id} value={t.id}>{t.nome} · {t.ocupadas} de {t.capacidade} vagas ocupadas</option>)}
+              </select>
+              <button type="button" disabled={mudando || !turmaId} onClick={matricularEscolhidos} className="rounded-full bg-teal text-white px-5 py-2.5 font-extrabold disabled:opacity-50">{mudando ? "Matriculando…" : "Aprovar e matricular"}</button>
+            </div>
+          ) : (
+            <p>Este núcleo ainda não tem turma. <Link href="/gestao/turmas" className="font-bold text-terracotta">Criar turma</Link></p>
+          )}
+          <button type="button" disabled={mudando} onClick={() => { setPainel(""); decidir("APROVADA"); }} className="mt-3 font-bold text-ink-soft hover:text-ink">Só aprovar e escolher a turma depois</button>
+        </section>
+      )}
+      {feito && (
+        <div role="status" className="bg-surface border border-border rounded-[14px] p-4 mb-3 text-sm">
+          <p className="font-bold">{feito.matriculados === 1 ? "1 estudante aprovado e matriculado." : `${feito.matriculados} estudantes aprovados e matriculados.`} O e-mail só sai quando você clicar em Avisar por e-mail.</p>
+          {feito.falhas.length > 0 && <p className="mt-1 text-terracotta">Não foi possível matricular: {feito.falhas.join("; ")}.</p>}
         </div>
       )}
 
@@ -161,7 +217,7 @@ export function Selecao({ formularioId, nucleo, campos, candidatos, criteriosIni
               <input type="checkbox" aria-label={`Selecionar ${c.nome}`} checked={marcados.has(c.id)} onChange={() => marcar(marcados.has(c.id) ? [...marcados].filter((x) => x !== c.id) : [...marcados, c.id])} className="w-[18px] h-[18px] shrink-0 accent-[var(--teal)]" />
               <button type="button" aria-expanded={aberto === c.id} onClick={() => setAberto(aberto === c.id ? null : c.id)} className="min-w-0 flex-1 text-left">
                 <span className="block font-bold text-sm break-words">{c.nome}</span>
-                <span className="block text-xs text-ink-soft break-words">{[c.idade !== null && `${c.idade} anos`, c.email || "sem e-mail", c.telefone, `inscrição em ${data(c.quando)}`].filter(Boolean).join(" · ")}</span>
+                <span className="block text-xs text-ink-soft break-words">{[c.idade !== null && `${c.idade} anos`, c.email || "sem e-mail", c.telefone, c.turma && `turma ${c.turma.nome}`, `inscrição em ${data(c.quando)}`].filter(Boolean).join(" · ")}</span>
               </button>
               <div className="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0 text-xs font-bold">
                 {criterios.length > 0 && <span className="px-2 py-1">{c.pontos} {Math.abs(c.pontos) === 1 ? "ponto" : "pontos"}</span>}

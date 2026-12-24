@@ -1,8 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, CirclePlus, Copy, GripVertical, Rows3, Trash2, X } from "lucide-react";
-import { salvarFormulario } from "@/actions/formularios";
+import { EscolherCapa } from "@/components/formularios/Capa";
 import { ENVIAR, INSCRICOES, TIPOS, podeDesviar, secoesDe, temOpcoes, type Campo, type TipoPergunta } from "@/lib/formularios";
 
 const CARTAO = "bg-surface border border-border rounded-[14px] overflow-hidden";
@@ -113,7 +114,8 @@ const EXEMPLO: Partial<Record<Campo["tipo"], string>> = {
   texto: "Texto de resposta curta", textarea: "Texto de resposta longa", email: "E-mail da pessoa", data: "Dia, mês e ano", hora: "Horário", arquivo: "A pessoa envia uma foto ou PDF de até 10 MB", checkbox: "Sim ou Não",
 };
 
-export function Editor({ formularioId, inicial }: { formularioId: string; inicial: { titulo: string; descricao: string; mensagemFinal: string; inscricao: string | null; campos: Campo[] } }) {
+export function Editor({ formularioId, inicial }: { formularioId: string; inicial: { titulo: string; descricao: string; mensagemFinal: string; inscricao: string | null; capaUrl: string | null; campos: Campo[] } }) {
+  const router = useRouter();
   const [f, setF] = useState(inicial);
   const [ativo, setAtivo] = useState<string | null>(null);
   const [sujo, setSujo] = useState(false);
@@ -158,12 +160,14 @@ export function Editor({ formularioId, inicial }: { formularioId: string; inicia
     const enviada = versao.current;
     iniciar(async () => {
       try {
-        const r = await salvarFormulario(formularioId, f);
+        const resposta = await fetch("/api/formularios/salvar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ formularioId, dados: f }) });
+        const r = (await resposta.json()) as { erro?: string };
         if (r.erro) return setAviso({ erro: true, texto: r.erro });
         if (versao.current === enviada) setSujo(false);
         setAviso({ erro: false, texto: "Mudanças salvas." });
+        router.refresh();
       } catch {
-        setAviso({ erro: true, texto: "Não foi possível salvar agora. Tente de novo." });
+        setAviso({ erro: true, texto: "Não foi possível salvar: confira a internet e tente de novo. Suas mudanças continuam aqui." });
       }
     });
   };
@@ -188,6 +192,7 @@ export function Editor({ formularioId, inicial }: { formularioId: string; inicia
 
       <div className={CARTAO}>
         <div aria-hidden="true" className="h-2.5 bg-yellow" />
+        <EscolherCapa formularioId={formularioId} url={f.capaUrl} mudar={(capaUrl) => alterar({ capaUrl })} />
         <div className="p-5 sm:p-6 flex flex-col gap-2">
           <textarea rows={1} aria-label="Título do formulário" placeholder="Título do formulário" value={f.titulo} onChange={(e) => alterar({ titulo: e.target.value.replace(/\n/g, " ") })} className={`${AREA} font-display !text-2xl`} />
           <textarea rows={2} aria-label="Descrição do formulário" placeholder="Descrição do formulário" value={f.descricao} onChange={(e) => alterar({ descricao: e.target.value })} className={AREA} />

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { apagarObjetos } from "@/lib/drive-armazem";
+import { urlPublica } from "@/lib/r2";
 import { conferirCampos, lacunas, lerCampos, tipoDeInscricao, vazio, type Campo } from "@/lib/formularios";
 import { MODELOS, montarModelo, type Modelo, type ModeloId } from "@/lib/formularios-modelos";
 import { ErroFormulario, anexosDe, guardarResposta } from "@/lib/formularios-servidor";
@@ -30,6 +31,9 @@ const atualizar = (id: string) => {
   revalidatePath(`/gestao/formularios/${id}`);
 };
 
+// Só imagens enviadas pelo próprio site: o formulário nunca carrega endereço de fora.
+const capaValida = (v: unknown) => (typeof v === "string" && [urlPublica("formularios-capas/"), "/uploads/formularios-capas/"].some((inicio) => v.startsWith(inicio) && /^[\w-]+\.jpg$/.test(v.slice(inicio.length))) ? v : null);
+
 const EM_BRANCO: Modelo = { titulo: "Formulário sem título", descricao: "", mensagemFinal: "", campos: [{ id: "pergunta-1", label: "Pergunta", tipo: "radio", obrigatorio: false, opcoes: ["Opção 1"] }] };
 
 // Nasce fechado: só recebe respostas quando a coordenação abre.
@@ -49,7 +53,7 @@ export async function copiarFormulario(formularioId: string) {
   const f = await doMeuNucleo(formularioId);
   const novo = await prisma.formularioCustom.create({
     data: {
-      titulo: `Cópia de ${f.titulo}`, descricao: f.descricao, mensagemFinal: f.mensagemFinal, inscricao: f.inscricao, nucleoId: f.nucleoId, ativo: false,
+      titulo: `Cópia de ${f.titulo}`, descricao: f.descricao, mensagemFinal: f.mensagemFinal, capaUrl: f.capaUrl, inscricao: f.inscricao, nucleoId: f.nucleoId, ativo: false,
       campos: JSON.stringify(lerCampos(f.campos).filter((c) => !c.removido)),
     },
   });
@@ -57,7 +61,7 @@ export async function copiarFormulario(formularioId: string) {
   redirect(`/gestao/formularios/${novo.id}`);
 }
 
-export async function salvarFormulario(formularioId: string, p: { titulo: string; descricao: string; mensagemFinal: string; inscricao: string | null; campos: Campo[] }): Promise<{ erro?: string }> {
+export async function salvarFormulario(formularioId: string, p: { titulo: string; descricao: string; mensagemFinal: string; inscricao?: string | null; capaUrl?: string | null; campos: Campo[] }): Promise<{ erro?: string }> {
   const f = await doMeuNucleo(formularioId);
   const titulo = String(p?.titulo ?? "").trim().slice(0, 300);
   if (!titulo) return { erro: "Dê um título ao formulário." };
@@ -73,7 +77,7 @@ export async function salvarFormulario(formularioId: string, p: { titulo: string
     const respostas = (await prisma.formularioResposta.findMany({ where: { formularioId: f.id }, select: { respostas: true } })).map((r) => JSON.parse(r.respostas) as Record<string, unknown>);
     for (const c of antigos) if (respostas.some((r) => !vazio(r[c.id]))) campos.push({ ...c, destinos: undefined, destinoPadrao: undefined, removido: true });
   }
-  await prisma.formularioCustom.update({ where: { id: f.id }, data: { ...textos, inscricao: tipoDeInscricao(p.inscricao), campos: JSON.stringify(campos) } });
+  await prisma.formularioCustom.update({ where: { id: f.id }, data: { ...textos, ...(p.capaUrl === undefined ? {} : { capaUrl: capaValida(p.capaUrl) }), ...(p.inscricao === undefined ? {} : { inscricao: tipoDeInscricao(p.inscricao) }), campos: JSON.stringify(campos) } });
   atualizar(f.id);
   return {};
 }
@@ -122,5 +126,5 @@ export async function responderFormulario(formularioId: string, respostas: Recor
     console.error("Formulário: envio", e);
     return { erro: "Não foi possível enviar agora. Suas respostas continuam aqui: tente de novo em instantes." };
   }
-  redirect(`/formularios/${formularioId}/enviado`);
+  return {};
 }

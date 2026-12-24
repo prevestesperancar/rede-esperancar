@@ -19,7 +19,7 @@ function Encontros({ titulo, valor, mudar }: { titulo: string; valor: Encontro; 
   );
 }
 
-export function Avisar({ formularioId, nucleo, pessoas, inicial, fechar }: { formularioId: string; nucleo: string; pessoas: Candidato[]; inicial: Aviso; fechar: () => void }) {
+export function Avisar({ formularioId, nucleo, estudantes, pessoas, inicial, fechar }: { estudantes: boolean; formularioId: string; nucleo: string; pessoas: Candidato[]; inicial: Aviso; fechar: () => void }) {
   const [a, setA] = useState(inicial);
   const [reenviar, setReenviar] = useState(false);
   const [enviando, setEnviando] = useState<number | null>(null);
@@ -30,6 +30,8 @@ export function Avisar({ formularioId, nucleo, pessoas, inicial, fechar }: { for
   const jaAvisadas = aprovadas.filter((p) => p.avisadaEm).length;
   const [fila, setFila] = useState<string[] | null>(null);
   const alvo = fila ?? aprovadas.filter((p) => reenviar || !p.avisadaEm).map((p) => p.id);
+  const exemplo = aprovadas.find((p) => p.turma) ?? aprovadas[0];
+  const semTurma = estudantes ? aprovadas.filter((p) => !p.turma).length : 0;
   const falta = erroDoAviso(a);
 
   const enviar = async () => {
@@ -74,11 +76,12 @@ export function Avisar({ formularioId, nucleo, pessoas, inicial, fechar }: { for
         </div>
         <div>
           <div className="text-xs font-bold text-ink-soft mb-2">Como o e-mail chega</div>
-          {falta ? <p className="rounded-xl bg-paper p-4 text-sm text-ink-soft">{falta}</p> : <div className="rounded-xl bg-white p-4 border border-border overflow-hidden break-words" dangerouslySetInnerHTML={{ __html: montarEmail(a, { nome: aprovadas[0]?.nome ?? "Nome", nucleo }).html }} />}
+          {falta ? <p className="rounded-xl bg-paper p-4 text-sm text-ink-soft">{falta}</p> : <div className="rounded-xl bg-white p-4 border border-border overflow-hidden break-words" dangerouslySetInnerHTML={{ __html: montarEmail(a, { nome: exemplo?.nome ?? "Nome", nucleo, turma: exemplo?.turma }).html }} />}
         </div>
       </div>
       <div className="mt-5 pt-5 border-t border-border flex flex-col gap-3 text-sm">
         {pessoas.length > aprovadas.length && <p className="text-ink-soft">{pessoas.length - aprovadas.length === 1 ? "1 pessoa selecionada não está aprovada e não vai receber." : `${pessoas.length - aprovadas.length} pessoas selecionadas não estão aprovadas e não vão receber.`}</p>}
+        {semTurma > 0 && <p className="font-semibold text-terracotta">{semTurma === 1 ? "1 pessoa aprovada ainda não tem turma: o e-mail dela" : `${semTurma} pessoas aprovadas ainda não têm turma: o e-mail delas`} vai sem a turma e sem o acesso ao portal. Para incluir, clique em Aprovar e escolha a turma antes de enviar.</p>}
         {jaAvisadas > 0 && <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={reenviar} disabled={enviando !== null} onChange={(e) => setReenviar(e.target.checked)} className="w-4 h-4 accent-[var(--teal)]" />Enviar de novo para {jaAvisadas === 1 ? "1 pessoa que já recebeu" : `${jaAvisadas} pessoas que já receberam`}</label>}
         {erro && <p role="alert" className="font-semibold text-terracotta">{erro}</p>}
         {fim && (

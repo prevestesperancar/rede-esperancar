@@ -15,6 +15,7 @@ export type Candidato = {
   idade: number | null;
   situacao: Situacao;
   avisadaEm: string | null;
+  turma: { id: string; nome: string; periodo: string } | null;
   respostas: Record<string, string | string[]>; // sem dados sigilosos nem arquivos
 };
 
@@ -98,7 +99,9 @@ export function erroDoAviso(a: Aviso): string | null {
 const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const quando = (e: Encontro) => `${new Date(`${e.data}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}, às ${e.hora.replace(/^0/, "").replace(":", "h").replace(/h00$/, "h")}`;
 
-export function montarEmail(a: Aviso, p: { nome: string; nucleo: string }) {
+const PORTAL = "https://rede-esperancar.vercel.app/primeiro-acesso";
+
+export function montarEmail(a: Aviso, p: { nome: string; nucleo: string; turma?: { nome: string; periodo: string } | null }) {
   const documentos = a.documentos.split("\n").map((d) => d.replace(/^[-•*\s]+/, "").trim()).filter(Boolean);
   const encontros = ([["Aula inaugural", a.aula], ["Matrícula", a.matricula]] as const).filter(([, e]) => preenchido(e));
   const ola = `Olá, ${p.nome.split(/\s+/)[0]}!`;
@@ -107,11 +110,12 @@ export function montarEmail(a: Aviso, p: { nome: string; nucleo: string }) {
     ola, abre,
     ...encontros.map(([t, e]) => `${t}\nQuando: ${quando(e)}\nOnde: ${e.local}`),
     documentos.length ? `Documentos para levar\n${documentos.map((d) => `- ${d}`).join("\n")}` : "",
+    p.turma ? `Sua turma\n${p.turma.nome} (${p.turma.periodo})\n\nSeu acesso ao portal\nAbra ${PORTAL}, digite este mesmo e-mail e crie a sua senha com o código que vai chegar para você.` : "",
     a.mensagem, `Equipe ${p.nucleo}`,
   ].filter(Boolean).join("\n\n");
   const h = (t: string) => escapar(t).replace(/\n/g, "<br>");
   const html = `<div style="font-family:Arial,sans-serif;color:#14161f;max-width:520px;font-size:15px;line-height:1.5"><div style="height:8px;background:#f19700"></div><div style="padding:20px 4px"><p>${h(ola)}</p><p><strong>${h(abre)}</strong></p>${encontros
     .map(([t, e]) => `<div style="background:#f6f7f2;padding:14px 16px;margin:14px 0"><strong>${t}</strong><br>Quando: ${h(quando(e))}<br>Onde: ${h(e.local)}</div>`)
-    .join("")}${documentos.length ? `<p><strong>Documentos para levar</strong></p><ul>${documentos.map((d) => `<li>${h(d)}</li>`).join("")}</ul>` : ""}${a.mensagem ? `<p>${h(a.mensagem)}</p>` : ""}<p>Equipe ${h(p.nucleo)}</p></div></div>`;
+    .join("")}${documentos.length ? `<p><strong>Documentos para levar</strong></p><ul>${documentos.map((d) => `<li>${h(d)}</li>`).join("")}</ul>` : ""}${p.turma ? `<p><strong>Sua turma</strong><br>${h(`${p.turma.nome} (${p.turma.periodo})`)}</p><p><strong>Seu acesso ao portal</strong><br>Abra <a href="${PORTAL}">${PORTAL.replace("https://", "")}</a>, digite este mesmo e-mail e crie a sua senha com o código que vai chegar para você.</p>` : ""}${a.mensagem ? `<p>${h(a.mensagem)}</p>` : ""}<p>Equipe ${h(p.nucleo)}</p></div></div>`;
   return { assunto: `Sua inscrição foi aprovada | ${p.nucleo}`, texto, html };
 }

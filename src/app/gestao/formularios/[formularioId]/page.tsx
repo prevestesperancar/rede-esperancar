@@ -43,7 +43,7 @@ export default async function FormularioDetalhePage({ params, searchParams }: { 
       {respostas ? (
         <Respostas formularioId={f.id} campos={campos.filter((c) => c.tipo !== "secao")} respostas={f.respostas.map((r) => ({ id: r.id, quando: r.createdAt, dados: lerRespostas(r.respostas) }))} ver={q.resposta ? "pessoa" : q.ver} n={q.resposta ? f.respostas.findIndex((r) => r.id === q.resposta) + 1 : Number(q.n)} selecionar={!!f.inscricao} />
       ) : (
-        <Editor formularioId={f.id} inicial={{ titulo: f.titulo, descricao: f.descricao ?? "", mensagemFinal: f.mensagemFinal ?? "", inscricao: f.inscricao, campos: camposAtivos(campos) }} />
+        <Editor formularioId={f.id} inicial={{ titulo: f.titulo, descricao: f.descricao ?? "", mensagemFinal: f.mensagemFinal ?? "", inscricao: f.inscricao, capaUrl: f.capaUrl, campos: camposAtivos(campos) }} />
       )}
     </div>
   );

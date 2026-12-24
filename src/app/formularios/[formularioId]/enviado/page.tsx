@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { ImagemCapa } from "@/components/formularios/Capa";
 import { getFormularioPublico } from "@/lib/queries/formularios";
 
 export default async function FormularioEnviadoPage({ params }: { params: Promise<{ formularioId: string }> }) {
@@ -12,7 +13,7 @@ export default async function FormularioEnviadoPage({ params }: { params: Promis
       <Header />
       <section className="max-w-[680px] mx-auto px-4 sm:px-6 pt-4 pb-14">
         <div className="bg-surface border border-border rounded-[14px] overflow-hidden">
-          <div aria-hidden="true" className="h-2.5 bg-yellow" />
+          {f.capaUrl ? <ImagemCapa url={f.capaUrl} /> : <div aria-hidden="true" className="h-2.5 bg-yellow" />}
           <div className="p-6">
             <h1 className="font-display text-2xl mb-3">{f.titulo}</h1>
             <p className="text-sm whitespace-pre-line mb-5">{f.mensagemFinal || "Sua resposta foi registrada. Obrigado por responder!"}</p>

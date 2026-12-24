@@ -1,8 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { FileText, LoaderCircle, Upload, X } from "lucide-react";
-import { responderFormulario } from "@/actions/formularios";
+import { ImagemCapa } from "@/components/formularios/Capa";
 import { TAMANHO_MAXIMO_ANEXO, erroDaResposta, proximaSecao, secoesDe, type Campo } from "@/lib/formularios";
 
 type Anexo = { bilhete: string; nome: string };
@@ -139,7 +140,8 @@ function Pergunta({ formularioId, campo, valor, erro, previa, mudar, ocupar }: {
   );
 }
 
-export function Responder({ formularioId, titulo, descricao, campos, previa = false }: { formularioId: string; titulo: string; descricao: string | null; campos: Campo[]; previa?: boolean }) {
+export function Responder({ formularioId, titulo, capaUrl, descricao, campos, previa = false }: { formularioId: string; capaUrl: string | null; titulo: string; descricao: string | null; campos: Campo[]; previa?: boolean }) {
+  const router = useRouter();
   const secoes = secoesDe(campos);
   const [caminho, setCaminho] = useState([0]);
   const [respostas, setRespostas] = useState<Estado>({});
@@ -174,12 +176,12 @@ export function Responder({ formularioId, titulo, descricao, campos, previa = fa
     iniciar(async () => {
       const envio = Object.fromEntries(Object.entries(respostas).map(([k, v]) => [k, v && typeof v === "object" && !Array.isArray(v) ? v.bilhete : v]));
       try {
-        const r = await responderFormulario(formularioId, envio);
-        if (r?.erros) mostrar(r.erros);
-        if (r?.erro) setAviso(r.erro);
-      } catch (e) {
-        // O redirecionamento do sucesso também passa por aqui.
-        if (String((e as { digest?: string })?.digest ?? "").startsWith("NEXT_REDIRECT")) throw e;
+        const resposta = await fetch("/api/formularios/responder", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ formularioId, respostas: envio }) });
+        const r = (await resposta.json()) as { erro?: string; erros?: Record<string, string> };
+        if (!r.erro) return router.push(`/formularios/${formularioId}/enviado`);
+        if (r.erros) mostrar(r.erros);
+        setAviso(r.erro);
+      } catch {
         setAviso("Sem conexão. Suas respostas continuam aqui: tente de novo.");
       }
     });
@@ -188,7 +190,7 @@ export function Responder({ formularioId, titulo, descricao, campos, previa = fa
   return (
     <div ref={topo} className="flex flex-col gap-3 scroll-mt-4">
       <div className="bg-surface border border-border rounded-[14px] overflow-hidden">
-        <div aria-hidden="true" className="h-2.5 bg-yellow" />
+        {capaUrl ? <ImagemCapa url={capaUrl} /> : <div aria-hidden="true" className="h-2.5 bg-yellow" />}
         <div className="px-5 py-5 sm:px-6">
           <h1 className="font-display text-[1.6rem] sm:text-3xl leading-tight break-words">{titulo}</h1>
           {caminho.length === 1 && descricao && <p className="text-sm text-ink-soft whitespace-pre-line mt-3 break-words">{descricao}</p>}

@@ -24,7 +24,7 @@ export default async function FormularioPublicoPage({ params, searchParams }: Pr
       <section className="max-w-[680px] mx-auto px-4 sm:px-6 pt-4 pb-14">
         {previa && <p className="mb-3 rounded-[14px] bg-ink text-paper text-sm font-semibold px-5 py-3">Prévia: só a coordenação vê esta página assim, e nada do que for preenchido é enviado.</p>}
         {f.ativo || previa ? (
-          <Responder formularioId={f.id} titulo={f.titulo} descricao={f.descricao} campos={camposAtivos(lerCampos(f.campos))} previa={previa} />
+          <Responder formularioId={f.id} titulo={f.titulo} capaUrl={f.capaUrl} descricao={f.descricao} campos={camposAtivos(lerCampos(f.campos))} previa={previa} />
         ) : (
           <div className="bg-surface border border-border rounded-[14px] overflow-hidden">
             <div aria-hidden="true" className="h-2.5 bg-yellow" />

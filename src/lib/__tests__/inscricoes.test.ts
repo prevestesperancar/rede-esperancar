@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Campo } from "../formularios";
+import { mesmaPessoa, perfilDaResposta } from "../inscricao-estudante";
 import { montarModelo } from "../formularios-modelos";
 import { AVISO_VAZIO, SEM_FILTROS, camposDaPessoa, conferirCriterios, erroDoAviso, filtrar, idadeEm, lerAviso, montarEmail, pontosDe, type Candidato } from "../inscricoes";
 
-const pessoa = (id: string, respostas: Candidato["respostas"], extra: Partial<Candidato> = {}): Candidato => ({ id, nome: `Pessoa ${id}`, email: `${id}@x.test`, telefone: "", quando: "2027-01-01", idade: 17, situacao: "PENDENTE", avisadaEm: null, respostas, ...extra });
+const pessoa = (id: string, respostas: Candidato["respostas"], extra: Partial<Candidato> = {}): Candidato => ({ id, nome: `Pessoa ${id}`, email: `${id}@x.test`, telefone: "", quando: "2027-01-01", idade: 17, situacao: "PENDENTE", avisadaEm: null, turma: null, respostas, ...extra });
 
 describe("inscrições", () => {
   const { campos } = montarModelo("estudantes", "Núcleo X", []);
@@ -46,5 +47,15 @@ describe("inscrições", () => {
     expect(m.texto).toContain("- RG\n- CPF");
     expect(m.texto).not.toContain("Matrícula\n");
     expect(m.html).not.toContain("<script>");
+    expect(m.texto).not.toContain("portal");
+    expect(montarEmail(a, { nome: "Ana", nucleo: "X", turma: { nome: "Turma A", periodo: "Sábado" } }).texto).toContain("Turma A (Sábado)");
+  });
+  it("passa a resposta para o cadastro sem levar dado sigiloso", () => {
+    const p = perfilDaResposta(campos, { nascimento: "2008-05-04", publica: "Sim", enem: "Não, será minha primeira vez", pessoas: "6 ou mais", trabalha: "Não trabalho", municipio: "Niterói", cpf: "111", rg: "222", conta: "333" });
+    expect(p).toMatchObject({ escolaPublica: true, jaFezEnem: false, pessoasEmCasa: 6, trabalha: false, municipio: "Niterói", bairro: undefined });
+    expect(p.dataNascimento?.toISOString()).toBe("2008-05-04T00:00:00.000Z");
+    expect(JSON.stringify(p)).not.toMatch(/111|222|333/);
+    expect(mesmaPessoa("José Silva", "jose da silva")).toBe(true);
+    expect(mesmaPessoa("Ana Silva", "Bruno Silva")).toBe(false);
   });
 });

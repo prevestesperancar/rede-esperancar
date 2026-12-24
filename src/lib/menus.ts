@@ -21,6 +21,7 @@ const COORDENACAO: GrupoMenu[] = [
       { href: "/gestao/turmas", label: "Turmas", icon: "turmas" },
       { href: "/gestao/professores", label: "Professores", icon: "professores" },
       { href: "/gestao/materiais", label: "Materiais", icon: "materiais" },
+      { href: "/gestao/certificados", label: "Certificados", icon: "certificados" },
     ],
   },
   {

@@ -154,6 +154,8 @@ model Nucleo {
   solicitacoesAgendamento SolicitacaoAgendamento[]
   galeriaEventos          GaleriaEvento[]
   itensDrive              ItemDrive[]
+  certificados            Certificado[]
+  assinaturas             AssinaturaCertificado[]
 }
 
 enum TipoSolicitacao {
@@ -879,4 +881,42 @@ model AssinaturaPush {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// Assinatura de quem coordena o núcleo. A imagem fica cifrada e só sai dentro do PDF.
+// Trocar cria outra linha: os certificados já emitidos seguem com a assinatura da época.
+model AssinaturaCertificado {
+  id        String   @id @default(cuid())
+  nucleoId  String
+  nome      String
+  cargo     String
+  imagem    String // PNG cifrado
+  ativa     Boolean  @default(true)
+  criadaPor String
+  createdAt DateTime @default(now())
+
+  nucleo       Nucleo        @relation(fields: [nucleoId], references: [id])
+  certificados Certificado[]
+
+  @@index([nucleoId])
+}
+
+model Certificado {
+  id           String   @id @default(cuid())
+  nucleoId     String
+  lote         String // emitidos juntos
+  categoria    String // ALUNO, PROFESSOR ou VOLUNTARIO
+  nome         String
+  texto        String // já com os dados da pessoa; o nome sai em negrito
+  localData    String
+  pessoaId     String? // usuário cadastrado; vazio em quem foi incluído por fora
+  assinaturaId String?
+  criadoPor    String
+  createdAt    DateTime @default(now())
+
+  nucleo     Nucleo                 @relation(fields: [nucleoId], references: [id])
+  assinatura AssinaturaCertificado? @relation(fields: [assinaturaId], references: [id])
+
+  @@index([nucleoId, createdAt])
+  @@index([lote])
 }

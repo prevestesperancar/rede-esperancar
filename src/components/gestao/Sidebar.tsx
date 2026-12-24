@@ -19,6 +19,14 @@ const ROLE_LABEL: Record<string, string> = {
   ADMIN: "Admin",
 };
 
+function Contador({ total, ativo = false }: { total: number; ativo?: boolean }) {
+  return (
+    <span className={`inline-flex items-center justify-center flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-full text-[11px] leading-none font-bold tabular-nums ${ativo ? "bg-yellow-ink text-yellow" : "bg-star text-white"}`}>
+      {total > 99 ? "99+" : total}
+    </span>
+  );
+}
+
 export function Sidebar({
   userName,
   nucleoNome,
@@ -81,16 +89,14 @@ export function Sidebar({
       >
         <span className="flex items-center gap-2.5"><Icone nome={item.icon} className="w-[18px] h-[18px]" />{item.label}</span>
         {total > 0 && (
-          <span className={`font-mono text-[11px] font-bold px-1.5 py-0.5 rounded-full ${active ? "bg-yellow-ink text-yellow" : "bg-star text-white"}`}>
-            {total}
-          </span>
+          <Contador total={total} ativo={active} />
         )}
       </Link>
     );
   };
 
   return (
-    <aside className="w-[230px] flex-shrink-0 bg-ink text-paper p-[18px] flex flex-col sticky top-0 h-screen">
+    <aside className="w-[244px] flex-shrink-0 bg-ink text-paper p-[18px] flex flex-col sticky top-0 h-screen">
       <div className="flex items-center justify-between gap-2.5 mb-7">
         <div className="flex items-center gap-2.5">
           <span className="rounded-xl bg-paper px-3 py-2 flex items-center">
@@ -117,12 +123,12 @@ export function Sidebar({
                   type="button"
                   aria-expanded={aberto}
                   onClick={() => setAbertos((a) => ({ ...a, [titulo]: !aberto }))}
-                  className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] text-sm font-extrabold text-paper hover:bg-white/5"
+                  className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left whitespace-nowrap rounded-[10px] text-sm font-extrabold text-paper hover:bg-white/5"
                 >
                   {titulo}
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center gap-1.5 flex-shrink-0">
                     {!aberto && total > 0 && (
-                      <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-star text-white">{total}</span>
+                      <Contador total={total} />
                     )}
                     <ChevronDown aria-hidden="true" className={`w-4 h-4 text-paper/55 transition-transform ${aberto ? "rotate-180" : ""}`} />
                   </span>

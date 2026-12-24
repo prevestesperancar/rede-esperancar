@@ -48,11 +48,19 @@ export async function tamanhoReal(chave: string): Promise<number | null> {
   }
 }
 
-// Confere pelo começo do arquivo se é mesmo uma foto JPEG.
-export async function ehJpeg(chave: string): Promise<boolean> {
-  const r = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: chave, Range: "bytes=0-2" }));
-  const b = await r.Body?.transformToByteArray();
-  return !!b && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+// Confere pelo começo do arquivo o que ele é de verdade.
+export async function formatoReal(chave: string): Promise<"image/jpeg" | "image/png" | "application/pdf" | null> {
+  const r = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: chave, Range: "bytes=0-7" }));
+  const inicio = Buffer.from((await r.Body?.transformToByteArray()) ?? []).toString("latin1");
+  if (inicio.startsWith("\xff\xd8\xff")) return "image/jpeg";
+  if (inicio.startsWith("\x89PNG")) return "image/png";
+  return inicio.startsWith("%PDF-") ? "application/pdf" : null;
+}
+export const ehJpeg = async (chave: string) => (await formatoReal(chave)) === "image/jpeg";
+
+export async function listarObjetos(prefixo: string) {
+  const r = await s3.send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: prefixo, MaxKeys: 1000 }));
+  return (r.Contents ?? []).map((o) => ({ chave: o.Key!, tamanho: o.Size ?? 0, quando: o.LastModified?.getTime() ?? 0 }));
 }
 
 export const copiarObjeto = (de: string, para: string) =>

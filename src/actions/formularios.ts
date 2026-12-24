@@ -4,114 +4,122 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { apagarObjetos } from "@/lib/drive-armazem";
+import { conferirCampos, lacunas, lerCampos, vazio, type Campo } from "@/lib/formularios";
+import { MODELOS, montarModelo, type ModeloId } from "@/lib/formularios-modelos";
+import { ErroFormulario, anexosDe, guardarResposta } from "@/lib/formularios-servidor";
 
 const COORDENACAO_ROLES = ["COORDENACAO", "ADMIN"];
 
 async function requireCoordenacao() {
   const session = await auth();
-  if (!session?.user || !COORDENACAO_ROLES.includes(session.user.role)) {
-    throw new Error("Não autorizado.");
-  }
-  return session.user;
+  if (!session?.user?.nucleoId || !COORDENACAO_ROLES.includes(session.user.role)) throw new Error("Não autorizado.");
+  return { ...session.user, nucleoId: session.user.nucleoId };
 }
 
-export type Campo = {
-  id: string;
-  label: string;
-  tipo: "texto" | "textarea" | "select" | "radio" | "checkboxes" | "checkbox" | "data" | "hora";
-  opcoes?: string[];
-  obrigatorio: boolean;
+async function doMeuNucleo(formularioId: string) {
+  const user = await requireCoordenacao();
+  const formulario = await prisma.formularioCustom.findFirst({ where: { id: String(formularioId), nucleoId: user.nucleoId } });
+  if (!formulario) throw new Error("Formulário não encontrado neste núcleo.");
+  return formulario;
+}
+
+const atualizar = (id: string) => {
+  revalidatePath("/gestao/formularios");
+  revalidatePath(`/gestao/formularios/${id}`);
 };
 
-const TIPOS_MULTIPLOS = ["checkboxes"];
+const EM_BRANCO = { titulo: "Formulário sem título", descricao: "", mensagemFinal: "", campos: [{ id: "pergunta-1", label: "Pergunta", tipo: "radio", obrigatorio: false, opcoes: ["Opção 1"] }] as Campo[] };
 
-export async function criarFormulario(_prevState: string | undefined, formData: FormData) {
+// Nasce fechado: só recebe respostas quando a coordenação abre.
+export async function criarFormulario(modelo: string) {
   const user = await requireCoordenacao();
-
-  const titulo = formData.get("titulo") as string;
-  const descricao = formData.get("descricao") as string;
-  const camposJson = formData.get("campos") as string;
-
-  if (!titulo) return "Preencha o título do formulário.";
-
-  let campos: Campo[];
-  try {
-    campos = JSON.parse(camposJson);
-  } catch {
-    return "Erro ao ler os campos do formulário.";
+  let dados = EM_BRANCO;
+  if (Object.hasOwn(MODELOS, modelo)) {
+    const nucleos = await prisma.nucleo.findMany({ where: { OR: [{ ativo: true }, { id: user.nucleoId }] }, select: { id: true, nome: true }, orderBy: { nome: "asc" } });
+    dados = montarModelo(modelo as ModeloId, nucleos.find((n) => n.id === user.nucleoId)!.nome, nucleos.map((n) => n.nome));
   }
-  if (!Array.isArray(campos) || campos.length === 0) {
-    return "Adicione pelo menos um campo.";
-  }
+  const novo = await prisma.formularioCustom.create({ data: { ...dados, campos: JSON.stringify(dados.campos), ativo: false, nucleoId: user.nucleoId } });
+  revalidatePath("/gestao/formularios");
+  redirect(`/gestao/formularios/${novo.id}`);
+}
 
-  const formulario = await prisma.formularioCustom.create({
+export async function copiarFormulario(formularioId: string) {
+  const f = await doMeuNucleo(formularioId);
+  const novo = await prisma.formularioCustom.create({
     data: {
-      titulo,
-      descricao: descricao || null,
-      campos: JSON.stringify(campos),
-      nucleoId: user.nucleoId!,
+      titulo: `Cópia de ${f.titulo}`, descricao: f.descricao, mensagemFinal: f.mensagemFinal, nucleoId: f.nucleoId, ativo: false,
+      campos: JSON.stringify(lerCampos(f.campos).filter((c) => !c.removido)),
     },
   });
-
   revalidatePath("/gestao/formularios");
-  redirect(`/gestao/formularios/${formulario.id}`);
+  redirect(`/gestao/formularios/${novo.id}`);
+}
+
+export async function salvarFormulario(formularioId: string, p: { titulo: string; descricao: string; mensagemFinal: string; campos: Campo[] }): Promise<{ erro?: string }> {
+  const f = await doMeuNucleo(formularioId);
+  const titulo = String(p?.titulo ?? "").trim().slice(0, 300);
+  if (!titulo) return { erro: "Dê um título ao formulário." };
+  const campos = conferirCampos(p.campos);
+  if (typeof campos === "string") return { erro: campos };
+  const textos = { titulo, descricao: String(p.descricao ?? "").trim().slice(0, 10_000) || null, mensagemFinal: String(p.mensagemFinal ?? "").trim().slice(0, 2000) || null };
+  const faltam = lacunas({ ...textos, campos });
+  if (f.ativo && faltam.length) return { erro: `O formulário está aberto e ainda tem trechos por completar: ${faltam[0]}` };
+
+  // Pergunta excluída que já tem respostas continua guardada, para nada se perder.
+  const antigos = lerCampos(f.campos).filter((c) => c.tipo !== "secao" && !campos.some((n) => n.id === c.id));
+  if (antigos.length) {
+    const respostas = (await prisma.formularioResposta.findMany({ where: { formularioId: f.id }, select: { respostas: true } })).map((r) => JSON.parse(r.respostas) as Record<string, unknown>);
+    for (const c of antigos) if (respostas.some((r) => !vazio(r[c.id]))) campos.push({ ...c, destinos: undefined, destinoPadrao: undefined, removido: true });
+  }
+  await prisma.formularioCustom.update({ where: { id: f.id }, data: { ...textos, campos: JSON.stringify(campos) } });
+  atualizar(f.id);
+  return {};
+}
+
+export async function alternarFormularioAtivo(formularioId: string): Promise<{ erro?: string }> {
+  const f = await doMeuNucleo(formularioId);
+  if (!f.ativo) {
+    const faltam = lacunas({ ...f, campos: lerCampos(f.campos) });
+    if (faltam.length) return { erro: `Antes de abrir, complete ${faltam.length === 1 ? "o trecho" : `os ${faltam.length} trechos`} entre colchetes. Exemplo: ${faltam[0]}` };
+  }
+  await prisma.formularioCustom.update({ where: { id: f.id }, data: { ativo: !f.ativo } });
+  atualizar(f.id);
+  return {};
 }
 
 export async function apagarFormulario(formularioId: string) {
-  const user = await requireCoordenacao();
-  const formulario = await prisma.formularioCustom.findUnique({ where: { id: formularioId } });
-  if (!formulario || formulario.nucleoId !== user.nucleoId) {
-    throw new Error("Formulário não encontrado neste núcleo.");
-  }
-  await prisma.formularioResposta.deleteMany({ where: { formularioId } });
-  await prisma.formularioCustom.delete({ where: { id: formularioId } });
+  const f = await doMeuNucleo(formularioId);
+  const respostas = await prisma.formularioResposta.findMany({ where: { formularioId: f.id }, select: { respostas: true } });
+  await prisma.$transaction([
+    prisma.formularioResposta.deleteMany({ where: { formularioId: f.id } }),
+    prisma.formularioCustom.delete({ where: { id: f.id } }),
+  ]);
+  const anexos = respostas.flatMap((r) => anexosDe(r.respostas));
+  if (anexos.length) await apagarObjetos(anexos).catch((e) => console.error("Formulários: anexos não apagados", e));
   revalidatePath("/gestao/formularios");
 }
 
-export async function alternarFormularioAtivo(formularioId: string) {
-  const user = await requireCoordenacao();
-  const formulario = await prisma.formularioCustom.findUnique({ where: { id: formularioId } });
-  if (!formulario || formulario.nucleoId !== user.nucleoId) {
-    throw new Error("Formulário não encontrado neste núcleo.");
-  }
-  await prisma.formularioCustom.update({
-    where: { id: formularioId },
-    data: { ativo: !formulario.ativo },
-  });
-  revalidatePath("/gestao/formularios");
-  revalidatePath(`/gestao/formularios/${formularioId}`);
+export async function apagarResposta(formularioId: string, respostaId: string) {
+  const f = await doMeuNucleo(formularioId);
+  const r = await prisma.formularioResposta.findFirst({ where: { id: String(respostaId), formularioId: f.id } });
+  if (!r) return;
+  await prisma.formularioResposta.delete({ where: { id: r.id } });
+  const anexos = anexosDe(r.respostas);
+  if (anexos.length) await apagarObjetos(anexos).catch((e) => console.error("Formulários: anexos não apagados", e));
+  atualizar(f.id);
 }
 
-export async function responderFormulario(
-  formularioId: string,
-  _prevState: string | undefined,
-  formData: FormData
-) {
-  const formulario = await prisma.formularioCustom.findUnique({ where: { id: formularioId } });
-  if (!formulario || !formulario.ativo) return "Formulário não encontrado ou encerrado.";
-
-  const campos: Campo[] = JSON.parse(formulario.campos);
-  const respostas: Record<string, string> = {};
-
-  for (const campo of campos) {
-    if (TIPOS_MULTIPLOS.includes(campo.tipo)) {
-      const valores = formData.getAll(campo.id) as string[];
-      if (campo.obrigatorio && valores.length === 0) {
-        return `Preencha o campo "${campo.label}".`;
-      }
-      respostas[campo.id] = valores.join(", ");
-      continue;
-    }
-    const valor = formData.get(campo.id) as string | null;
-    if (campo.obrigatorio && !valor) {
-      return `Preencha o campo "${campo.label}".`;
-    }
-    respostas[campo.id] = valor ?? "";
+// Pública: qualquer pessoa com o link responde.
+export async function responderFormulario(formularioId: string, respostas: Record<string, unknown>): Promise<{ erro?: string; erros?: Record<string, string> }> {
+  if (typeof formularioId !== "string" || typeof respostas !== "object" || respostas === null) return { erro: "Pedido inválido." };
+  try {
+    const erros = await guardarResposta(formularioId, respostas);
+    if (erros) return { erros, erro: "Confira as perguntas marcadas. Se não aparecer nenhuma, atualize a página: o formulário pode ter mudado." };
+  } catch (e) {
+    if (e instanceof ErroFormulario) return { erro: e.message };
+    console.error("Formulário: envio", e);
+    return { erro: "Não foi possível enviar agora. Suas respostas continuam aqui: tente de novo em instantes." };
   }
-
-  await prisma.formularioResposta.create({
-    data: { formularioId, respostas: JSON.stringify(respostas) },
-  });
-
   redirect(`/formularios/${formularioId}/enviado`);
 }

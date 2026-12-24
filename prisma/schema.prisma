@@ -576,12 +576,13 @@ model SimuladoResposta {
 }
 
 model FormularioCustom {
-  id        String   @id @default(cuid())
-  titulo    String
-  descricao String?
-  campos    String // JSON: [{ id, label, tipo, opcoes?, obrigatorio }]
-  ativo     Boolean  @default(true)
-  createdAt DateTime @default(now())
+  id            String   @id @default(cuid())
+  titulo        String
+  descricao     String?
+  campos        String // JSON: ver Campo em src/lib/formularios.ts
+  mensagemFinal String? // aparece depois do envio
+  ativo         Boolean  @default(true)
+  createdAt     DateTime @default(now())
 
   nucleoId String
   nucleo   Nucleo @relation(fields: [nucleoId], references: [id])

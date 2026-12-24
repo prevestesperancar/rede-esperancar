@@ -16,5 +16,8 @@ export async function getFormularioDetalhe(formularioId: string, nucleoId: strin
 }
 
 export async function getFormularioPublico(formularioId: string) {
-  return prisma.formularioCustom.findUnique({ where: { id: formularioId } });
+  return prisma.formularioCustom.findUnique({
+    where: { id: formularioId },
+    select: { id: true, titulo: true, descricao: true, campos: true, ativo: true, mensagemFinal: true, nucleoId: true },
+  });
 }

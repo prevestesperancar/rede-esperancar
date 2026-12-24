@@ -3,6 +3,7 @@ import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { Drive } from "@/components/drive/Drive";
 import { VISTAS, type Vista } from "@/lib/drive";
 import { usuarioDoDrive } from "@/lib/drive-acesso";
+import { arquivarPendentes } from "@/lib/drive-site";
 import { driveLigado } from "@/lib/drive-armazem";
 import { getNucleoNome } from "@/lib/queries/gestao";
 import { verDrive } from "@/lib/queries/drive";
@@ -20,6 +21,7 @@ export default async function DrivePage({ searchParams }: { searchParams: Promis
   const vista = VISTAS.includes(pedida) && !restrita ? pedida : padrao;
   const pasta = texto("pasta") || null;
   const busca = texto("q");
+  if (u.coordenacao) await arquivarPendentes(u.nucleoId);
   const [nucleoNome, dados] = await Promise.all([getNucleoNome(u.nucleoId), verDrive(u, vista, pasta, busca, texto("arquivo") || null)]);
 
   return (

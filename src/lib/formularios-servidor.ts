@@ -44,8 +44,8 @@ async function receberAnexo(formularioId: string, campoId: string, texto: string
   return { origem: b.chave, chave: `formularios/${formularioId}/${randomUUID()}`, nome: b.nome, mime, tamanho };
 }
 
-// Devolve os erros por pergunta; sem erros, a resposta foi guardada.
-export async function guardarResposta(formularioId: string, enviado: Record<string, unknown>): Promise<Record<string, string> | null> {
+// Devolve os erros por pergunta ou o código da resposta guardada.
+export async function guardarResposta(formularioId: string, enviado: Record<string, unknown>): Promise<{ erros: Record<string, string> } | { id: string }> {
   const f = await prisma.formularioCustom.findUnique({ where: { id: formularioId } });
   if (!f?.ativo) throw new ErroFormulario("Este formulário não está mais recebendo respostas.");
   const campos = camposDoCaminho(lerCampos(f.campos), enviado);
@@ -58,7 +58,7 @@ export async function guardarResposta(formularioId: string, enviado: Record<stri
     if (erro) erros[c.id] = erro;
     else if (!vazio(v) && c.tipo !== "arquivo") respostas[c.id] = c.sigiloso ? cifrar(v as string) : (v as Valor);
   }
-  if (Object.keys(erros).length) return erros;
+  if (Object.keys(erros).length) return { erros };
 
   const anexos: (Arquivo & { origem: string })[] = [];
   for (const c of campos.filter((x) => x.tipo === "arquivo" && !vazio(enviado[x.id]))) {
@@ -66,15 +66,16 @@ export async function guardarResposta(formularioId: string, enviado: Record<stri
     anexos.push(a);
     respostas[c.id] = { chave: a.chave, nome: a.nome, mime: a.mime, tamanho: a.tamanho };
   }
+  let id: string;
   try {
     await Promise.all(anexos.map((a) => copiarObjeto(a.origem, a.chave)));
-    await prisma.formularioResposta.create({ data: { formularioId, respostas: JSON.stringify(respostas) } });
+    ({ id } = await prisma.formularioResposta.create({ data: { formularioId, respostas: JSON.stringify(respostas) }, select: { id: true } }));
   } catch (e) {
     await apagarObjetos(anexos.map((a) => a.chave)).catch(() => {});
     throw e;
   }
   if (anexos.length) await apagarObjetos(anexos.map((a) => a.origem)).catch(() => {});
-  return null;
+  return { id };
 }
 
 export const lerRespostas = (json: string): Respostas =>

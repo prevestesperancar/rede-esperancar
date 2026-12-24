@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { ItemDrive } from "@/generated/prisma/client";
 import { semAcento, type ItemVisto, type Vista } from "@/lib/drive";
-import { arvoreDoDrive, nivelNaPasta, usoDaRede, usoDoNucleo, type NoDrive, type UsuarioDrive } from "@/lib/drive-acesso";
+import { SISTEMA_PRESENCA, arvoreDoDrive, nivelNaPasta, usoDaRede, usoDoNucleo, type NoDrive, type UsuarioDrive } from "@/lib/drive-acesso";
 
 const LIMITE = 500;
 
@@ -24,7 +24,7 @@ export async function verDrive(u: UsuarioDrive, vista: Vista, pastaId: string | 
       where: { item: { nucleoId: u.nucleoId }, ...(u.coordenacao ? {} : { OR: [{ userId: u.id }, { userId: null }] }) },
       select: { itemId: true },
     });
-    const doSite = u.psicossocial ? nos.filter((n) => n.sistema && !n.paiId).map((n) => n.id) : [];
+    const doSite = u.psicossocial ? nos.filter((n) => n.sistema === SISTEMA_PRESENCA && !n.paiId).map((n) => n.id) : [];
     linhas = await buscar([...new Set([...doSite, ...c.map((x) => x.itemId)])].filter((i) => arvore.has(i)));
   } else if (vista === "recentes") linhas = (await buscar(nos.filter((n) => !n.pasta).map((n) => n.id), "recentes")).slice(0, 60);
   else if (vista === "favoritos") {
@@ -64,7 +64,7 @@ export async function verDrive(u: UsuarioDrive, vista: Vista, pastaId: string | 
       nivel: no?.nivel ?? 0,
       podeOrganizar: !l.sistema && nivelNaPasta(u, arvore, l.paiId) >= 2,
       sistema: !!l.sistema,
-      podeApagar: l.sistema ? u.coordenacao && l.paiId !== null : nivelNaPasta(u, arvore, l.paiId) >= 2,
+      podeApagar: l.sistema ? l.sistema === SISTEMA_PRESENCA && u.coordenacao && l.paiId !== null : nivelNaPasta(u, arvore, l.paiId) >= 2,
       modificadoEm: (l.excluidoEm ?? l.modificadoEm).toISOString(),
       autor: (l.modificadoPorId && nomes.get(l.modificadoPorId)) || null,
       caminho: no?.caminho ?? [],

@@ -74,7 +74,7 @@ export function Respostas({ formularioId, campos, respostas, ver, n, selecionar 
             <span className="font-bold">{i + 1} de {respostas.length}</span>
             {i + 1 < respostas.length ? <Link href={`${base}&ver=pessoa&n=${i + 2}`} className={passo}>Próxima</Link> : <span className={`${passo} opacity-40`}>Próxima</span>}
             <span className="ml-auto text-ink-soft">Enviada em {quando(atual.quando)}</span>
-            <ApagarItemButton id={atual.id} action={apagarResposta.bind(null, formularioId)} label="Apagar resposta" confirmMessage="Apagar esta resposta e os arquivos dela? Não dá para desfazer." />
+            <ApagarItemButton id={atual.id} action={apagarResposta.bind(null, formularioId)} label="Apagar resposta" confirmMessage="Apagar esta resposta e os arquivos dela, também no Drive? Não dá para desfazer." />
           </div>
           <dl className="bg-surface border border-border rounded-[14px] px-5 sm:px-6">
             {campos.filter((c) => !vazio(atual.dados[c.id])).map((c) => (

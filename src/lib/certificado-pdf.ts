@@ -16,7 +16,7 @@ const AMARELO = cor("#f19700"), TINTA = cor("#14161f"), PAPEL = cor("#f6f7f2"), 
 const L = 841.89, A = 595.28, MARGEM = 104, LARGURA = L - MARGEM - 64;
 
 const RAIZ = process.cwd();
-const fontes = () =>
+export const fontes = () =>
   Promise.all([
     readFile(path.join(RAIZ, "src/app/fontes/certificado-regular.ttf")),
     readFile(path.join(RAIZ, "src/app/fontes/certificado-negrito.ttf")),
@@ -39,7 +39,7 @@ async function logoDoNucleo(url: string | null): Promise<Buffer | null> {
 type Palavra = { t: string; f: PDFFont };
 
 // Letras que a fonte não tem viram a mais próxima, sem acento, ou somem.
-function escreviveis(texto: string, f: PDFFont) {
+export function escreviveis(texto: string, f: PDFFont) {
   const tem = new Set(f.getCharacterSet());
   const cabe = (s: string) => [...s].filter((c) => tem.has(c.codePointAt(0)!)).join("");
   return [...texto.normalize("NFC")].map((c) => (tem.has(c.codePointAt(0)!) || c === "\n" ? c : cabe(c.normalize("NFD")))).join("");

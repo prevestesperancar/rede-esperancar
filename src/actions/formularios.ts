@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { auth } from "@/lib/auth";
+import { arquivarSemFalhar, tirarDoDrive } from "@/lib/drive-site";
 import { prisma } from "@/lib/prisma";
 import { apagarObjetos } from "@/lib/drive-armazem";
 import { urlPublica } from "@/lib/r2";
@@ -96,12 +98,14 @@ export async function alternarFormularioAtivo(formularioId: string): Promise<{ e
 
 export async function apagarFormulario(formularioId: string) {
   const f = await doMeuNucleo(formularioId);
-  const respostas = await prisma.formularioResposta.findMany({ where: { formularioId: f.id }, select: { respostas: true } });
-  await prisma.$transaction([
-    prisma.formularioResposta.deleteMany({ where: { formularioId: f.id } }),
-    prisma.formularioCustom.delete({ where: { id: f.id } }),
-  ]);
-  const anexos = respostas.flatMap((r) => anexosDe(r.respostas));
+  const respostas = await prisma.formularioResposta.findMany({ where: { formularioId: f.id }, select: { id: true, respostas: true } });
+  const noDrive = await prisma.$transaction(async (tx) => {
+    const chaves = await tirarDoDrive(tx, f.nucleoId, respostas.map((r) => r.id));
+    await tx.formularioResposta.deleteMany({ where: { formularioId: f.id } });
+    await tx.formularioCustom.delete({ where: { id: f.id } });
+    return chaves;
+  }, { timeout: 20_000, maxWait: 20_000 });
+  const anexos = [...new Set([...noDrive, ...respostas.flatMap((r) => anexosDe(r.respostas))])];
   if (anexos.length) await apagarObjetos(anexos).catch((e) => console.error("Formulários: anexos não apagados", e));
   revalidatePath("/gestao/formularios");
 }
@@ -110,8 +114,12 @@ export async function apagarResposta(formularioId: string, respostaId: string) {
   const f = await doMeuNucleo(formularioId);
   const r = await prisma.formularioResposta.findFirst({ where: { id: String(respostaId), formularioId: f.id } });
   if (!r) return;
-  await prisma.formularioResposta.delete({ where: { id: r.id } });
-  const anexos = anexosDe(r.respostas);
+  const noDrive = await prisma.$transaction(async (tx) => {
+    const chaves = await tirarDoDrive(tx, f.nucleoId, [r.id]);
+    await tx.formularioResposta.delete({ where: { id: r.id } });
+    return chaves;
+  }, { timeout: 20_000, maxWait: 20_000 });
+  const anexos = [...new Set([...noDrive, ...anexosDe(r.respostas)])];
   if (anexos.length) await apagarObjetos(anexos).catch((e) => console.error("Formulários: anexos não apagados", e));
   atualizar(f.id);
 }
@@ -120,8 +128,9 @@ export async function apagarResposta(formularioId: string, respostaId: string) {
 export async function responderFormulario(formularioId: string, respostas: Record<string, unknown>): Promise<{ erro?: string; erros?: Record<string, string> }> {
   if (typeof formularioId !== "string" || typeof respostas !== "object" || respostas === null) return { erro: "Pedido inválido." };
   try {
-    const erros = await guardarResposta(formularioId, respostas);
-    if (erros) return { erros, erro: "Confira as perguntas marcadas. Se não aparecer nenhuma, atualize a página: o formulário pode ter mudado." };
+    const r = await guardarResposta(formularioId, respostas);
+    if ("id" in r) after(() => arquivarSemFalhar([r.id]));
+    else return { erros: r.erros, erro: "Confira as perguntas marcadas. Se não aparecer nenhuma, atualize a página: o formulário pode ter mudado." };
   } catch (e) {
     if (e instanceof ErroFormulario) return { erro: e.message };
     console.error("Formulário: envio", e);

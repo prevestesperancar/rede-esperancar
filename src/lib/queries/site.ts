@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { ordenarPorDiaSemana } from "@/lib/dias";
+import { FORMULARIOS_ABERTOS } from "@/lib/inscricoes-abertas";
 import { NUCLEO_CAMPOS_PUBLICOS } from "@/lib/nucleo-campos";
 
 export async function getNucleos(busca?: string) {
@@ -19,7 +20,8 @@ export async function getNucleos(busca?: string) {
     },
     select: {
       ...NUCLEO_CAMPOS_PUBLICOS,
-      turmas: { where: { ativo: true }, select: { id: true } },
+      turmas: { where: { ativo: true }, select: { id: true, capacidade: true, _count: { select: { matriculas: { where: { status: "APROVADA" } } } } } },
+      formularios: FORMULARIOS_ABERTOS,
     },
     orderBy: { nome: "asc" },
   });
@@ -33,6 +35,7 @@ export async function getNucleoBySlug(slug: string) {
         where: { ativo: true },
         include: {
           matriculas: { where: { status: "APROVADA" } },
+          _count: { select: { matriculas: { where: { status: "APROVADA" } } } },
           disciplinas: {
             include: { disciplina: true, professor: true },
             orderBy: { horaInicio: "asc" },
@@ -40,6 +43,7 @@ export async function getNucleoBySlug(slug: string) {
         },
       },
       coordenador: true,
+      formularios: FORMULARIOS_ABERTOS,
     },
   });
   if (!nucleo) return null;

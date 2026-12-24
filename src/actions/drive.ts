@@ -289,7 +289,7 @@ export async function compartilharDrive(id: string, todos: string, pessoas: { id
     soCoordenacao(u);
     const no = (await arvoreDoDrive(u)).get(id);
     if (!no) throw new ErroDrive("Este item não existe mais.");
-    if (no.sistema) throw new ErroDrive("As fotos de presença não podem ser compartilhadas.");
+    if (no.sistema) throw new ErroDrive("O que é organizado pelo site não pode ser compartilhado.");
     const papelOk = (p: string) => p === "LEITOR" || p === "EDITOR";
     if ((todos && !papelOk(todos)) || pessoas.some((p) => !papelOk(p.papel))) throw new ErroDrive("Permissão inválida.");
     const daqui = await prisma.user.findMany({

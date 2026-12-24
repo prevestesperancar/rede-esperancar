@@ -296,6 +296,7 @@ model Estudante {
   presencasFoto           PresencaFoto[]
   autorizacoesFoto        AutorizacaoFoto[]
   respostasVestibular     RespostaVestibular[]
+  pastaDrive              ItemDrive?
 }
 
 model Matricula {
@@ -614,9 +615,11 @@ model FormularioResposta {
   avisadaEm     DateTime? // e-mail de aprovação enviado
   matriculaId   String? // matrícula do estudante aprovado
   matriculaNova Boolean   @default(false) // criada por esta inscrição (e não já existente)
+  arquivadaEm   DateTime? // guardada no Drive (ou conferida e sem pasta para ela)
   createdAt     DateTime  @default(now())
 
   formulario FormularioCustom @relation(fields: [formularioId], references: [id])
+  itensDrive ItemDrive[]
 
   @@index([formularioId])
 }
@@ -725,12 +728,18 @@ model ItemDrive {
   descricao String?
 
   // Só para arquivos: endereço interno no armazenamento (nunca vai para o navegador).
-  chave     String? @unique
-  mime      String?
-  tamanho   Int     @default(0)
-  miniatura Boolean @default(false)
-  // Preenchido só pelo site ("PRESENCA"): ninguém renomeia, move, copia nem compartilha.
-  sistema   String?
+  chave       String?             @unique
+  mime        String?
+  tamanho     Int                 @default(0)
+  miniatura   Boolean             @default(false)
+  // Preenchido só pelo site ("PRESENCA", "ESTUDANTES", "INSCRICOES"): ninguém renomeia, move, copia nem compartilha.
+  sistema     String?
+  // Pasta do estudante, onde o site guarda os envios dos formulários.
+  estudanteId String?             @unique
+  estudante   Estudante?          @relation(fields: [estudanteId], references: [id], onDelete: SetNull)
+  // Arquivo que veio deste envio de formulário.
+  respostaId  String?
+  resposta    FormularioResposta? @relation(fields: [respostaId], references: [id], onDelete: SetNull)
 
   criadoPorId     String?
   modificadoPorId String?
@@ -755,6 +764,7 @@ model ItemDrive {
 
   @@index([nucleoId, paiId])
   @@index([paiId])
+  @@index([respostaId])
 }
 
 // Versões anteriores de um arquivo substituído.
@@ -966,7 +976,7 @@ model RespostaVestibular {
 // Marca o aviso já enviado, para cada lembrete sair uma vez só.
 model AvisoVestibular {
   marco     String
-  enviadoEm DateTime @default(now())
+  enviadoEm DateTime        @default(now())
   exameId   String
   exame     ExameVestibular @relation(fields: [exameId], references: [id], onDelete: Cascade)
 

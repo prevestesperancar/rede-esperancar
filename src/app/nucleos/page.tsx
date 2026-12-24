@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
-import { Tag } from "@/components/ui/Tag";
+import { SeloInscricoes } from "@/components/site/SeloInscricoes";
+import { inscricoesAbertas } from "@/lib/inscricoes-abertas";
 import { getNucleos } from "@/lib/queries/site";
 import { MapaUnidadesClient } from "@/components/site/MapaUnidadesClient";
 
@@ -57,7 +58,7 @@ export default async function NucleosPage({
               href={`/nucleos/${nucleo.slug}`}
               className="block bg-surface border border-border rounded-[18px] p-[22px] shadow-sm hover:-translate-y-1 transition-transform"
             >
-              <Tag tone="open">Vagas abertas</Tag>
+              <SeloInscricoes abertas={inscricoesAbertas(nucleo.formularios, nucleo.turmas)} />
               <div className="font-extrabold text-[17px] mt-2.5">
                 {nucleo.nome}
               </div>
@@ -65,9 +66,11 @@ export default async function NucleosPage({
                 {nucleo.bairro ? `${nucleo.bairro}, ` : ""}
                 {nucleo.cidade} — {nucleo.estado}
               </div>
-              <div className="flex gap-4 mt-4 pt-4 border-t border-border text-[13px] text-ink-soft">
-                <span>{nucleo.turmas.length} turma(s)</span>
-              </div>
+              {nucleo.turmas.length > 0 && (
+                <div className="flex gap-4 mt-4 pt-4 border-t border-border text-[13px] text-ink-soft">
+                  <span>{nucleo.turmas.length === 1 ? "1 turma" : `${nucleo.turmas.length} turmas`}</span>
+                </div>
+              )}
             </Link>
           ))}
           {nucleos.length === 0 && (

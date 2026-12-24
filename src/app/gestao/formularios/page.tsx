@@ -57,7 +57,7 @@ export default async function FormulariosPage() {
               <Link href={`/gestao/formularios/${f.id}`} className="text-xs font-bold text-terracotta">Editar</Link>
               <Link href={`/gestao/formularios/${f.id}?aba=respostas`} className="text-xs font-bold text-terracotta">Respostas</Link>
               <form action={copiarFormulario.bind(null, f.id)}><button type="submit" className="text-xs font-bold text-ink-soft hover:text-ink">Fazer cópia</button></form>
-              <ApagarItemButton id={f.id} action={apagarFormulario} confirmMessage={`Apagar “${f.titulo}” e todas as respostas (${f._count.respostas}), com os arquivos anexados? Não dá para desfazer.`} />
+              <ApagarItemButton id={f.id} action={apagarFormulario} confirmMessage={`Apagar “${f.titulo}” e todas as respostas (${f._count.respostas}), com os arquivos anexados, também nas pastas dos estudantes no Drive? Não dá para desfazer.`} />
             </div>
           </div>
         ))}

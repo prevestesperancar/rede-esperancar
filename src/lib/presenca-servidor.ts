@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import type { Prisma } from "@/generated/prisma/client";
 import { abrirSelo, selar } from "@/lib/bilhete";
 import { emMinutos } from "@/lib/conflitos-grade";
 import { ErroDrive, LIMITE_REDE_DRIVE, nomeLivre } from "@/lib/drive";
 import { SISTEMA_PRESENCA, usoDaRede } from "@/lib/drive-acesso";
+import { pastaDoSite } from "@/lib/drive-site";
 import { apagarObjetos, driveLigado, ehJpeg, enderecoDeEnvio, tamanhoReal } from "@/lib/drive-armazem";
 import {
   ETIQUETA_AGENDA, FOLGA_ENVIO_MIN, TAMANHO_MAXIMO_PRESENCA, dataDaFrequencia, estadoDaJanela, noBrasil, nomeDeArquivo, nomeDoPeriodo, periodosDoDia, type Momento,
@@ -76,14 +76,6 @@ export async function prepararPresenca(userId: string) {
   return { url: await enderecoDeEnvio(foto, "image/jpeg"), bilhete: selar("presenca", bilhete) };
 }
 
-async function pastaDoSite(tx: Prisma.TransactionClient, nucleoId: string, paiId: string | null, nome: string) {
-  const onde = { nucleoId, paiId, pasta: true, sistema: SISTEMA_PRESENCA, excluidoEm: null };
-  const existente = await tx.itemDrive.findFirst({ where: paiId ? { ...onde, nome } : onde, select: { id: true } });
-  if (existente) return existente.id;
-  const usados = await tx.itemDrive.findMany({ where: { nucleoId, paiId, excluidoEm: null }, select: { nome: true } });
-  return (await tx.itemDrive.create({ data: { nucleoId, paiId, pasta: true, sistema: SISTEMA_PRESENCA, nome: nomeLivre(nome, usados.map((u) => u.nome)) }, select: { id: true } })).id;
-}
-
 export async function concluirPresenca(userId: string, texto: string) {
   const b = abrirSelo<Bilhete>("presenca", texto);
   if (!b?.foto || !b.periodo || b.userId !== userId) throw new ErroDrive("Envio inválido.");
@@ -111,9 +103,9 @@ export async function concluirPresenca(userId: string, texto: string) {
     // Uma turma inteira envia ao mesmo tempo: a trava evita pastas repetidas.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`drive:${turma.nucleoId}`}))`;
     if (await tx.presencaFoto.findUnique({ where: onde })) return;
-    const raiz = await pastaDoSite(tx, turma.nucleoId, null, "Presença com foto");
-    const daTurma = await pastaDoSite(tx, turma.nucleoId, raiz, nomeDeArquivo(turma.nome));
-    const doDia = await pastaDoSite(tx, turma.nucleoId, daTurma, b.dia);
+    const raiz = await pastaDoSite(tx, SISTEMA_PRESENCA, turma.nucleoId, null, "Presença com foto");
+    const daTurma = await pastaDoSite(tx, SISTEMA_PRESENCA, turma.nucleoId, raiz, nomeDeArquivo(turma.nome));
+    const doDia = await pastaDoSite(tx, SISTEMA_PRESENCA, turma.nucleoId, daTurma, b.dia);
     const usados = (await tx.itemDrive.findMany({ where: { paiId: doDia, excluidoEm: null }, select: { nome: true } })).map((i) => i.nome);
     const nome = nomeLivre(`${nomeDeArquivo(s.nome)} - ${nomeDoPeriodo(b.periodo)}.jpg`, usados);
     // Sala e selfie já chegam juntas em uma imagem só; "selfie" separada existe apenas nos registros antigos.

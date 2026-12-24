@@ -38,6 +38,9 @@ export function enderecoDeLeitura(chave: string, nome: string, mime: string | nu
   );
 }
 
+export const guardarObjeto = (chave: string, corpo: Buffer, mime: string) =>
+  s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: chave, Body: corpo, ContentType: mime }));
+
 // Tamanho real do que chegou; null se o envio não terminou.
 export async function tamanhoReal(chave: string): Promise<number | null> {
   try {

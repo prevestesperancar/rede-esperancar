@@ -45,6 +45,7 @@ export const temOpcoes = (c: Campo) => ["radio", "checkboxes", "select"].include
 export const podeDesviar = (c: Campo) => c.tipo === "radio" || c.tipo === "select";
 export const ehArquivo = (v: unknown): v is Arquivo => typeof v === "object" && v !== null && !Array.isArray(v) && "chave" in v;
 export const textoDaResposta = (v: Valor | undefined) => (v === undefined ? "" : Array.isArray(v) ? v.join(", ") : ehArquivo(v) ? v.nome : v);
+export const semRespostaVisivel = "Dado sigiloso. Veja na tela de respostas do formulário.";
 export const vazio = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
 
 export const lerCampos = (json: string) => JSON.parse(json) as Campo[];

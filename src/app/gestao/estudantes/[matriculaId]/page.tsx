@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ArquivarEstudanteButton } from "@/components/gestao/ArquivarEstudanteButton";
 import { redirect, notFound } from "next/navigation";
+import { FolderOpen } from "lucide-react";
 import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { exigirAreaNaPagina } from "@/lib/acesso-pedagogico";
 import { FichaEstudantePedagogico } from "@/components/gestao/EstudantesPedagogico";
 import { getEstudanteDetalhe } from "@/lib/queries/gestao";
@@ -69,6 +71,7 @@ export default async function EstudanteDetalhePage({
   if (!matricula) notFound();
 
   const { estudante, turma } = matricula;
+  const pasta = session.user.role === "COORDENACAO" ? await prisma.itemDrive.findUnique({ where: { estudanteId: estudante.id }, select: { id: true, nucleoId: true } }) : null;
   const anos = idade(estudante.dataNascimento);
   const wa = whatsappLink(estudante.user.telefone);
 
@@ -117,6 +120,11 @@ export default async function EstudanteDetalhePage({
           <div className="mt-2">
             <EditarEmailEstudanteForm estudanteId={estudante.id} email={estudante.user.email} />
           </div>
+          {pasta && pasta.nucleoId === session.user.nucleoId && (
+            <Link href={`/gestao/drive?pasta=${pasta.id}`} className="inline-flex items-center gap-1.5 mt-3 text-xs font-bold text-terracotta">
+              <FolderOpen size={14} aria-hidden /> Documentos no Drive
+            </Link>
+          )}
         </div>
         <div className="bg-surface border border-border rounded-2xl p-4">
           <div className="font-mono text-[11px] font-bold uppercase text-ink-faint mb-1">

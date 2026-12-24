@@ -7,6 +7,9 @@ export type UsuarioDrive = { id: string; nome: string; nucleoId: string; coorden
 
 // Marca das pastas e fotos de presença, que só o próprio site preenche.
 export const SISTEMA_PRESENCA = "PRESENCA";
+// Envios dos formulários: só a coordenação vê, e só o site mexe.
+export const SISTEMA_ESTUDANTES = "ESTUDANTES";
+export const SISTEMA_INSCRICOES = "INSCRICOES";
 
 // Só a equipe do próprio núcleo. O admin geral não entra no Drive dos núcleos.
 export async function usuarioDoDrive(): Promise<UsuarioDrive | null> {
@@ -79,6 +82,7 @@ export function exigirOrganizar(u: UsuarioDrive, arvore: Map<string, NoDrive>, i
     if (!no) throw new ErroDrive("Um dos itens não existe mais.");
     if (nivelNaPasta(u, arvore, no.paiId) < NIVEL.EDITOR) throw new ErroDrive(`Você não pode mudar “${no.nome}”.`);
     // A coordenação pode apagar uma foto, por exemplo a pedido do estudante; o resto fica como está.
+    if (no.sistema && no.sistema !== SISTEMA_PRESENCA) throw new ErroDrive("Os envios dos formulários são organizados só pelo site. Para apagar um envio, apague a resposta no formulário.");
     if (no.sistema && !(paraLixeira && u.coordenacao && no.paiId)) throw new ErroDrive("As fotos de presença são organizadas só pelo site.");
     return no;
   });

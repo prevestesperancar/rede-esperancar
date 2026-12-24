@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { auth } from "@/lib/auth";
+import { arquivarSemFalhar } from "@/lib/drive-site";
 import { emailConfigurado, emailSimples, enviarEmail } from "@/lib/email";
 import { lerCamposSemFormato } from "@/lib/formularios";
 import { lerRespostas } from "@/lib/formularios-servidor";
@@ -48,6 +50,7 @@ export async function aprovarNaTurma(formularioId: string, ids: string[], turmaI
   const inscritos = await prisma.formularioResposta.findMany({ where: { formularioId: formulario.id, id: { in: lista(ids, 10) } }, orderBy: { createdAt: "asc" } });
   const passwordHash = await senhaTrancada();
   let matriculados = 0;
+  const aprovadas: string[] = [];
   const falhas: string[] = [];
   for (const r of inscritos) {
     const respostas = lerRespostas(r.respostas);
@@ -57,12 +60,15 @@ export async function aprovarNaTurma(formularioId: string, ids: string[], turmaI
       if (!mesma) await desfazerMatricula(r); // trocou de turma
       await prisma.formularioResposta.update({ where: { id: r.id }, data: { situacao: "APROVADA", decididaEm: new Date(), decididaPorId: userId, matriculaId: m.matriculaId, matriculaNova: mesma ? r.matriculaNova || m.nova : m.nova } });
       matriculados++;
+      aprovadas.push(r.id);
     } catch (e) {
       if (!(e instanceof ErroMatricula)) console.error("Inscrições: matrícula", (e as { code?: string }).code ?? (e as Error).name);
       falhas.push(`${dadosDaPessoa(campos, respostas).nome} (${e instanceof ErroMatricula ? e.message : "erro inesperado, tente de novo"})`);
     }
   }
   revalidatePath("/gestao", "layout");
+  // Os documentos da inscrição vão para a pasta do estudante no Drive.
+  if (aprovadas.length) after(() => arquivarSemFalhar(aprovadas));
   return { matriculados, falhas };
 }
 

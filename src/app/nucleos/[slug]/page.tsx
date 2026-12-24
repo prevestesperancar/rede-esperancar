@@ -6,7 +6,8 @@ import { notFound } from "next/navigation";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { Star } from "@/components/ui/Star";
-import { Tag } from "@/components/ui/Tag";
+import { SeloInscricoes } from "@/components/site/SeloInscricoes";
+import { inscricoesAbertas, temVaga } from "@/lib/inscricoes-abertas";
 import { Button } from "@/components/ui/Button";
 import { getNucleoBySlug, getHistoriasDoNucleo } from "@/lib/queries/site";
 import type { Metadata } from "next";
@@ -44,6 +45,12 @@ export default async function NucleoPage({
   const historias = nucleo ? await getHistoriasDoNucleo(nucleo.id) : [];
 
   if (!nucleo) notFound();
+
+  const abertas = inscricoesAbertas(nucleo.formularios, nucleo.turmas);
+  const aberto = temVaga(abertas);
+  // Com um formulário só, o botão já leva direto a ele.
+  const inscrever = abertas.estudantes.length === 1 ? `/formularios/${abertas.estudantes[0].id}` : `/nucleos/${nucleo.slug}/inscricao`;
+  const voluntariar = abertas.voluntarios.length === 1 ? `/formularios/${abertas.voluntarios[0].id}` : `/nucleos/${nucleo.slug}/inscricao`;
 
   const totalMatriculados = nucleo.turmas.reduce(
     (acc, t) => acc + t.matriculas.length,
@@ -92,7 +99,7 @@ export default async function NucleoPage({
               ← Todos os núcleos
             </Link>
             <div className="mt-3.5">
-              <Tag tone="open">Vagas abertas</Tag>
+              <SeloInscricoes abertas={abertas} />
             </div>
             <h1 className="font-display text-[clamp(1.9rem,4.6vw,2.9rem)] mt-2.5 text-balance">
               {nucleo.nome}
@@ -104,7 +111,8 @@ export default async function NucleoPage({
               {nucleo.descricao}
             </p>
             <div className="flex flex-wrap gap-3.5 mt-7">
-              <Button href={`/nucleos/${nucleo.slug}/inscricao`}>Inscrever-se neste núcleo →</Button>
+              {aberto && <Button href={inscrever}>Inscrever-se neste núcleo →</Button>}
+              {abertas.voluntarios.length > 0 && <Button href={voluntariar} variant="ghost">Quero ser voluntário(a)</Button>}
               {nucleo.instagram && (
                 <Button href={nucleo.instagram} variant="ghost">
                   Ver no Instagram
@@ -125,6 +133,7 @@ export default async function NucleoPage({
         </div>
       </section>
 
+      {nucleo.turmas.length > 0 && <>
       <section className="border-t border-b border-border py-7">
         <div className="max-w-[1180px] mx-auto px-6 flex flex-wrap justify-between gap-5">
           <div className="flex-1 min-w-[140px]">
@@ -191,6 +200,7 @@ export default async function NucleoPage({
           })}
         </div>
       </section>
+      </>}
 
       {professores.length > 0 && (
         <section className="max-w-[1180px] mx-auto px-6 py-14">
@@ -239,14 +249,14 @@ export default async function NucleoPage({
             </div>
             <div className="font-bold text-sm">{nucleo.endereco}</div>
           </div>
-          <div className="min-w-[160px]">
+          {nucleo.turmas.length > 0 && <div className="min-w-[160px]">
             <div className="font-mono text-[11px] text-ink-faint uppercase tracking-wide mb-1">
               Dias de aula
             </div>
             <div className="font-bold text-sm">
               {nucleo.turmas.map((t) => t.periodo).join(", ")}
             </div>
-          </div>
+          </div>}
         </div>
       </section>
 
@@ -256,11 +266,13 @@ export default async function NucleoPage({
             Cola na turma do {nucleo.nome.split(" ").slice(-1)[0]}.
           </h2>
           <p className="mt-3.5 max-w-[44ch] mx-auto text-paper/70">
-            As inscrições pro próximo semestre já estão abertas — sua vaga tá
-            esperando por você.
+            {aberto
+              ? "As inscrições já estão abertas. Sua vaga tá esperando por você."
+              : "As inscrições estão encerradas no momento. Acompanhe por aqui a próxima abertura."}
           </p>
           <div className="flex flex-wrap gap-3.5 mt-7 justify-center">
-            <Button href={`/nucleos/${nucleo.slug}/inscricao`}>Inscrever-se neste núcleo →</Button>
+            {aberto && <Button href={inscrever}>Inscrever-se neste núcleo →</Button>}
+              {abertas.voluntarios.length > 0 && <Button href={voluntariar} variant="ghost" className="!text-paper !border-paper/40">Quero ser voluntário(a)</Button>}
             {nucleo.instagram && (
               <Button
                 href={nucleo.instagram}

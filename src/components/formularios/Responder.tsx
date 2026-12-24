@@ -191,8 +191,9 @@ export function Responder({ formularioId, titulo, capaUrl, descricao, campos, pr
 
   return (
     <div ref={topo} className="flex flex-col gap-3 scroll-mt-4">
+      {capaUrl && <ImagemCapa url={capaUrl} />}
       <div className="bg-surface border border-border rounded-[14px] overflow-hidden">
-        {capaUrl ? <ImagemCapa url={capaUrl} /> : <div aria-hidden="true" className="h-2.5 bg-yellow" />}
+        <div aria-hidden="true" className="h-2.5 bg-yellow" />
         <div className="px-5 py-5 sm:px-6">
           <h1 className="font-display text-[1.6rem] sm:text-3xl leading-tight break-words">{titulo}</h1>
           {caminho.length === 1 && descricao && <p className="text-sm text-ink-soft whitespace-pre-line mt-3 break-words"><TextoRico texto={descricao} /></p>}

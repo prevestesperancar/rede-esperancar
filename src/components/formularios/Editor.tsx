@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, CirclePlus, Copy, GripVertical, Rows3, Trash2, X } from "lucide-react";
 import { BarraFormato, CampoRico } from "@/components/formularios/CampoRico";
 import { TextoRico } from "@/components/formularios/TextoRico";
-import { EscolherCapa } from "@/components/formularios/Capa";
+import { EscolherCapa, ImagemCapa } from "@/components/formularios/Capa";
 import { ENVIAR, INSCRICOES, TIPOS, podeDesviar, secoesDe, temLacuna, temOpcoes, type Campo, type TipoPergunta } from "@/lib/formularios";
 
 const CARTAO = "bg-surface border border-border rounded-[14px] overflow-hidden";
@@ -204,6 +204,7 @@ export function Editor({ formularioId, inicial }: { formularioId: string; inicia
         <button type="button" onClick={salvar} disabled={salvando || !sujo} className="font-extrabold text-sm px-5 py-2.5 rounded-full bg-yellow text-yellow-ink disabled:opacity-50">{salvando ? "Salvando…" : "Salvar"}</button>
       </div>
 
+      {f.capaUrl && <ImagemCapa url={f.capaUrl} />}
       <div className={CARTAO}>
         <div aria-hidden="true" className="h-2.5 bg-yellow" />
         <EscolherCapa formularioId={formularioId} url={f.capaUrl} mudar={(capaUrl) => alterar({ capaUrl })} />

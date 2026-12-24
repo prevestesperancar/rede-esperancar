@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { ImagePlus, LoaderCircle, Trash2 } from "lucide-react";
 
+// Faixa de 4 por 1, como no Google Forms: o que passar disso em cima e embaixo é cortado por igual.
 export function ImagemCapa({ url }: { url: string }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt="" className="block w-full max-h-[340px] object-cover" />;
+  return <img src={url} alt="" className="block w-full aspect-[4/1] object-cover rounded-[14px]" />;
 }
 
 async function prepararCapa(arquivo: File): Promise<Blob | null> {
@@ -44,7 +45,6 @@ export function EscolherCapa({ formularioId, url, mudar }: { formularioId: strin
 
   return (
     <div>
-      {url && <ImagemCapa url={url} />}
       <div className="flex flex-wrap items-center gap-2 px-5 sm:px-6 pt-4 text-sm">
         <label className={`inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface px-4 py-2 font-bold cursor-pointer hover:border-ink focus-within:border-ink ${enviando ? "opacity-50 pointer-events-none" : ""}`}>
           {enviando ? <LoaderCircle className="w-4 h-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="w-4 h-4" aria-hidden="true" />}
@@ -52,7 +52,7 @@ export function EscolherCapa({ formularioId, url, mudar }: { formularioId: strin
           <input type="file" accept="image/jpeg,image/png,image/webp" disabled={enviando} className="sr-only" onChange={(e) => { const a = e.target.files?.[0]; e.target.value = ""; if (a) enviar(a); }} />
         </label>
         {url && <button type="button" onClick={() => mudar(null)} className="inline-flex items-center gap-2 rounded-full px-3 py-2 font-bold text-ink-soft hover:text-ink"><Trash2 className="w-4 h-4" aria-hidden="true" />Remover capa</button>}
-        <span className="text-xs text-ink-soft">Tamanho ideal: 1600 x 400.</span>
+        <span className="text-xs text-ink-soft">Tamanho ideal: 1600 x 400. Em outras medidas, aparece a faixa do meio.</span>
         {erro && <span role="alert" className="w-full font-semibold text-terracotta">{erro}</span>}
       </div>
     </div>

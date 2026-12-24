@@ -13,8 +13,9 @@ export default async function FormularioEnviadoPage({ params }: { params: Promis
     <div>
       <Header />
       <section className="max-w-[680px] mx-auto px-4 sm:px-6 pt-4 pb-14">
+        {f.capaUrl && <div className="mb-3"><ImagemCapa url={f.capaUrl} /></div>}
         <div className="bg-surface border border-border rounded-[14px] overflow-hidden">
-          {f.capaUrl ? <ImagemCapa url={f.capaUrl} /> : <div aria-hidden="true" className="h-2.5 bg-yellow" />}
+          <div aria-hidden="true" className="h-2.5 bg-yellow" />
           <div className="p-6">
             <h1 className="font-display text-2xl mb-3">{f.titulo}</h1>
             <p className="text-sm whitespace-pre-line mb-5"><TextoRico texto={f.mensagemFinal || "Sua resposta foi registrada. Obrigado por responder!"} /></p>

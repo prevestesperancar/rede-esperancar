@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { pdfDosCertificados } from "../certificado-pdf";
-import { conferirEmissao, cpfFormatado, cpfValido, dataPorExtenso, preencherExtras, textoDaPessoa, textoPadrao, trocarCampos } from "../certificados";
+import { conferirEmissao, cpfFormatado, cpfValido, dataPorExtenso, nomesDosArquivos, preencherExtras, textoDaPessoa, textoPadrao, trocarCampos } from "../certificados";
 
 const pessoa = { nome: "Ana Lúcia", detalhe: "", horas: "", pessoaId: null, extras: {} };
 const base = { categoria: "ALUNO", texto: "Certificamos que {nome} participou.", localData: "Rio, 1 de março de 2027", pessoas: [pessoa] };
@@ -9,8 +9,12 @@ const base = { categoria: "ALUNO", texto: "Certificamos que {nome} participou.",
 describe("certificados", () => {
   it("monta o texto e tira o trecho sem matéria", () => {
     const t = textoPadrao("PROFESSOR", "Pré X", "2026-03-01", "2026-12-05", true);
-    expect(textoDaPessoa(t, { ...pessoa, detalhe: "Biologia", horas: "40" })).toBe("Certificamos que {nome} atuou como professor(a) voluntário(a) de Biologia no Pré X, no período de 01/03/2026 a 05/12/2026, com carga horária total de 40 horas.");
-    expect(textoDaPessoa(t, { ...pessoa, horas: "40" })).toContain("voluntário(a) no Pré X");
+    expect(textoDaPessoa(t, { ...pessoa, detalhe: "Biologia", horas: "40" })).toBe("Certificamos que {nome} atuou como professor(a) de Biologia voluntário(a) no Pré X, no período de 01/03/2026 a 05/12/2026, com carga horária total de 40 horas.");
+    expect(textoDaPessoa(t, { ...pessoa, horas: "40" })).toContain("como professor(a) voluntário(a) no Pré X");
+    const v = textoPadrao("VOLUNTARIO", "Pré X", "", "", false);
+    expect(textoDaPessoa(v, { ...pessoa, detalhe: "monitor(a)" })).toBe("Certificamos que {nome} atuou como monitor(a) voluntário(a) no Pré X.");
+    expect(textoDaPessoa(v, pessoa)).toContain("como voluntário(a) no");
+    expect(nomesDosArquivos(["Camilly Victória", "A/B", "camilly victória"])).toEqual(["Certificado Camilly Victória.pdf", "Certificado A B.pdf", "Certificado camilly victória (2).pdf"]);
     expect(dataPorExtenso("2026-12-05")).toBe("5 de dezembro de 2026");
   });
   it("recusa o que sairia errado", () => {

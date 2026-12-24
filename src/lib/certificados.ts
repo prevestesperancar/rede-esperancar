@@ -64,11 +64,22 @@ export const preencherExtras = (texto: string, extras: Record<string, string>) =
 export function textoPadrao(categoria: Categoria, nucleo: string, inicio: string, fim: string, comHoras: boolean): string {
   const papel = {
     ALUNO: `participou das atividades do ${nucleo}`,
-    PROFESSOR: `atuou como professor(a) voluntário(a) de {matéria} no ${nucleo}`,
-    VOLUNTARIO: `atuou como voluntário(a) em {função} no ${nucleo}`,
+    PROFESSOR: `atuou como professor(a) de {matéria} voluntário(a) no ${nucleo}`,
+    VOLUNTARIO: `atuou como {função} voluntário(a) no ${nucleo}`,
   }[categoria];
   const periodo = inicio && fim ? `, no período de ${dataCurta(inicio)} a ${dataCurta(fim)}` : "";
   return `Certificamos que {nome} ${papel}${periodo}${comHoras ? ", com carga horária total de {horas} horas" : ""}.`;
+}
+
+// "Certificado Fulana de Tal.pdf"; nomes iguais ganham um número.
+export function nomesDosArquivos(nomes: string[]): string[] {
+  const usados = new Map<string, number>();
+  return nomes.map((n) => {
+    const base = `Certificado ${n.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim()}`;
+    const vez = (usados.get(base.toLowerCase()) ?? 0) + 1;
+    usados.set(base.toLowerCase(), vez);
+    return `${base}${vez > 1 ? ` (${vez})` : ""}.pdf`;
+  });
 }
 
 const dataCurta = (dia: string) => dia.split("-").reverse().join("/");

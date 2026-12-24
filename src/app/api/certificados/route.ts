@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { pdfDosCertificados } from "@/lib/certificado-pdf";
-import { conferirEmissao, preencherExtras, textoDaPessoa } from "@/lib/certificados";
+import { conferirEmissao, nomesDosArquivos, preencherExtras, textoDaPessoa } from "@/lib/certificados";
 import { abrirAssinaturas, dadosDoNucleo, entregarPdf, guardarDados, lerDados, quemCertifica, responderErro } from "@/lib/certificados-servidor";
 import { prisma } from "@/lib/prisma";
 
@@ -13,12 +13,13 @@ export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
   const id = q.get("id"), lote = q.get("lote");
   if (!id && !lote) return new Response("Certificado não encontrado.", { status: 404 });
-  const lista = await prisma.certificado.findMany({ where: { nucleoId: u.nucleoId, ...(id ? { id } : { lote: lote! }) }, include: { assinatura: true }, orderBy: { nome: "asc" } });
+  const lista = await prisma.certificado.findMany({ where: { nucleoId: u.nucleoId, ...(id ? { id } : { lote: lote! }) }, include: { assinatura: true }, orderBy: [{ nome: "asc" }, { id: "asc" }] });
   if (!lista.length) return new Response("Certificado não encontrado.", { status: 404 });
+  if (q.has("nomes")) return Response.json(lista.map((c) => c.nome), { headers: { "Cache-Control": "private, no-store" } });
   try {
     const abrir = abrirAssinaturas();
     const pdf = await pdfDosCertificados(lista.map((c) => ({ ...c, texto: preencherExtras(c.texto, lerDados(c.dados)), assinatura: abrir(c.assinatura) })), await dadosDoNucleo(u.nucleoId));
-    return entregarPdf(pdf, id ? `Certificado - ${lista[0].nome}` : `Certificados (${lista.length})`, true);
+    return entregarPdf(pdf, lista.length === 1 ? nomesDosArquivos([lista[0].nome])[0].replace(/\.pdf$/, "") : `Certificados (${lista.length})`, true);
   } catch (e) {
     console.error("Certificados: PDF", (e as Error).name);
     return new Response("Não foi possível montar o PDF agora. Tente de novo.", { status: 500 });

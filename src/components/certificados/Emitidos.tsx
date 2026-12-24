@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Trash2 } from "lucide-react";
 import { normalizarNome } from "@/lib/normalizar-nome";
-import { CAMPO, CARTAO, SECUNDARIO, lerErro } from "./estilos";
+import { BaixarLote } from "./BaixarLote";
+import { CAMPO, CARTAO, lerErro } from "./estilos";
 
 export type LoteEmitido = { lote: string; categoria: string; quando: string; assinado: boolean; pessoas: { id: string; nome: string }[] };
 
@@ -46,7 +47,7 @@ export function Emitidos({ lotes }: { lotes: LoteEmitido[] }) {
                 <b className="font-extrabold">{l.categoria}</b> · {l.pessoas.length === 1 ? l.pessoas[0].nome : `${l.pessoas.length} certificados`} · {l.quando}
                 {!l.assinado && <span className="text-ink-soft"> · para assinar à mão</span>}
               </span>
-              <a href={`/api/certificados?lote=${l.lote}`} download className={SECUNDARIO}><Download className="w-4 h-4" aria-hidden="true" />{l.pessoas.length === 1 ? "Baixar" : "Baixar todos"}</a>
+              <BaixarLote lote={l.lote} total={l.pessoas.length} />
             </summary>
             <ul className="mt-2 flex flex-col">
               {l.achados.map((p) => (

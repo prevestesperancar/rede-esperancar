@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Eye, Plus, X } from "lucide-react";
 import { CATEGORIAS, LIMITE_TEXTO, MAXIMO_POR_VEZ, chaveDoCampo, conferirCampo, conferirEmissao, cpfFormatado, dataPorExtenso, textoPadrao, trocarCampos, type Categoria, type PessoaCertificado } from "@/lib/certificados";
 import { normalizarNome } from "@/lib/normalizar-nome";
+import { BaixarLote } from "./BaixarLote";
 import { CAMPO, CARTAO, PRIMARIO, ROTULO, SECUNDARIO, lerErro } from "./estilos";
 
 export type Cadastrado = { id: string; nome: string; detalhe: string; turmas: string[]; ex?: boolean };
@@ -237,9 +238,10 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
       {previa && <iframe src={`${previa}#toolbar=0&navpanes=0&view=Fit`} title="Prévia do certificado" className="w-full aspect-[1.414/1] rounded-xl border border-border" />}
       {erro && <p role="alert" className="text-sm font-semibold text-terracotta">{erro}</p>}
       {feito && (
-        <p role="status" className="text-sm font-bold">
-          {feito.total === 1 ? "Certificado gerado." : `${feito.total} certificados gerados.`} <a href={`/api/certificados?lote=${feito.lote}`} download className="underline">Baixar PDF</a>
-        </p>
+        <div role="status" className="flex flex-wrap items-center gap-3 text-sm font-bold">
+          {feito.total === 1 ? "Certificado gerado." : `${feito.total} certificados gerados.`}
+          <BaixarLote lote={feito.lote} total={feito.total} />
+        </div>
       )}
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={SECUNDARIO} disabled={!!ocupado || !escolhidas.length} onClick={() => enviar("previa")}><Eye className="w-4 h-4" aria-hidden="true" />{ocupado === "previa" ? "Montando…" : "Ver prévia"}</button>

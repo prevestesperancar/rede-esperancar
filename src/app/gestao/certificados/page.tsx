@@ -9,7 +9,7 @@ import { PODE_CERTIFICAR } from "@/lib/certificados-servidor";
 import { noBrasil } from "@/lib/presenca";
 import { prisma } from "@/lib/prisma";
 
-const FUNCAO: Record<string, string> = { MONITOR: "monitoria", APOIO_PEDAGOGICO: "apoio pedagógico", APOIO_PSICOSSOCIAL: "apoio psicossocial", COORDENACAO: "coordenação" };
+const FUNCAO: Record<string, string> = { MONITOR: "monitor(a)", APOIO_PEDAGOGICO: "apoio pedagógico", APOIO_PSICOSSOCIAL: "apoio psicossocial", COORDENACAO: "coordenador(a)" };
 
 export default async function CertificadosPage() {
   const u = (await auth())?.user;

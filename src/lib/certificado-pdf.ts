@@ -77,7 +77,7 @@ export async function pdfDosCertificados(folhas: FolhaCertificado[], nucleo: { n
   const [[r, n, t, rede], logo] = await Promise.all([fontes(), logoDoNucleo(nucleo.logoUrl)]);
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
-  pdf.setTitle("Certificados");
+  pdf.setTitle(folhas.length === 1 ? `Certificado ${folhas[0].nome}` : "Certificados", { showInWindowTitleBar: true });
   pdf.setAuthor(nucleo.nome);
   const [regular, negrito, titulo] = await Promise.all([r, n, t].map((f) => pdf.embedFont(f, { subset: true })));
   const logoRede = await pdf.embedPng(rede);

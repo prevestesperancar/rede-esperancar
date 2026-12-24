@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, Plus, X } from "lucide-react";
 import { CATEGORIAS, LIMITE_TEXTO, MAXIMO_POR_VEZ, chaveDoCampo, conferirCampo, conferirEmissao, cpfFormatado, dataPorExtenso, textoPadrao, trocarCampos, type Categoria, type PessoaCertificado } from "@/lib/certificados";
@@ -52,6 +52,29 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
   const todas = visiveis.length > 0 && visiveis.every((p) => marcadas.has(p.id));
   const entrar = (ps: Cadastrado[]) => mudar((l) => [...l, ...ps.filter((p) => !l.some((x) => x.chave === p.id)).map((p) => ({ chave: p.id, pessoaId: p.id, nome: p.nome, detalhe: p.detalhe, horas: "", extras: {} }))]);
   const sair = (ids: Set<string>) => mudar((l) => l.filter((p) => !ids.has(p.chave)));
+
+  // Traz do site o CPF, o RG e o que mais já existir. Só completa o que está vazio.
+  const pedidos = useRef(new Set<string>());
+  useEffect(() => {
+    const chaves = campos.map(chaveDoCampo);
+    const novas = Object.values(listas).flat().filter((p) => p.pessoaId && chaves.some((c) => !p.extras[c] && !pedidos.current.has(`${p.pessoaId}|${c}`)));
+    if (!novas.length) return;
+    const ids = [...new Set(novas.map((p) => p.pessoaId!))];
+    const marcas = ids.flatMap((id) => chaves.map((c) => `${id}|${c}`));
+    marcas.forEach((m) => pedidos.current.add(m));
+    fetch("/api/certificados/dados", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids, campos }) })
+      .then(async (r) => {
+        if (!r.ok) throw new Error("resposta");
+        const achados = (await r.json()) as Record<string, Record<string, string>>;
+        const completar = (p: Escolhida): Escolhida => {
+          const a = p.pessoaId ? achados[p.pessoaId] : undefined;
+          return a ? { ...p, extras: { ...p.extras, ...Object.fromEntries(Object.entries(a).filter(([c]) => !p.extras[c])) } } : p;
+        };
+        setListas((t) => ({ ALUNO: t.ALUNO.map(completar), PROFESSOR: t.PROFESSOR.map(completar), VOLUNTARIO: t.VOLUNTARIO.map(completar) }));
+      })
+      .catch(() => marcas.forEach((m) => pedidos.current.delete(m)));
+  }, [campos, listas]);
+  const faltando = campos.map((c) => [c, escolhidas.filter((p) => !p.extras[chaveDoCampo(c)]?.trim()).length] as const).filter(([, n]) => n > 0);
 
   const incluir = () => {
     const linhas = porFora.split("\n").map((n) => n.split(/\t|;/).map((c) => c.trim().replace(/\s+/g, " "))).filter((c) => c[0]);
@@ -201,7 +224,7 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
           )}
         </div>
         {erroCampo && <p role="alert" className="text-sm font-semibold text-terracotta">{erroCampo}</p>}
-        <p className="text-sm text-ink-soft">{campos.length ? "Preencha para cada pessoa na lista “Vão receber”. Esses dados ficam protegidos e só aparecem no PDF." : "Escolha o que mais deve aparecer depois do nome."}</p>
+        <p className="text-sm text-ink-soft">{campos.length ? "O que o site já tem aparece preenchido na lista “Vão receber”; complete o que faltar. Esses dados ficam protegidos e só aparecem no PDF." : "Escolha o que mais deve aparecer depois do nome."}</p>
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -218,6 +241,7 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
       {escolhidas.length > 0 && (
         <div className="flex flex-col gap-2">
           <h3 className="font-extrabold">Vão receber ({escolhidas.length})</h3>
+          {faltando.length > 0 && <p className="text-sm font-semibold text-terracotta">Falta preencher: {faltando.map(([c, n]) => `${c} de ${n} ${n === 1 ? "pessoa" : "pessoas"}`).join(", ")}.</p>}
           <ul className="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1">
             {escolhidas.map((p) => (
               <li key={p.chave} className={`flex flex-wrap items-center gap-2 ${campos.length ? "border-b border-border pb-2" : "sm:flex-nowrap"}`}>

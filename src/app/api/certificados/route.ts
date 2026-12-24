@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { pdfDosCertificados } from "@/lib/certificado-pdf";
-import { conferirEmissao, textoDaPessoa } from "@/lib/certificados";
-import { abrirAssinaturas, dadosDoNucleo, entregarPdf, quemCertifica, responderErro } from "@/lib/certificados-servidor";
+import { conferirEmissao, preencherExtras, textoDaPessoa } from "@/lib/certificados";
+import { abrirAssinaturas, dadosDoNucleo, entregarPdf, guardarDados, lerDados, quemCertifica, responderErro } from "@/lib/certificados-servidor";
 import { prisma } from "@/lib/prisma";
 
 export const maxDuration = 60;
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   if (!lista.length) return new Response("Certificado não encontrado.", { status: 404 });
   try {
     const abrir = abrirAssinaturas();
-    const pdf = await pdfDosCertificados(lista.map((c) => ({ ...c, assinatura: abrir(c.assinatura) })), await dadosDoNucleo(u.nucleoId));
+    const pdf = await pdfDosCertificados(lista.map((c) => ({ ...c, texto: preencherExtras(c.texto, lerDados(c.dados)), assinatura: abrir(c.assinatura) })), await dadosDoNucleo(u.nucleoId));
     return entregarPdf(pdf, id ? `Certificado - ${lista[0].nome}` : `Certificados (${lista.length})`, true);
   } catch (e) {
     console.error("Certificados: PDF", (e as Error).name);
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     const lote = randomUUID();
     await prisma.certificado.createMany({
       data: pessoas.map((p) => ({
-        nucleoId: u.nucleoId, lote, categoria, nome: p.nome, texto: textoDaPessoa(texto, p), localData,
+        nucleoId: u.nucleoId, lote, categoria, nome: p.nome, texto: textoDaPessoa(texto, p), dados: guardarDados(p.extras), localData,
         pessoaId: p.pessoaId && conhecidos.has(p.pessoaId) ? p.pessoaId : null, assinaturaId: a?.id ?? null, criadoPor: u.id,
       })),
     });

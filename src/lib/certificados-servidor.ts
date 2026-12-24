@@ -19,6 +19,9 @@ export function lerImagem(cifrado: string): Buffer | null {
   return png.subarray(1, 4).toString() === "PNG" ? png : null;
 }
 
+export const guardarDados = (extras: Record<string, string>) => (Object.keys(extras).length ? cifrar(JSON.stringify(extras)).cifrado : null);
+export const lerDados = (cifrado: string | null) => (cifrado ? (JSON.parse(String(decifrar({ cifrado }))) as Record<string, string>) : {});
+
 type Linha = { id: string; nome: string; cargo: string; imagem: string };
 // A mesma assinatura vale para muitos certificados: decifra uma vez só.
 export function abrirAssinaturas() {

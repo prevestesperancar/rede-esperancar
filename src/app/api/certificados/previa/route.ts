@@ -1,5 +1,5 @@
 import { pdfDosCertificados } from "@/lib/certificado-pdf";
-import { conferirEmissao, textoDaPessoa } from "@/lib/certificados";
+import { conferirEmissao, preencherExtras, textoDaPessoa } from "@/lib/certificados";
 import { abrirAssinaturas, dadosDoNucleo, entregarPdf, quemCertifica, responderErro } from "@/lib/certificados-servidor";
 import { prisma } from "@/lib/prisma";
 
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
       prisma.assinaturaCertificado.findFirst({ where: { nucleoId: u.nucleoId, ativa: true }, orderBy: { createdAt: "desc" } }),
     ]);
     const p = r.dados.pessoas[0];
-    return entregarPdf(await pdfDosCertificados([{ nome: p.nome, texto: textoDaPessoa(r.dados.texto, p), localData: r.dados.localData, assinatura: abrirAssinaturas()(a) }], nucleo), "previa", false);
+    return entregarPdf(await pdfDosCertificados([{ nome: p.nome, texto: preencherExtras(textoDaPessoa(r.dados.texto, p), p.extras), localData: r.dados.localData, assinatura: abrirAssinaturas()(a) }], nucleo), "previa", false);
   } catch (e) {
     console.error("Certificados: prévia", (e as Error).name);
     return responderErro("Não foi possível montar a prévia agora. Tente de novo.", 500);

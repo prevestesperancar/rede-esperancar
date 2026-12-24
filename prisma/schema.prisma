@@ -908,6 +908,7 @@ model Certificado {
   categoria    String // ALUNO, PROFESSOR ou VOLUNTARIO
   nome         String
   texto        String // já com os dados da pessoa; o nome sai em negrito
+  dados        String? // CPF, RG e outros campos da pessoa, cifrados; no texto fica só {cpf}
   localData    String
   pessoaId     String? // usuário cadastrado; vazio em quem foi incluído por fora
   assinaturaId String?

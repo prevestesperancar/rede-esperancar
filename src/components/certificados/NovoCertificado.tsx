@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, Plus, X } from "lucide-react";
-import { CATEGORIAS, LIMITE_TEXTO, MAXIMO_POR_VEZ, conferirEmissao, dataPorExtenso, textoPadrao, type Categoria, type PessoaCertificado } from "@/lib/certificados";
+import { CATEGORIAS, LIMITE_TEXTO, MAXIMO_POR_VEZ, chaveDoCampo, conferirCampo, conferirEmissao, cpfFormatado, dataPorExtenso, textoPadrao, trocarCampos, type Categoria, type PessoaCertificado } from "@/lib/certificados";
 import { normalizarNome } from "@/lib/normalizar-nome";
 import { CAMPO, CARTAO, PRIMARIO, ROTULO, SECUNDARIO, lerErro } from "./estilos";
 
@@ -26,6 +26,9 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
   const [turma, setTurma] = useState("");
   const [comEx, setComEx] = useState(false);
   const [busca, setBusca] = useState("");
+  const [campos, setCampos] = useState<string[]>([]);
+  const [novoCampo, setNovoCampo] = useState<string | null>(null);
+  const [erroCampo, setErroCampo] = useState<string | null>(null);
   const [porFora, setPorFora] = useState("");
   const [ocupado, setOcupado] = useState<"previa" | "gerar" | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -34,11 +37,11 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
   useEffect(() => () => { if (previa) URL.revokeObjectURL(previa); }, [previa]);
 
   const nomeDetalhe = CATEGORIAS[categoria].detalhe;
-  const sugerido = textoPadrao(categoria, nucleo, inicio, fim, !!horas);
+  const sugerido = trocarCampos(textoPadrao(categoria, nucleo, inicio, fim, !!horas), [], campos);
   const texto = textos[categoria] ?? sugerido;
   const comHoras = texto.includes("{horas}");
   const escolhidas = listas[categoria];
-  const mudar = (f: (l: Escolhida[]) => Escolhida[]) => { setFeito(null); setListas((t) => ({ ...t, [categoria]: f(t[categoria]) })); };
+  const mudar = (f: (l: Escolhida[]) => Escolhida[]) => { setFeito(null); setErro(null); setListas((t) => ({ ...t, [categoria]: f(t[categoria]) })); };
   const editar = (chave: string, m: Partial<Escolhida>) => mudar((l) => l.map((p) => (p.chave === chave ? { ...p, ...m } : p)));
 
   const alvo = normalizarNome(busca);
@@ -46,14 +49,43 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
   const visiveis = cadastrados[categoria].filter((p) => (!p.ex || comEx || arquivada) && (categoria !== "ALUNO" || !turma || p.turmas.includes(turma)) && normalizarNome(p.nome).includes(alvo));
   const marcadas = new Set(escolhidas.map((p) => p.chave));
   const todas = visiveis.length > 0 && visiveis.every((p) => marcadas.has(p.id));
-  const entrar = (ps: Cadastrado[]) => mudar((l) => [...l, ...ps.filter((p) => !l.some((x) => x.chave === p.id)).map((p) => ({ chave: p.id, pessoaId: p.id, nome: p.nome, detalhe: p.detalhe, horas: "" }))]);
+  const entrar = (ps: Cadastrado[]) => mudar((l) => [...l, ...ps.filter((p) => !l.some((x) => x.chave === p.id)).map((p) => ({ chave: p.id, pessoaId: p.id, nome: p.nome, detalhe: p.detalhe, horas: "", extras: {} }))]);
   const sair = (ids: Set<string>) => mudar((l) => l.filter((p) => !ids.has(p.chave)));
 
   const incluir = () => {
-    const nomes = porFora.split("\n").map((n) => n.trim().replace(/\s+/g, " ")).filter(Boolean);
-    if (!nomes.length) return;
-    mudar((l) => [...l, ...nomes.map((nome) => ({ chave: crypto.randomUUID(), pessoaId: null, nome, detalhe: "", horas: "" }))]);
+    const linhas = porFora.split("\n").map((n) => n.split(/\t|;/).map((c) => c.trim().replace(/\s+/g, " "))).filter((c) => c[0]);
+    if (!linhas.length) return;
+    mudar((l) => {
+      const nova = [...l];
+      for (const [nome, ...resto] of linhas) {
+        const detalhe = nomeDetalhe ? (resto.shift() ?? "") : "";
+        const extras = Object.fromEntries(campos.flatMap((c, i) => (resto[i] ? [[chaveDoCampo(c), chaveDoCampo(c) === "cpf" ? cpfFormatado(resto[i]) : resto[i]]] : [])));
+        // Quem já está na lista só recebe os dados; os outros entram.
+        const mesmos = nova.flatMap((p, i) => (normalizarNome(p.nome) === normalizarNome(nome) ? [i] : []));
+        const completa = !!detalhe || Object.keys(extras).length > 0;
+        if (completa && mesmos.length === 1) nova[mesmos[0]] = { ...nova[mesmos[0]], detalhe: detalhe || nova[mesmos[0]].detalhe, extras: { ...nova[mesmos[0]].extras, ...extras } };
+        else nova.push({ chave: crypto.randomUUID(), pessoaId: null, nome, detalhe, horas: "", extras });
+      }
+      return nova;
+    });
     setPorFora("");
+  };
+
+  const definirCampos = (depois: string[]) => {
+    setTextos((t) => {
+      const n = { ...t };
+      for (const c of Object.keys(n) as Categoria[]) if (n[c] !== null) n[c] = trocarCampos(n[c]!, campos, depois);
+      return n;
+    });
+    setCampos(depois);
+    setFeito(null);
+  };
+  const adicionarCampo = (rotulo: string) => {
+    const e = conferirCampo(rotulo, campos);
+    setErroCampo(e);
+    if (e) return;
+    definirCampos([...campos, rotulo.trim().replace(/\s+/g, " ")]);
+    setNovoCampo(null);
   };
 
   async function enviar(para: "previa" | "gerar") {
@@ -65,8 +97,8 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
     if (!!inicio !== !!fim) return setErro("Preencha o começo e o fim do período, ou deixe os dois em branco.");
     if (inicio && fim < inicio) return setErro("O fim do período está antes do começo.");
     const corpo = {
-      categoria, texto, localData: `${local.trim()}, ${extenso}`,
-      pessoas: escolhidas.map((p) => ({ nome: p.nome, detalhe: p.detalhe, pessoaId: p.pessoaId, horas: p.horas || horas })),
+      categoria, texto, campos, localData: `${local.trim()}, ${extenso}`,
+      pessoas: escolhidas.map((p) => ({ nome: p.nome, detalhe: p.detalhe, pessoaId: p.pessoaId, horas: p.horas || horas, extras: p.extras })),
     };
     const r = conferirEmissao(corpo);
     if ("erro" in r) return setErro(r.erro);
@@ -131,7 +163,7 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
         <div className="flex flex-col gap-3 min-w-0">
           <h3 className="font-extrabold">Pessoas de fora do cadastro</h3>
           <label className="flex flex-col gap-1.5 text-sm text-ink-soft">
-            Um nome por linha. Pode colar uma lista.
+            <span>Um nome por linha. Pode colar uma lista{nomeDetalhe || campos.length ? <> ou, de uma planilha, as colunas nesta ordem: <b className="text-ink">{["Nome", ...(nomeDetalhe ? [nomeDetalhe] : []), ...campos].join("; ")}</b></> : ""}.{campos.length > 0 && " Quem já está na lista abaixo só recebe os dados."}</span>
             <textarea value={porFora} onChange={(e) => setPorFora(e.target.value)} rows={6} className={`${CAMPO} text-ink`} />
           </label>
           <button type="button" className={`${SECUNDARIO} self-start`} disabled={!porFora.trim()} onClick={incluir}><Plus className="w-4 h-4" aria-hidden="true" />Adicionar à lista</button>
@@ -146,12 +178,37 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
         <label className={ROTULO}>Data do certificado<input type="date" value={data} onChange={(e) => setData(e.target.value)} className={CAMPO} /></label>
       </div>
 
+      <div className="flex flex-col gap-2">
+        <h3 className="font-extrabold">Dados a mais no certificado</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          {["CPF", "RG", ...campos.filter((c) => c !== "CPF" && c !== "RG")].map((c) => {
+            const ligado = campos.includes(c);
+            return (
+              <button key={c} type="button" aria-pressed={ligado} onClick={() => (ligado ? definirCampos(campos.filter((x) => x !== c)) : adicionarCampo(c))} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold ${ligado ? "bg-ink text-paper" : "border border-border-strong hover:border-ink"}`}>
+                {c}{ligado ? <X className="w-3.5 h-3.5" aria-hidden="true" /> : <Plus className="w-3.5 h-3.5" aria-hidden="true" />}
+              </button>
+            );
+          })}
+          {novoCampo === null ? (
+            <button type="button" onClick={() => setNovoCampo("")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-bold underline">Outro dado</button>
+          ) : (
+            <span className="flex flex-wrap items-center gap-2">
+              <input autoFocus value={novoCampo} maxLength={30} placeholder="Ex.: Matrícula" aria-label="Nome do dado" onChange={(e) => setNovoCampo(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); adicionarCampo(novoCampo); } }} className={`${CAMPO} !w-48`} />
+              <button type="button" className={SECUNDARIO} disabled={!novoCampo.trim()} onClick={() => adicionarCampo(novoCampo)}>Adicionar</button>
+              <button type="button" className="text-sm font-bold" onClick={() => { setNovoCampo(null); setErroCampo(null); }}>Cancelar</button>
+            </span>
+          )}
+        </div>
+        {erroCampo && <p role="alert" className="text-sm font-semibold text-terracotta">{erroCampo}</p>}
+        <p className="text-sm text-ink-soft">{campos.length ? "Preencha para cada pessoa na lista “Vão receber”. Esses dados ficam protegidos e só aparecem no PDF." : "Escolha o que mais deve aparecer depois do nome."}</p>
+      </div>
+
       <div className="flex flex-col gap-1.5">
         <label className={ROTULO}>Texto do certificado
           <textarea value={texto} maxLength={LIMITE_TEXTO} rows={4} onChange={(e) => setTextos((t) => ({ ...t, [categoria]: e.target.value }))} className={`${CAMPO} font-normal leading-relaxed`} />
         </label>
         <p className="text-sm text-ink-soft">
-          Pode mudar à vontade. {"{nome}"}{nomeDetalhe ? `, {${nomeDetalhe.toLowerCase()}}` : ""} e {"{horas}"} são trocados pelos dados de cada pessoa.
+          Pode mudar à vontade. {"{nome}"}{nomeDetalhe ? `, {${nomeDetalhe.toLowerCase()}}` : ""}{campos.map((c) => `, {${chaveDoCampo(c)}}`).join("")} e {"{horas}"} são trocados pelos dados de cada pessoa.
           {textos[categoria] !== null && textos[categoria] !== sugerido && <> <button type="button" className="font-bold underline text-ink" onClick={() => setTextos((t) => ({ ...t, [categoria]: null }))}>Voltar ao texto sugerido</button></>}
         </p>
         {textos[categoria] !== null && textos[categoria] !== sugerido && (inicio || horas) && <p className="text-sm text-ink-soft">Como você mudou o texto, o período e a carga horária não entram sozinhos: escreva no texto.</p>}
@@ -162,9 +219,13 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
           <h3 className="font-extrabold">Vão receber ({escolhidas.length})</h3>
           <ul className="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1">
             {escolhidas.map((p) => (
-              <li key={p.chave} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                <input value={p.nome} maxLength={120} aria-label="Nome no certificado" onChange={(e) => editar(p.chave, { nome: e.target.value })} className={`${CAMPO} sm:flex-1`} />
+              <li key={p.chave} className={`flex flex-wrap items-center gap-2 ${campos.length ? "border-b border-border pb-2" : "sm:flex-nowrap"}`}>
+                <input value={p.nome} maxLength={120} aria-label="Nome no certificado" onChange={(e) => editar(p.chave, { nome: e.target.value })} className={`${CAMPO} sm:w-auto sm:flex-1 sm:min-w-[220px]`} />
                 {nomeDetalhe && <input value={p.detalhe} maxLength={80} placeholder={nomeDetalhe} aria-label={`${nomeDetalhe} de ${p.nome}`} onChange={(e) => editar(p.chave, { detalhe: e.target.value })} className={`${CAMPO} flex-1 sm:w-auto sm:max-w-[220px]`} />}
+                {campos.map((c) => {
+                  const k = chaveDoCampo(c), cpf = k === "cpf";
+                  return <input key={k} value={p.extras[k] ?? ""} maxLength={80} inputMode={cpf ? "numeric" : undefined} autoComplete="off" placeholder={c} aria-label={`${c} de ${p.nome}`} onChange={(e) => editar(p.chave, { extras: { ...p.extras, [k]: cpf ? cpfFormatado(e.target.value) : e.target.value } })} className={`${CAMPO} !w-40`} />;
+                })}
                 {comHoras && <input value={p.horas} maxLength={6} inputMode="decimal" placeholder={horas ? `${horas} h` : "Horas"} aria-label={`Horas de ${p.nome}`} onChange={(e) => editar(p.chave, { horas: e.target.value.replace(/[^\d.,]/g, "") })} className={`${CAMPO} !w-24`} />}
                 <button type="button" aria-label={`Tirar ${p.nome}`} onClick={() => sair(new Set([p.chave]))} className="p-2 rounded-full hover:bg-paper"><X className="w-4 h-4" aria-hidden="true" /></button>
               </li>

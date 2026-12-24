@@ -3,6 +3,9 @@ import { ordenarPorDiaSemana } from "@/lib/dias";
 import { FORMULARIOS_ABERTOS } from "@/lib/inscricoes-abertas";
 import { NUCLEO_CAMPOS_PUBLICOS } from "@/lib/nucleo-campos";
 
+// Ex-alunos continuam com a matrícula guardada, mas não ocupam vaga.
+const ATUAIS = { status: "APROVADA" as const, estudante: { arquivado: false } };
+
 export async function getNucleos(busca?: string) {
   return prisma.nucleo.findMany({
     where: {
@@ -20,7 +23,7 @@ export async function getNucleos(busca?: string) {
     },
     select: {
       ...NUCLEO_CAMPOS_PUBLICOS,
-      turmas: { where: { ativo: true }, select: { id: true, capacidade: true, _count: { select: { matriculas: { where: { status: "APROVADA" } } } } } },
+      turmas: { where: { ativo: true }, select: { id: true, capacidade: true, _count: { select: { matriculas: { where: ATUAIS } } } } },
       formularios: FORMULARIOS_ABERTOS,
     },
     orderBy: { nome: "asc" },
@@ -34,8 +37,8 @@ export async function getNucleoBySlug(slug: string) {
       turmas: {
         where: { ativo: true },
         include: {
-          matriculas: { where: { status: "APROVADA" } },
-          _count: { select: { matriculas: { where: { status: "APROVADA" } } } },
+          matriculas: { where: ATUAIS },
+          _count: { select: { matriculas: { where: ATUAIS } } },
           disciplinas: {
             include: { disciplina: true, professor: true },
             orderBy: { horaInicio: "asc" },

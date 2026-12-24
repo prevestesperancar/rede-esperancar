@@ -167,7 +167,7 @@ export default async function NucleoPage({
         <div className="mb-9">
           <Etiqueta>Turmas</Etiqueta>
           <h2 className="font-display text-[clamp(1.5rem,3.2vw,2.1rem)]">
-            Turmas abertas neste núcleo
+            Turmas deste núcleo
           </h2>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">

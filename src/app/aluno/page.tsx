@@ -6,6 +6,9 @@ import {
   getProximasProvasPorTipo,
 } from "@/lib/queries/aluno";
 import Link from "next/link";
+import { AvisoCota } from "@/components/vestibular/AvisoCota";
+import { cotaParaAvisar, proximasProvas } from "@/lib/vestibular";
+import { vestibularDoEstudante } from "@/lib/vestibular-servidor";
 import { Icone } from "@/components/ui/Icone";
 import { CartaoPresenca } from "@/components/presenca/CartaoPresenca";
 import { situacaoDoEstudante } from "@/lib/presenca-servidor";
@@ -27,10 +30,15 @@ export default async function AlunoDashboardPage() {
   if (!estudante) redirect("/login");
   if (!estudante.objetivoEstudo) redirect("/aluno/objetivo");
 
-  const [turma, presenca] = await Promise.all([getTurmaAtivaDoEstudante(estudante.id), situacaoDoEstudante(session.user.id)]);
+  const [turma, presenca, vestibular] = await Promise.all([getTurmaAtivaDoEstudante(estudante.id), situacaoDoEstudante(session.user.id), vestibularDoEstudante(session.user.id)]);
+  const alertaCota = vestibular && cotaParaAvisar(vestibular.exames, vestibular.respostas, vestibular.direito, vestibular.hoje);
   const provas = session.user.nucleoId
     ? await getProximasProvasPorTipo(session.user.nucleoId)
     : { enem: null, uerj: null, outras: [] };
+  const contagem = [
+    ...(vestibular ? proximasProvas(vestibular.exames, vestibular.hoje).map((p) => ({ id: p.id, nome: p.nome, data: new Date(`${p.dia}T00:00:00-03:00`) })) : []),
+    ...[provas.enem, provas.uerj, ...provas.outras].filter((p) => p !== null),
+  ];
   const primeiroNome = estudante.user.nome.split(" ")[0];
 
   const dias = turma
@@ -74,18 +82,20 @@ export default async function AlunoDashboardPage() {
 
       {presenca && <CartaoPresenca s={presenca} />}
 
-      {(provas.enem || provas.uerj || provas.outras.length > 0) && (
+      {alertaCota && <div className="mb-6"><AvisoCota direito={vestibular.direito} prazo={alertaCota.datas.cotas} /></div>}
+
+      {contagem.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-6">
-          {[provas.enem, provas.uerj, ...provas.outras].filter(Boolean).map((prova) => (
+          {contagem.map((prova) => (
             <div
-              key={prova!.id}
+              key={prova.id}
               className="inline-flex items-center gap-2 bg-surface border border-border rounded-full pl-2 pr-3.5 py-2"
             >
               <div className="bg-terracotta text-white font-mono font-bold text-xs w-[26px] h-[26px] rounded-full flex items-center justify-center">
-                {diasAte(prova!.data)}
+                {diasAte(prova.data)}
               </div>
               <div className="text-xs font-bold text-ink-soft">
-                dias até {prova!.nome}
+                dias até {prova.nome}
               </div>
             </div>
           ))}

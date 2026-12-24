@@ -25,11 +25,11 @@ describe("menus", () => {
       "simulados", "questoes", "identidade", "artes", "frequencia", "formularios", "inscricoes", "usuarios"])
       expect(hrefs("COORDENACAO")).toContain(`/gestao/${p}`);
   });
-  it("mostra ao apoio pedagógico só as áreas ligadas", () => {
-    expect(hrefs("APOIO_PEDAGOGICO")).toEqual(["/gestao"]);
-    expect(hrefs("APOIO_PEDAGOGICO", { areasPedagogicas: ["avisos"] })).toEqual(["/gestao", "/gestao/avisos"]);
+  it("mostra ao apoio pedagógico os vestibulares e só as áreas ligadas", () => {
+    expect(hrefs("APOIO_PEDAGOGICO")).toEqual(["/gestao", "/gestao/vestibular"]);
+    expect(hrefs("APOIO_PEDAGOGICO", { areasPedagogicas: ["avisos"] })).toEqual(["/gestao", "/gestao/vestibular", "/gestao/avisos"]);
     const todas = hrefs("APOIO_PEDAGOGICO", { areasPedagogicas: TODAS_AREAS });
-    expect(todas).toHaveLength(AREAS_PEDAGOGICAS.length + 1);
+    expect(todas).toHaveLength(AREAS_PEDAGOGICAS.length + 2);
     expect(todas.every(rotaDoPedagogico)).toBe(true);
   });
   it("mostra redação só para professor de redação", () => {

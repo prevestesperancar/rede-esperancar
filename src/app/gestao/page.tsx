@@ -1,5 +1,6 @@
 import { diaPadrao } from "@/lib/dias";
 import Link from "next/link";
+import { PainelVestibular } from "@/components/vestibular/Painel";
 import { CabecalhoNucleo } from "@/components/gestao/CabecalhoNucleo";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -46,6 +47,7 @@ export default async function GestaoDashboardPage({
       <div>
         <CabecalhoNucleo nome={nucleoNome} />
         <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-6">Apoio pedagógico</h1>
+        <PainelVestibular nucleoId={nucleoId} />
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {AREAS_PEDAGOGICAS.filter((a) => areas.includes(a.id)).map((a) => (
             <Link key={a.id} href={a.href} className="bg-surface border border-border rounded-[18px] p-5 hover:-translate-y-0.5 transition-transform">
@@ -117,6 +119,7 @@ export default async function GestaoDashboardPage({
           </div>
         </div>
 
+        <PainelVestibular nucleoId={nucleoId} />
         <AniversariantesCard aniversariantes={aniversariantes} />
 
         <PerfilEstudantesChart
@@ -286,6 +289,8 @@ export default async function GestaoDashboardPage({
           </div>
         </div>
       </div>
+
+      <PainelVestibular nucleoId={nucleoId} />
 
       <div className="bg-surface border border-border rounded-[18px] p-5 mb-4">
         <h3 className="font-extrabold text-[15px] mb-3">Atendimentos individuais (últimos 7 dias)</h3>

@@ -1,6 +1,6 @@
 // Conteúdo da página de cotas. Regras e valores mudam a cada edital:
 // revise sempre contra o edital vigente antes de atualizar.
-export const COTAS_REVISADO_EM = "18/12/2026";
+export const COTAS_REVISADO_EM = "23/12/2026";
 
 export type ModalidadeCota = {
   titulo: string;
@@ -48,7 +48,7 @@ export const COTAS: ProcessoCota[] = [
         titulo: "Renda é obrigatória para todos",
         itens: [
           "Diferente do ENEM, qualquer cotista da UERJ, inclusive PcD ou preto e pardo, precisa comprovar carência socioeconômica.",
-          "Teto de renda: renda bruta familiar per capita de até R$ 1.818 (valor de referência do edital). É a soma da renda de todos que moram na casa, dividida pelo número de moradores.",
+          "Teto de renda: renda bruta familiar per capita de até R$ 2.431,50, um salário mínimo e meio (edital do Vestibular 2027). É a soma da renda de todos que moram na casa, dividida pelo número de moradores.",
         ],
       },
       {
@@ -56,7 +56,7 @@ export const COTAS: ProcessoCota[] = [
         itens: [
           "20%: negros (pretos e pardos), indígenas e quilombolas. Pode ter feito escola particular, desde que cumpra a renda.",
           "20%: estudantes de escola pública (ensino médio inteiro na rede pública).",
-          "5%: pessoas com deficiência (PcD) e filhos de policiais e bombeiros mortos ou incapacitados em serviço.",
+          "5%: pessoas com deficiência (PcD) e filhos de policiais e bombeiros do Estado do Rio mortos ou incapacitados em serviço.",
         ],
       },
     ],

@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { Porta } from "@/components/vestibular/Porta";
+import { vestibularDoEstudante } from "@/lib/vestibular-servidor";
 import { BottomNav } from "@/components/aluno/BottomNav";
 import { NotificationBell } from "@/components/common/NotificationBell";
 import { getNotificacoesDoUsuario, getContagemNaoLidas } from "@/lib/queries/notificacoes";
@@ -22,10 +24,13 @@ export default async function AlunoLayout({
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const [notificacoes, naoLidas] = await Promise.all([
+  const [notificacoes, naoLidas, vestibular] = await Promise.all([
     getNotificacoesDoUsuario(session.user.id),
     getContagemNaoLidas(session.user.id),
+    vestibularDoEstudante(session.user.id),
   ]);
+
+  const bloqueado = !!vestibular?.pendentes.length;
 
   return (
     <div className="min-h-screen bg-paper pb-24">
@@ -34,11 +39,11 @@ export default async function AlunoLayout({
           <Link href="/aluno" className="flex items-center">
             <Image src="/images/logo-rede.png" alt="Rede Esperançar" width={160} height={80} className="h-9 w-auto" />
           </Link>
-          <NotificationBell notificacoes={notificacoes} naoLidas={naoLidas} />
+          {!bloqueado && <NotificationBell notificacoes={notificacoes} naoLidas={naoLidas} />}
         </div>
-        {children}
+        {bloqueado ? <Porta pendentes={vestibular.pendentes} respostas={vestibular.respostas} direito={vestibular.direito} hoje={vestibular.hoje} /> : children}
       </div>
-      <BottomNav />
+      {!bloqueado && <BottomNav />}
     </div>
   );
 }

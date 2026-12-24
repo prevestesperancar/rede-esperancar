@@ -27,6 +27,7 @@ const COORDENACAO: GrupoMenu[] = [
   {
     titulo: "Pedagógico",
     itens: [
+      { href: "/gestao/vestibular", label: "Vestibulares", icon: "vestibular" },
       { href: "/gestao/frequencia", label: "Frequência", icon: "frequencia" },
       { href: "/gestao/presenca", label: "Presença com foto", icon: "presenca" },
       { href: "/gestao/monitorias", label: "Monitorias", icon: "monitorias" },
@@ -95,6 +96,7 @@ const APOIO_PSICOSSOCIAL: GrupoMenu[] = [
   {
     titulo: "Acompanhamento",
     itens: [
+      { href: "/gestao/vestibular", label: "Vestibulares", icon: "vestibular" },
       { href: "/gestao/frequencia", label: "Frequência", icon: "frequencia" },
       { href: "/gestao/presenca", label: "Presença com foto", icon: "presenca" },
       { href: "/gestao/simulados", label: "Simulados", icon: "simulados" },
@@ -124,6 +126,7 @@ const MONITOR: GrupoMenu[] = [
 export const MENU_ADMIN: ItemMenu[] = [
   { href: "/admin", label: "Núcleos", icon: "turmas" },
   { href: "/admin/usuarios", label: "Usuários", icon: "usuarios" },
+  { href: "/admin/vestibulares", label: "Vestibulares", icon: "vestibular" },
   { href: "/admin/questoes", label: "Banco de questões", icon: "questoes" },
   { href: "/admin/conteudo", label: "Conteúdo do site", icon: "formularios" },
   { href: "/admin/presenca", label: "Presença com foto", icon: "presenca" },
@@ -160,6 +163,7 @@ function menuDoPerfil(
     // Mesma organização da coordenação, só com as áreas ligadas para a pessoa.
     const liberados = new Set<string>([
       "/gestao",
+      "/gestao/vestibular",
       ...AREAS_PEDAGOGICAS.filter((a) => areasPedagogicas.includes(a.id)).map((a) => a.href),
     ]);
     return semVazios(COORDENACAO.map((g) => ({ ...g, itens: g.itens.filter((i) => liberados.has(i.href)) })));
@@ -185,6 +189,7 @@ export const ABAS_ALUNO: AbaAluno[] = [
     label: "Estudos",
     icon: "materiais",
     secoes: [
+      { href: "/aluno/vestibular", label: "Meu vestibular", icon: "vestibular", descricao: "Prazos, inscrições, conceitos e cotas" },
       { href: "/aluno/cronograma", label: "Plano de estudos", icon: "eventos", descricao: "O que revisar em cada dia da semana" },
       { href: "/aluno/materiais", label: "Materiais", icon: "materiais", descricao: "Apostilas, listas e conteúdos das aulas" },
       { href: "/aluno/questoes", label: "Banco de questões", icon: "questoes", descricao: "Pratique e veja seu desempenho" },

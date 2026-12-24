@@ -295,6 +295,7 @@ model Estudante {
   tentativasBanco         TentativaQuestaoBanco[]
   presencasFoto           PresencaFoto[]
   autorizacoesFoto        AutorizacaoFoto[]
+  respostasVestibular     RespostaVestibular[]
 }
 
 model Matricula {
@@ -923,4 +924,51 @@ model Certificado {
 
   @@index([nucleoId, createdAt])
   @@index([lote])
+}
+
+// Exames que a rede acompanha. As datas dos editais são cadastradas pelo admin geral
+// e decidem quando cada pergunta aparece para o estudante.
+model ExameVestibular {
+  id        String   @id @default(cuid())
+  tipo      String // EQ1 | EQ2 | DISCURSIVA | ENEM
+  ano       Int // ano de entrada na universidade
+  ativo     Boolean  @default(false) // ligado = o estudante precisa responder
+  datas     String // JSON: { inscricao: { inicio, fim }, prova: {...}, ... } com dias AAAA-MM-DD
+  createdAt DateTime @default(now())
+
+  respostas RespostaVestibular[]
+  avisos    AvisoVestibular[]
+
+  @@unique([tipo, ano])
+}
+
+model RespostaVestibular {
+  id          String   @id @default(cuid())
+  inscrito    Boolean?
+  isencao     String?
+  cota        String? // só na discursiva da UERJ
+  fez         Boolean?
+  conceito    String?
+  notas       String? // JSON com a nota de cada prova
+  relembrarEm String? // "ainda não": volta a perguntar neste dia
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  exameId     String
+  exame       ExameVestibular @relation(fields: [exameId], references: [id], onDelete: Cascade)
+  estudanteId String
+  estudante   Estudante       @relation(fields: [estudanteId], references: [id], onDelete: Cascade)
+
+  @@unique([exameId, estudanteId])
+  @@index([estudanteId])
+}
+
+// Marca o aviso já enviado, para cada lembrete sair uma vez só.
+model AvisoVestibular {
+  marco     String
+  enviadoEm DateTime @default(now())
+  exameId   String
+  exame     ExameVestibular @relation(fields: [exameId], references: [id], onDelete: Cascade)
+
+  @@id([exameId, marco])
 }

@@ -26,7 +26,7 @@ export function areasValidas(ids: string[]): AreaPedagogica[] {
 // Endereços que o apoio pedagógico pode abrir; qualquer outro é negado,
 // inclusive páginas criadas no futuro. Se a área está ligada, a página confere.
 export function rotaDoPedagogico(pathname: string): boolean {
-  if (["/gestao", "/gestao/perfil", "/gestao/professores", "/gestao/drive"].includes(pathname)) return true;
+  if (["/gestao", "/gestao/vestibular", "/gestao/perfil", "/gestao/professores", "/gestao/drive"].includes(pathname)) return true;
   return AREAS_PEDAGOGICAS.some(
     (a) => a.id !== "professores" && (pathname === a.href || pathname.startsWith(`${a.href}/`))
   );

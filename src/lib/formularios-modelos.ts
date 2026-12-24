@@ -25,9 +25,15 @@ const endereco = (depois: string): Campo[] => [
 const sobre = (nucleo: string) =>
   `O ${nucleo} é um projeto gratuito, sem fins lucrativos, criado para democratizar o acesso ao ensino superior. Oferecemos aulas preparatórias, orientação pedagógica e acompanhamento educacional.\n\nAs aulas acontecem [preencher: dias, horário e local].`;
 
+// Do meio do ano em diante, as inscrições já são para a turma do ano seguinte.
+export function anoDaEdicao(agora = new Date()) {
+  const [ano, mes] = agora.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).split("-").map(Number);
+  return mes >= 7 ? ano + 1 : ano;
+}
+
 const estudantes = (nucleo: string): Modelo => ({
   inscricao: "ESTUDANTES",
-  titulo: `Inscrição – ${nucleo} [preencher: ano]`,
+  titulo: `Inscrição – ${nucleo} ${anoDaEdicao()}`,
   descricao: `${sobre(nucleo)}\n\nInscrições abertas de [preencher: início e fim das inscrições]. Participação totalmente gratuita.`,
   mensagemFinal: `Inscrição recebida com sucesso! Fique atento(a) aos canais oficiais do ${nucleo}.`,
   campos: [
@@ -42,18 +48,18 @@ const estudantes = (nucleo: string): Modelo => ({
     p("telefone", "texto", "Telefone / WhatsApp"),
     ...endereco("s-escolaridade"),
     secao("s-escolaridade", "Escolaridade", "Este campo define a ordem de prioridade na seleção."),
-    p("situacao", "radio", "Qual é a sua situação escolar atual?", { opcoes: ["Estou regularmente matriculado(a) no 3º ano do Ensino Médio", "Já concluí o Ensino Médio"], outro: true }),
-    p("escola", "texto", "Se você está no 3º ano: qual o nome da sua escola?", opcional),
+    p("situacao", "radio", "Qual é a sua situação escolar atual?", { opcoes: ["Estou regularmente matriculado(a) no 3º ano do Ensino Médio", "Já concluí o Ensino Médio", "Estou regularmente matriculado(a) no 2º ano do Ensino Médio"], outro: true }),
+    p("escola", "texto", "Se você está no 2º ou 3º ano: qual o nome da sua escola?", opcional),
     p("publica", "radio", "Você estuda ou estudou em escola pública?", { opcoes: ["Sim", "Não"] }),
     p("enem", "radio", "Já realizou o ENEM ou algum vestibular anteriormente?", { opcoes: ["Sim, já realizei", "Não, será minha primeira vez"] }),
-    p("curso", "texto", "Qual curso ou área pretende ingressar na universidade?", { ajuda: "Ex.: História, Direito, Engenharia, Pedagogia, ainda não decidi..." }),
+    p("curso", "texto", "Qual curso pretende ingressar na universidade?", { ajuda: "Ex.: História, Direito, Engenharia, Pedagogia, ainda não decidi..." }),
     secao("s-renda", "Informações socioeconômicas"),
     p("renda", "select", "Renda familiar mensal per capita", {
       ajuda: "Divida a renda total da família pelo número de pessoas que moram na mesma casa.",
       opcoes: ["Até R$ 218", "De R$ 218 a R$ 500", "De R$ 500 a R$ 1.000", "De R$ 1.000 a R$ 2.000", "Acima de R$ 2.000", "Prefiro não informar"],
     }),
-    p("pessoas", "select", "Quantas pessoas moram na sua casa (incluindo você)?", { ...opcional, opcoes: ["1", "2", "3", "4", "5", "6 ou mais"] }),
-    p("trabalha", "radio", "Atualmente você trabalha?", { ...opcional, opcoes: ["Sim, em período integral", "Sim, em meio período", "Não trabalho"] }),
+    p("pessoas", "select", "Quantas pessoas moram na sua casa (incluindo você)?", { opcoes: ["1", "2", "3", "4", "5", "6 ou mais"] }),
+    p("trabalha", "radio", "Atualmente você trabalha?", { opcoes: ["Sim, em período integral", "Sim, em meio período", "Não trabalho"] }),
     secao("s-motivacao", "Disponibilidade e motivação"),
     p("disponibilidade", "radio", "Confirmo que tenho disponibilidade para frequentar as aulas [preencher: dias e local]", {
       ajuda: "Atenção: a disponibilidade é requisito obrigatório. Candidatos sem disponibilidade não poderão ser selecionados.",
@@ -61,11 +67,10 @@ const estudantes = (nucleo: string): Modelo => ({
     }),
     p("motivacao", "textarea", `Por que você quer participar do ${nucleo}?`, { ...opcional, ajuda: "Conte brevemente sua motivação e o que espera do projeto." }),
     secao("s-bolsa", "Bolsa"),
-    p("bolsa", "radio", "A equipe do pré-vestibular chamou você para receber a bolsa?", {
-      ajuda: "Se ninguém falou com você sobre bolsa, marque “Não”.",
+    p("bolsa", "radio", "Se tiver a oportunidade de receber a bolsa, você deseja?", {
       opcoes: ["Sim", "Não"], destinos: { Sim: "s-bolsa-dados", Não: "s-aceite" },
     }),
-    secao("s-bolsa-dados", "Matrícula da bolsa", "Atenção ao preenchimento de dados: qualquer erro pode afetar o recebimento das bolsas. Caso tenha dúvidas, entre em contato com quem te chamou do pré-vestibular."),
+    secao("s-bolsa-dados", "Matrícula da bolsa", "Atenção ao preenchimento de dados: qualquer erro pode afetar o recebimento das bolsas. Caso tenha dúvidas, entre em contato com a equipe do pré-vestibular."),
     p("mae", "texto", "Nome da mãe"),
     p("anexo-rg", "arquivo", "Anexe seu RG"),
     p("anexo-cpf", "arquivo", "Anexe seu CPF"),
@@ -79,7 +84,7 @@ const estudantes = (nucleo: string): Modelo => ({
     p("anexo-conta", "arquivo", "Envie o comprovante bancário"),
     secao("s-aceite", "Declarações e aceite"),
     p("termos", "checkboxes", "Aceite dos termos", {
-      opcoes: [`Li e aceito integralmente os termos do Edital de Inscrição de Alunos [preencher: ano] do ${nucleo}, declarando que todas as informações prestadas são verdadeiras e de minha inteira responsabilidade. Estou ciente de que informações falsas poderão resultar no indeferimento da inscrição ou desligamento do projeto.`],
+      opcoes: [`Li e aceito integralmente os termos do Edital de Inscrição de Alunos ${anoDaEdicao()} do ${nucleo}, declarando que todas as informações prestadas são verdadeiras e de minha inteira responsabilidade. Estou ciente de que informações falsas poderão resultar no indeferimento da inscrição ou desligamento do projeto.`],
     }),
     p("lgpd", "checkboxes", "Uso dos dados pessoais", {
       opcoes: ["Autorizo o uso dos meus dados pessoais para fins de gestão, seleção e comunicação do projeto, conforme a Lei Geral de Proteção de Dados – LGPD (Lei nº 13.709/2018)."],
@@ -89,7 +94,7 @@ const estudantes = (nucleo: string): Modelo => ({
 
 const voluntarios = (nucleo: string): Modelo => ({
   inscricao: "VOLUNTARIOS",
-  titulo: `Inscrição de Voluntários – ${nucleo}`,
+  titulo: `Inscrição de Voluntários – ${nucleo} ${anoDaEdicao()}`,
   descricao: `Que bom ter você aqui! Este formulário é o primeiro passo para fazer parte do nosso pré-vestibular social.\n\n${sobre(nucleo)}\n\nInscrições para voluntários de [preencher: início e fim das inscrições].`,
   mensagemFinal: `Inscrição recebida com sucesso! Fique atento(a) aos canais oficiais do ${nucleo}.`,
   campos: [

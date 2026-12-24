@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { emailConfigurado, emailSimples, enviarEmail } from "@/lib/email";
-import { lerCampos } from "@/lib/formularios";
+import { lerCamposSemFormato } from "@/lib/formularios";
 import { lerRespostas } from "@/lib/formularios-servidor";
 import { conferirCriterios, dadosDaPessoa, erroDoAviso, lerAviso, montarEmail, situacaoValida, type Aviso, type Criterio, type Situacao } from "@/lib/inscricoes";
 import { ErroMatricula, desfazerMatricula, matricular, senhaTrancada } from "@/lib/matricular";
@@ -44,7 +44,7 @@ export async function aprovarNaTurma(formularioId: string, ids: string[], turmaI
   if (formulario.inscricao !== "ESTUDANTES") throw new Error("Este formulário não é de estudantes.");
   const turma = await prisma.turma.findFirst({ where: { id: String(turmaId), nucleoId: formulario.nucleoId, arquivada: false }, select: { id: true } });
   if (!turma) throw new Error("Turma não encontrada neste núcleo.");
-  const campos = lerCampos(formulario.campos);
+  const campos = lerCamposSemFormato(formulario.campos);
   const inscritos = await prisma.formularioResposta.findMany({ where: { formularioId: formulario.id, id: { in: lista(ids, 10) } }, orderBy: { createdAt: "asc" } });
   const passwordHash = await senhaTrancada();
   let matriculados = 0;
@@ -68,7 +68,7 @@ export async function aprovarNaTurma(formularioId: string, ids: string[], turmaI
 
 export async function salvarCriterios(formularioId: string, criterios: Criterio[]) {
   const { formulario } = await daMinhaCoordenacao(formularioId);
-  await prisma.formularioCustom.update({ where: { id: formulario.id }, data: { criterios: conferirCriterios(criterios, lerCampos(formulario.campos)) } });
+  await prisma.formularioCustom.update({ where: { id: formulario.id }, data: { criterios: conferirCriterios(criterios, lerCamposSemFormato(formulario.campos)) } });
   revalidatePath("/gestao/inscricoes");
 }
 
@@ -79,7 +79,7 @@ export async function avisarAprovados(formularioId: string, ids: string[], bruto
   const erro = erroDoAviso(aviso) ?? (emailConfigurado() ? null : "O envio de e-mail não está configurado.");
   if (erro) return { erro, enviados: 0, falhas: [] };
   await prisma.formularioCustom.update({ where: { id: formulario.id }, data: { aviso } });
-  const campos = lerCampos(formulario.campos);
+  const campos = lerCamposSemFormato(formulario.campos);
   const respostas = await prisma.formularioResposta.findMany({ where: { formularioId: formulario.id, id: { in: lista(ids, 5) }, situacao: "APROVADA", ...(reenviar ? {} : { avisadaEm: null }) } });
   const matriculas = await prisma.matricula.findMany({ where: { id: { in: respostas.flatMap((r) => r.matriculaId ?? []) }, status: "APROVADA" }, select: { id: true, turma: { select: { nome: true, periodo: true } } } });
   let enviados = 0;

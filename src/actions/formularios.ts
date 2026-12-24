@@ -6,8 +6,9 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { apagarObjetos } from "@/lib/drive-armazem";
 import { urlPublica } from "@/lib/r2";
-import { conferirCampos, lacunas, lerCampos, tipoDeInscricao, vazio, type Campo } from "@/lib/formularios";
+import { avisoDeLacuna, conferirCampos, lerCampos, tipoDeInscricao, vazio, type Campo } from "@/lib/formularios";
 import { MODELOS, montarModelo, type Modelo, type ModeloId } from "@/lib/formularios-modelos";
+import { limparTexto } from "@/lib/texto-rico";
 import { ErroFormulario, anexosDe, guardarResposta } from "@/lib/formularios-servidor";
 
 const COORDENACAO_ROLES = ["COORDENACAO", "ADMIN"];
@@ -67,9 +68,9 @@ export async function salvarFormulario(formularioId: string, p: { titulo: string
   if (!titulo) return { erro: "Dê um título ao formulário." };
   const campos = conferirCampos(p.campos);
   if (typeof campos === "string") return { erro: campos };
-  const textos = { titulo, descricao: String(p.descricao ?? "").trim().slice(0, 10_000) || null, mensagemFinal: String(p.mensagemFinal ?? "").trim().slice(0, 2000) || null };
-  const faltam = lacunas({ ...textos, campos });
-  if (f.ativo && faltam.length) return { erro: `O formulário está aberto e ainda tem trechos por completar: ${faltam[0]}` };
+  const textos = { titulo, descricao: limparTexto(p.descricao, 10_000) || null, mensagemFinal: limparTexto(p.mensagemFinal, 2000) || null };
+  const falta = f.ativo ? avisoDeLacuna({ ...textos, campos }) : null;
+  if (falta) return { erro: `O formulário está aberto: ${falta}` };
 
   // Pergunta excluída que já tem respostas continua guardada, para nada se perder.
   const antigos = lerCampos(f.campos).filter((c) => c.tipo !== "secao" && !campos.some((n) => n.id === c.id));
@@ -85,8 +86,8 @@ export async function salvarFormulario(formularioId: string, p: { titulo: string
 export async function alternarFormularioAtivo(formularioId: string): Promise<{ erro?: string }> {
   const f = await doMeuNucleo(formularioId);
   if (!f.ativo) {
-    const faltam = lacunas({ ...f, campos: lerCampos(f.campos) });
-    if (faltam.length) return { erro: `Antes de abrir, complete ${faltam.length === 1 ? "o trecho" : `os ${faltam.length} trechos`} entre colchetes. Exemplo: ${faltam[0]}` };
+    const falta = avisoDeLacuna({ ...f, campos: lerCampos(f.campos) });
+    if (falta) return { erro: `Antes de abrir, ${falta}` };
   }
   await prisma.formularioCustom.update({ where: { id: f.id }, data: { ativo: !f.ativo } });
   atualizar(f.id);

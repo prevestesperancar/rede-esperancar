@@ -6,7 +6,7 @@ import { Editor } from "@/components/formularios/Editor";
 import { Respostas } from "@/components/formularios/Respostas";
 import { CopiarLinkButton } from "@/components/gestao/CopiarLinkButton";
 import { auth } from "@/lib/auth";
-import { camposAtivos, lerCampos } from "@/lib/formularios";
+import { camposAtivos, lerCampos, lerCamposSemFormato } from "@/lib/formularios";
 import { lerRespostas } from "@/lib/formularios-servidor";
 import { getFormularioDetalhe } from "@/lib/queries/formularios";
 
@@ -41,7 +41,7 @@ export default async function FormularioDetalhePage({ params, searchParams }: { 
         <Link href={`/gestao/formularios/${f.id}?aba=respostas`} aria-current={respostas ? "page" : undefined} className={aba(respostas)}>Respostas ({f.respostas.length})</Link>
       </nav>
       {respostas ? (
-        <Respostas formularioId={f.id} campos={campos.filter((c) => c.tipo !== "secao")} respostas={f.respostas.map((r) => ({ id: r.id, quando: r.createdAt, dados: lerRespostas(r.respostas) }))} ver={q.resposta ? "pessoa" : q.ver} n={q.resposta ? f.respostas.findIndex((r) => r.id === q.resposta) + 1 : Number(q.n)} selecionar={!!f.inscricao} />
+        <Respostas formularioId={f.id} campos={lerCamposSemFormato(f.campos).filter((c) => c.tipo !== "secao")} respostas={f.respostas.map((r) => ({ id: r.id, quando: r.createdAt, dados: lerRespostas(r.respostas) }))} ver={q.resposta ? "pessoa" : q.ver} n={q.resposta ? f.respostas.findIndex((r) => r.id === q.resposta) + 1 : Number(q.n)} selecionar={!!f.inscricao} />
       ) : (
         <Editor formularioId={f.id} inicial={{ titulo: f.titulo, descricao: f.descricao ?? "", mensagemFinal: f.mensagemFinal ?? "", inscricao: f.inscricao, capaUrl: f.capaUrl, campos: camposAtivos(campos) }} />
       )}

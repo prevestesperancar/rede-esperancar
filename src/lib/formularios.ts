@@ -1,3 +1,5 @@
+import { limparTexto, semFormato } from "./texto-rico";
+
 // Regras dos formulários que servem ao navegador e ao servidor.
 export const TIPOS = {
   texto: "Resposta curta",
@@ -46,6 +48,8 @@ export const textoDaResposta = (v: Valor | undefined) => (v === undefined ? "" :
 export const vazio = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
 
 export const lerCampos = (json: string) => JSON.parse(json) as Campo[];
+// Para planilha, tabelas, filtros e avisos: a pergunta sem negrito, itálico ou link.
+export const lerCamposSemFormato = (json: string) => lerCampos(json).map((c) => ({ ...c, label: semFormato(c.label) }));
 export const camposAtivos = (campos: Campo[]) => campos.filter((c) => !c.removido);
 
 export type Secao = { id: string; titulo: string; ajuda?: string; campos: Campo[] };
@@ -103,7 +107,20 @@ export function erroDaResposta(c: Campo, v: unknown): string | null {
 const LACUNA = /\[preencher[^\]]*\]/gi;
 export function lacunas(f: { titulo: string; descricao?: string | null; mensagemFinal?: string | null; campos: Campo[] }): string[] {
   const textos = [f.titulo, f.descricao, f.mensagemFinal, ...camposAtivos(f.campos).flatMap((c) => [c.label, c.ajuda, ...(c.opcoes ?? [])])];
-  return textos.flatMap((t) => t?.match(LACUNA) ?? []);
+  return textos.flatMap((t) => (t ? semFormato(t) : "").match(LACUNA) ?? []);
+}
+
+export const temLacuna = (c: Campo) => lacunas({ titulo: "", campos: [c] }).length > 0;
+
+// Diz onde está o primeiro trecho por completar.
+export function avisoDeLacuna(f: { titulo: string; descricao?: string | null; mensagemFinal?: string | null; campos: Campo[] }): string | null {
+  const todas = lacunas(f);
+  if (!todas.length) return null;
+  const c = camposAtivos(f.campos).find(temLacuna);
+  const onde = lacunas({ titulo: f.titulo, campos: [] }).length ? "no título"
+    : lacunas({ titulo: "", descricao: f.descricao, campos: [] }).length ? "na descrição do formulário"
+    : c ? `${c.tipo === "secao" ? "na seção" : "na pergunta"} “${semFormato(c.label).replace(LACUNA, "…").slice(0, 90)}”` : "na mensagem depois do envio";
+  return `complete o trecho ${todas[0]}, que está ${onde}.${todas.length > 1 ? ` Depois dele, ainda há mais ${todas.length - 1}.` : ""}`;
 }
 
 // Limpa o que veio do editor; devolve uma frase quando algo precisa ser corrigido.
@@ -115,13 +132,14 @@ export function conferirCampos(bruto: unknown): Campo[] | string {
     const id = texto(b?.id, 60);
     const tipo = b?.tipo;
     if (!id || id === INICIO || id === ENVIAR || campos.some((c) => c.id === id) || !tipo || (tipo !== "secao" && !Object.hasOwn(TIPOS, tipo))) return "Não foi possível ler as perguntas.";
-    const label = texto(b.label, 3000);
+    const label = tipo === "secao" ? semFormato(texto(b.label, 3000)).trim() : limparTexto(b.label, 3000);
     if (!label) return tipo === "secao" ? "Dê um título para cada seção." : "Há uma pergunta sem texto. Escreva a pergunta ou exclua.";
     const c: Campo = { id, label, tipo, obrigatorio: tipo !== "secao" && b.obrigatorio === true };
-    if (texto(b.ajuda, 3000)) c.ajuda = texto(b.ajuda, 3000);
+    const ajuda = limparTexto(b.ajuda, 3000);
+    if (ajuda) c.ajuda = ajuda;
     if (temOpcoes(c)) {
       c.opcoes = [...new Set((Array.isArray(b.opcoes) ? b.opcoes : []).map((o) => texto(o, 2000)).filter(Boolean))].slice(0, 500);
-      if (c.opcoes.length === 0) return `Adicione pelo menos uma opção em “${label.slice(0, 80)}”.`;
+      if (c.opcoes.length === 0) return `Adicione pelo menos uma opção em “${semFormato(label).slice(0, 80)}”.`;
       if (b.outro && tipo !== "select") c.outro = true;
     }
     if (podeDesviar(c)) {
@@ -136,7 +154,7 @@ export function conferirCampos(bruto: unknown): Campo[] | string {
   for (const [i, c] of campos.entries()) {
     for (const d of [...Object.values(c.destinos ?? {}), c.destinoPadrao]) {
       if (d && d !== ENVIAR && !campos.slice(i + 1).some((x) => x.tipo === "secao" && x.id === d)) {
-        return `Em “${c.label.slice(0, 80)}”, uma regra leva a uma seção que não existe mais ou que vem antes. Escolha outra.`;
+        return `Em “${semFormato(c.label).slice(0, 80)}”, uma regra leva a uma seção que não existe mais ou que vem antes. Escolha outra.`;
       }
     }
   }

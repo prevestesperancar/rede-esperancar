@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { criarPlanilhaComCabecalho, zebrarLinhas } from "@/lib/excel";
 import { getFormularioDetalhe } from "@/lib/queries/formularios";
-import { ehArquivo, lerCampos, textoDaResposta } from "@/lib/formularios";
+import { ehArquivo, lerCamposSemFormato, textoDaResposta } from "@/lib/formularios";
 import { lerRespostas } from "@/lib/formularios-servidor";
 
 const PERMITIDOS = ["COORDENACAO", "ADMIN"];
@@ -14,7 +14,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ formular
   const f = await getFormularioDetalhe(formularioId, session.user.nucleoId);
   if (!f) return new NextResponse("Formulário não encontrado.", { status: 404 });
 
-  const campos = lerCampos(f.campos).filter((c) => c.tipo !== "secao");
+  const campos = lerCamposSemFormato(f.campos).filter((c) => c.tipo !== "secao");
   const { workbook, sheet, primeiraLinhaDeDados, corFaixa } = await criarPlanilhaComCabecalho({
     titulo: f.titulo,
     subtitulo: `${f.respostas.length} resposta(s)`,

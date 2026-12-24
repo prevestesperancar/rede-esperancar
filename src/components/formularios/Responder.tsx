@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { FileText, LoaderCircle, Upload, X } from "lucide-react";
 import { ImagemCapa } from "@/components/formularios/Capa";
+import { TextoRico } from "@/components/formularios/TextoRico";
+import { semFormato } from "@/lib/texto-rico";
 import { TAMANHO_MAXIMO_ANEXO, erroDaResposta, proximaSecao, secoesDe, type Campo } from "@/lib/formularios";
 
 type Anexo = { bilhete: string; nome: string };
@@ -96,11 +98,11 @@ function Pergunta({ formularioId, campo, valor, erro, previa, mudar, ocupar }: {
 
   return (
     <div id={`p-${campo.id}`} className={`${CARTAO} scroll-mt-4 ${erro ? "border-terracotta" : ""}`}>
-      <div id={titulo} className="text-[15px] font-bold whitespace-pre-line leading-snug break-words">
-        {campo.label}
+      <div id={titulo} className="text-[15px] font-medium whitespace-pre-line leading-snug break-words">
+        <TextoRico texto={campo.label} />
         {campo.obrigatorio && <span className="text-terracotta" aria-label="obrigatória"> *</span>}
       </div>
-      {campo.ajuda && <p className="text-sm text-ink-soft whitespace-pre-line mt-1">{campo.ajuda}</p>}
+      {campo.ajuda && <p className="text-sm text-ink-soft whitespace-pre-line mt-1 break-words"><TextoRico texto={campo.ajuda} /></p>}
       <div className="mt-4">
         {campo.tipo === "texto" && <input {...comum} value={texto} maxLength={2000} placeholder="Sua resposta" onChange={(e) => mudar(e.target.value)} className={LINHA} />}
         {campo.tipo === "email" && <input {...comum} type="email" autoComplete="email" inputMode="email" value={texto} placeholder="Seu e-mail" onChange={(e) => mudar(e.target.value)} className={LINHA} />}
@@ -133,7 +135,7 @@ function Pergunta({ formularioId, campo, valor, erro, previa, mudar, ocupar }: {
             {!campo.obrigatorio && !multipla && (marcadas.length > 0 || outroAberto) && <button type="button" onClick={() => { setOutroAberto(false); mudar(undefined); }} className="self-end text-xs font-bold text-ink-soft hover:text-ink">Limpar seleção</button>}
           </div>
         )}
-        {campo.tipo === "arquivo" && <EnviarAnexo formularioId={formularioId} campo={campo} rotulo={campo.label} previa={previa} valor={valor && typeof valor === "object" && !Array.isArray(valor) ? valor : undefined} mudar={mudar} ocupar={ocupar} />}
+        {campo.tipo === "arquivo" && <EnviarAnexo formularioId={formularioId} campo={campo} rotulo={semFormato(campo.label)} previa={previa} valor={valor && typeof valor === "object" && !Array.isArray(valor) ? valor : undefined} mudar={mudar} ocupar={ocupar} />}
       </div>
       {erro && <p id={`e-${campo.id}`} role="alert" className="text-sm text-terracotta font-semibold mt-3">{erro}</p>}
     </div>
@@ -193,7 +195,7 @@ export function Responder({ formularioId, titulo, capaUrl, descricao, campos, pr
         {capaUrl ? <ImagemCapa url={capaUrl} /> : <div aria-hidden="true" className="h-2.5 bg-yellow" />}
         <div className="px-5 py-5 sm:px-6">
           <h1 className="font-display text-[1.6rem] sm:text-3xl leading-tight break-words">{titulo}</h1>
-          {caminho.length === 1 && descricao && <p className="text-sm text-ink-soft whitespace-pre-line mt-3 break-words">{descricao}</p>}
+          {caminho.length === 1 && descricao && <p className="text-sm text-ink-soft whitespace-pre-line mt-3 break-words"><TextoRico texto={descricao} /></p>}
           {secao.campos.some((c) => c.obrigatorio) && <p className="text-xs text-terracotta font-semibold mt-4 pt-4 border-t border-border">* Indica uma pergunta obrigatória</p>}
         </div>
       </div>
@@ -201,7 +203,7 @@ export function Responder({ formularioId, titulo, capaUrl, descricao, campos, pr
       {secao.titulo && (
         <div className="bg-surface border border-border rounded-[14px] overflow-hidden">
           <h2 className="bg-yellow text-yellow-ink font-extrabold px-5 sm:px-6 py-2.5">{secao.titulo}</h2>
-          {secao.ajuda && <p className="text-sm text-ink-soft whitespace-pre-line px-5 sm:px-6 py-4">{secao.ajuda}</p>}
+          {secao.ajuda && <p className="text-sm text-ink-soft whitespace-pre-line px-5 sm:px-6 py-4 break-words"><TextoRico texto={secao.ajuda} /></p>}
         </div>
       )}
 

@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, CirclePlus, Copy, GripVertical, Rows3, Trash2, X } from "lucide-react";
+import { BarraFormato, CampoRico } from "@/components/formularios/CampoRico";
+import { TextoRico } from "@/components/formularios/TextoRico";
 import { EscolherCapa } from "@/components/formularios/Capa";
-import { ENVIAR, INSCRICOES, TIPOS, podeDesviar, secoesDe, temOpcoes, type Campo, type TipoPergunta } from "@/lib/formularios";
+import { ENVIAR, INSCRICOES, TIPOS, podeDesviar, secoesDe, temLacuna, temOpcoes, type Campo, type TipoPergunta } from "@/lib/formularios";
 
 const CARTAO = "bg-surface border border-border rounded-[14px] overflow-hidden";
 const LINHA = "w-full bg-transparent border-b border-border-strong py-2 text-sm outline-none focus:border-yellow focus:border-b-2";
@@ -156,21 +158,32 @@ export function Editor({ formularioId, inicial }: { formularioId: string; inicia
     const novo = { ...c, tipo };
     mudar(c.id, { tipo, opcoes: temOpcoes(novo) ? (c.opcoes?.length ? c.opcoes : ["Opção 1"]) : undefined, ...(podeDesviar(novo) ? {} : { destinos: undefined, destinoPadrao: undefined }), ...(tipo === "select" || !temOpcoes(novo) ? { outro: undefined } : {}), ...(PODE_SIGILO.includes(tipo) ? {} : { sigiloso: undefined }) });
   };
-  const salvar = () => {
+  const gravar = async (): Promise<boolean> => {
     const enviada = versao.current;
-    iniciar(async () => {
-      try {
-        const resposta = await fetch("/api/formularios/salvar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ formularioId, dados: f }) });
-        const r = (await resposta.json()) as { erro?: string };
-        if (r.erro) return setAviso({ erro: true, texto: r.erro });
-        if (versao.current === enviada) setSujo(false);
-        setAviso({ erro: false, texto: "Mudanças salvas." });
-        router.refresh();
-      } catch {
-        setAviso({ erro: true, texto: "Não foi possível salvar: confira a internet e tente de novo. Suas mudanças continuam aqui." });
+    try {
+      const resposta = await fetch("/api/formularios/salvar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ formularioId, dados: f }) });
+      const r = (await resposta.json()) as { erro?: string };
+      if (r.erro) {
+        setAviso({ erro: true, texto: r.erro });
+        return false;
       }
-    });
+      if (versao.current === enviada) setSujo(false);
+      setAviso({ erro: false, texto: "Mudanças salvas." });
+      router.refresh();
+      return true;
+    } catch {
+      setAviso({ erro: true, texto: "Não foi possível salvar: confira a internet e tente de novo. Suas mudanças continuam aqui." });
+      return false;
+    }
   };
+  const salvar = () => iniciar(async () => { await gravar(); });
+
+  useEffect(() => {
+    if (!sujo) return;
+    const antesDeAbrir = (e: Event) => { (e as CustomEvent<Promise<boolean>[]>).detail.push(gravar()); };
+    addEventListener("formulario-abrir", antesDeAbrir);
+    return () => removeEventListener("formulario-abrir", antesDeAbrir);
+  });
 
   const secoes = f.campos.filter((c) => c.tipo === "secao");
   const total = secoesDe(f.campos).length;
@@ -186,7 +199,8 @@ export function Editor({ formularioId, inicial }: { formularioId: string; inicia
   return (
     <div className="max-w-[760px] mx-auto flex flex-col gap-3">
       <div className="sticky top-2 z-20 flex flex-wrap items-center gap-3 rounded-full border border-border bg-surface pl-5 pr-2 py-2 shadow-[0_6px_18px_-12px_rgba(20,22,31,0.4)]">
-        <p role="status" className={`flex-1 min-w-[160px] text-sm font-semibold ${aviso?.erro ? "text-terracotta" : "text-ink-soft"}`}>{aviso?.texto ?? (sujo ? "Há mudanças não salvas." : "Clique em uma pergunta para editar.")}</p>
+        <p role="status" className={`flex-1 min-w-[150px] text-sm font-semibold ${aviso?.erro ? "text-terracotta" : "text-ink-soft"}`}>{aviso?.texto ?? (sujo ? "Há mudanças não salvas." : "Clique em uma pergunta para editar.")}</p>
+        <BarraFormato avisar={(texto) => setAviso({ erro: true, texto })} />
         <button type="button" onClick={salvar} disabled={salvando || !sujo} className="font-extrabold text-sm px-5 py-2.5 rounded-full bg-yellow text-yellow-ink disabled:opacity-50">{salvando ? "Salvando…" : "Salvar"}</button>
       </div>
 
@@ -195,7 +209,7 @@ export function Editor({ formularioId, inicial }: { formularioId: string; inicia
         <EscolherCapa formularioId={formularioId} url={f.capaUrl} mudar={(capaUrl) => alterar({ capaUrl })} />
         <div className="p-5 sm:p-6 flex flex-col gap-2">
           <textarea rows={1} aria-label="Título do formulário" placeholder="Título do formulário" value={f.titulo} onChange={(e) => alterar({ titulo: e.target.value.replace(/\n/g, " ") })} className={`${AREA} font-display !text-2xl`} />
-          <textarea rows={2} aria-label="Descrição do formulário" placeholder="Descrição do formulário" value={f.descricao} onChange={(e) => alterar({ descricao: e.target.value })} className={AREA} />
+          <CampoRico rotulo="Descrição do formulário" dica="Descrição do formulário" valor={f.descricao} mudar={(descricao) => alterar({ descricao })} className={LINHA} />
         </div>
       </div>
 
@@ -218,8 +232,8 @@ export function Editor({ formularioId, inicial }: { formularioId: string; inicia
 
             {!aberto ? (
               <button type="button" onClick={() => setAtivo(c.id)} className="block w-full text-left px-5 sm:px-6 pb-5">
-                <span className={`block whitespace-pre-line break-words ${secao ? "text-lg font-extrabold" : "text-[15px] font-bold"}`}>{c.label || "Pergunta sem texto"}{c.obrigatorio && <span className="text-terracotta"> *</span>}</span>
-                {c.ajuda && <span className="block text-sm text-ink-soft whitespace-pre-line mt-1">{c.ajuda}</span>}
+                <span className={`block whitespace-pre-line break-words ${secao ? "text-lg font-extrabold" : "text-[15px] font-medium"}`}>{c.label ? <TextoRico texto={c.label} semLink /> : "Pergunta sem texto"}{c.obrigatorio && <span className="text-terracotta"> *</span>}</span>
+                {c.ajuda && <span className="block text-sm text-ink-soft whitespace-pre-line mt-1 break-words"><TextoRico texto={c.ajuda} semLink /></span>}
                 {!secao && (
                   <span className="block mt-3 text-sm text-ink-soft">
                     {temOpcoes(c) ? (
@@ -233,19 +247,24 @@ export function Editor({ formularioId, inicial }: { formularioId: string; inicia
                     ) : <span className="text-ink-faint">{EXEMPLO[c.tipo]}</span>}
                   </span>
                 )}
+                {temLacuna(c) && <span className="block mt-3 text-xs font-bold text-terracotta">Falta completar o trecho entre colchetes antes de abrir</span>}
                 {(comRegra || c.sigiloso) && <span className="block mt-3 text-xs font-bold text-teal">{[comRegra && "Muda de seção conforme a resposta", c.sigiloso && "Dado sigiloso"].filter(Boolean).join(" · ")}</span>}
               </button>
             ) : (
               <div className="px-5 sm:px-6 pb-3">
                 <div className="flex flex-col sm:flex-row gap-3 sm:items-start">
-                  <textarea rows={1} autoFocus aria-label={secao ? "Título da seção" : "Pergunta"} placeholder={secao ? "Título da seção" : "Pergunta"} value={c.label} onChange={(e) => mudar(c.id, { label: e.target.value })} className={`${AREA} rounded-t-lg bg-paper !px-3 !py-3 font-bold`} />
+                  {secao ? (
+                    <textarea rows={1} autoFocus aria-label="Título da seção" placeholder="Título da seção" value={c.label} onChange={(e) => mudar(c.id, { label: e.target.value })} className={`${AREA} rounded-t-lg bg-paper !px-3 !py-3 font-bold`} />
+                  ) : (
+                    <CampoRico focar rotulo="Pergunta" dica="Pergunta" valor={c.label} mudar={(label) => mudar(c.id, { label })} className={`${LINHA} min-w-0 rounded-t-lg bg-paper !px-3 !py-3 !text-[15px] font-medium`} />
+                  )}
                   {!secao && (
                     <select aria-label="Tipo da pergunta" value={c.tipo} onChange={(e) => trocarTipo(c, e.target.value as TipoPergunta)} className="sm:w-[210px] shrink-0 rounded-lg border border-border-strong bg-surface px-3 py-3 text-sm font-semibold outline-none focus:border-yellow">
                       {Object.entries(TIPOS).map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
                     </select>
                   )}
                 </div>
-                <textarea rows={1} aria-label="Descrição" placeholder="Descrição (opcional)" value={c.ajuda ?? ""} onChange={(e) => mudar(c.id, { ajuda: e.target.value })} className={`${AREA} mt-2`} />
+                <CampoRico rotulo="Descrição" dica="Descrição (opcional)" valor={c.ajuda ?? ""} mudar={(ajuda) => mudar(c.id, { ajuda })} className={`${LINHA} mt-2`} />
                 {temOpcoes(c) ? <Opcoes key={c.tipo} campo={c} mudar={(x) => mudar(c.id, x)} /> : !secao && <p className="mt-4 text-sm text-ink-faint border-b border-dashed border-border-strong pb-2">{EXEMPLO[c.tipo]}</p>}
                 {podeDesviar(c) && <Regras campo={c} seguintes={seguintes} mudar={(x) => mudar(c.id, x)} />}
                 <div className="mt-5 pt-2 border-t border-border flex flex-wrap items-center justify-end gap-1">
@@ -274,10 +293,10 @@ export function Editor({ formularioId, inicial }: { formularioId: string; inicia
           </select>
           <span className="block mb-6 text-xs font-normal text-ink-soft">Em Gestão acadêmica, Inscrições, você filtra, aprova e avisa por e-mail quem foi selecionado.</span>
         </label>
-        <label className="block text-sm font-bold">
+        <div className="text-sm font-bold">
           Mensagem depois do envio
-          <textarea rows={2} value={f.mensagemFinal} placeholder="Sua resposta foi registrada. Obrigado por responder!" onChange={(e) => alterar({ mensagemFinal: e.target.value })} className={`${AREA} font-normal`} />
-        </label>
+          <CampoRico rotulo="Mensagem depois do envio" dica="Sua resposta foi registrada. Obrigado por responder!" valor={f.mensagemFinal} mudar={(mensagemFinal) => alterar({ mensagemFinal })} className={`${LINHA} font-normal`} />
+        </div>
       </div>
     </div>
   );

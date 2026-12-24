@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getInscricoesPendentes, getNucleoNome } from "@/lib/queries/gestao";
 import { getFormularioDetalhe, getFormulariosDeInscricao, getTurmasComVagas, getTurmasDasMatriculas } from "@/lib/queries/formularios";
-import { lerCampos } from "@/lib/formularios";
+import { lerCamposSemFormato } from "@/lib/formularios";
 import { lerRespostas } from "@/lib/formularios-servidor";
 import { conferirCriterios, dadosDaPessoa, idadeEm, lerAviso, situacaoValida, type Candidato } from "@/lib/inscricoes";
 import { noBrasil } from "@/lib/presenca";
@@ -136,7 +136,7 @@ export default async function InscricoesPage({ searchParams }: { searchParams: P
     f?.inscricao === "ESTUDANTES" ? getTurmasComVagas(nucleoId) : null,
     getTurmasDasMatriculas((detalhe?.respostas ?? []).flatMap((r) => r.matriculaId ?? [])),
   ]);
-  const campos = detalhe ? lerCampos(detalhe.campos) : [];
+  const campos = detalhe ? lerCamposSemFormato(detalhe.campos) : [];
   const abertas = new Set(campos.filter((c) => !c.removido && !c.sigiloso && c.tipo !== "arquivo" && c.tipo !== "secao").map((c) => c.id));
   const hoje = noBrasil().dia;
   const candidatos: Candidato[] = (detalhe?.respostas ?? []).map((r) => {

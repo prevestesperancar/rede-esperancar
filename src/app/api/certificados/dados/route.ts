@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const [estudantes, certificados] = await Promise.all([
       prisma.estudante.findMany({
         where: { userId: { in: ids }, matriculas: { some: { turma: { nucleoId: u.nucleoId } } } },
-        select: { userId: true, dataNascimento: true, matriculas: { where: { turma: { nucleoId: u.nucleoId } }, select: { id: true } } },
+        select: { userId: true, dataNascimento: true, documentos: true, matriculas: { where: { turma: { nucleoId: u.nucleoId } }, select: { id: true } } },
       }),
       prisma.certificado.findMany({ where: { nucleoId: u.nucleoId, pessoaId: { in: ids }, dados: { not: null } }, orderBy: { createdAt: "asc" }, select: { pessoaId: true, dados: true } }),
     ]);
@@ -35,6 +35,10 @@ export async function POST(request: Request) {
     };
     if (chaves.includes("data de nascimento")) {
       for (const e of estudantes) guardar(e.userId, "data de nascimento", e.dataNascimento?.toLocaleDateString("pt-BR", { timeZone: "UTC" }));
+    }
+    for (const e of estudantes) {
+      const d = lerDados(e.documentos);
+      for (const k of chaves) if (Object.hasOwn(d, k)) guardar(e.userId, k, d[k]);
     }
     for (const r of respostas) {
       const valores = JSON.parse(r.respostas) as Record<string, unknown>;

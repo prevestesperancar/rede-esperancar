@@ -256,7 +256,10 @@ model Estudante {
   observacoesInternas String?
   bolsista            Boolean?
 
-  // Dados coletados na inscrição (não sensíveis — CPF/RG/dados bancários ficam só na planilha)
+  // CPF e RG, cifrados, para os certificados. Fica fora de toda consulta que não o peça.
+  documentos String?
+
+  // Dados coletados na inscrição (não sensíveis — dados bancários ficam só na planilha)
   dataNascimento        DateTime?
   sexoGenero            String?
   racaCor               String?

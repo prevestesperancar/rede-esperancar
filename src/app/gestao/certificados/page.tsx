@@ -18,7 +18,7 @@ export default async function CertificadosPage() {
   const nucleoId = u.nucleoId;
 
   const [nucleo, assinatura, turmas, matriculas, equipe, certificados] = await Promise.all([
-    prisma.nucleo.findUniqueOrThrow({ where: { id: nucleoId }, select: { nome: true, cidade: true, coordenador: { select: { nome: true } } } }),
+    prisma.nucleo.findUniqueOrThrow({ where: { id: nucleoId }, select: { nome: true, cidade: true, googleSheetsUrl: true, coordenador: { select: { nome: true } } } }),
     prisma.assinaturaCertificado.findFirst({ where: { nucleoId, ativa: true }, orderBy: { createdAt: "desc" }, select: { id: true, nome: true, cargo: true } }),
     prisma.turma.findMany({ where: { nucleoId }, orderBy: [{ arquivada: "asc" }, { nome: "asc" }], select: { id: true, nome: true, arquivada: true } }),
     prisma.matricula.findMany({ where: { status: "APROVADA", turma: { nucleoId } }, select: { turmaId: true, estudante: { select: { arquivado: true, user: { select: { id: true, nome: true } } } } } }),
@@ -64,7 +64,7 @@ export default async function CertificadosPage() {
         <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight">Certificados</h1>
       </div>
       <AssinaturaCoordenacao key={assinatura?.id ?? "nova"} atual={assinatura} sugestao={nucleo.coordenador?.nome ?? ""} />
-      <NovoCertificado nucleo={nucleo.nome} cidade={nucleo.cidade} hoje={noBrasil().dia} assinado={!!assinatura} turmas={turmas} cadastrados={cadastrados} />
+      <NovoCertificado nucleo={nucleo.nome} cidade={nucleo.cidade} hoje={noBrasil().dia} assinado={!!assinatura} temPlanilha={!!nucleo.googleSheetsUrl} turmas={turmas} cadastrados={cadastrados} />
       <Emitidos lotes={[...lotes.values()]} />
     </div>
   );

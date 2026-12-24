@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, Plus, X } from "lucide-react";
+import { Eye, FileSpreadsheet, Plus, X } from "lucide-react";
 import { CATEGORIAS, LIMITE_TEXTO, MAXIMO_POR_VEZ, chaveDoCampo, conferirCampo, conferirEmissao, cpfFormatado, dataPorExtenso, textoPadrao, trocarCampos, type Categoria, type PessoaCertificado } from "@/lib/certificados";
 import { normalizarNome } from "@/lib/normalizar-nome";
 import { BaixarLote } from "./BaixarLote";
@@ -12,8 +12,8 @@ export type Cadastrado = { id: string; nome: string; detalhe: string; turmas: st
 type Escolhida = PessoaCertificado & { chave: string };
 const vazio = <T,>(v: () => T) => ({ ALUNO: v(), PROFESSOR: v(), VOLUNTARIO: v() }) as Record<Categoria, T>;
 
-export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadastrados }: {
-  nucleo: string; cidade: string; hoje: string; assinado: boolean; turmas: { id: string; nome: string; arquivada: boolean }[]; cadastrados: Record<Categoria, Cadastrado[]>;
+export function NovoCertificado({ nucleo, cidade, hoje, assinado, temPlanilha, turmas, cadastrados }: {
+  nucleo: string; cidade: string; hoje: string; assinado: boolean; temPlanilha: boolean; turmas: { id: string; nome: string; arquivada: boolean }[]; cadastrados: Record<Categoria, Cadastrado[]>;
 }) {
   const router = useRouter();
   const [categoria, setCategoria] = useState<Categoria>("ALUNO");
@@ -54,6 +54,8 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
   const sair = (ids: Set<string>) => mudar((l) => l.filter((p) => !ids.has(p.chave)));
 
   // Traz do site o CPF, o RG e o que mais já existir. Só completa o que está vazio.
+  const [versaoDados, setVersaoDados] = useState(0);
+  const [naPlanilha, setNaPlanilha] = useState<null | "buscando" | { erro: string } | { total: number; semCpf: string[]; semRg: string[] }>(null);
   const pedidos = useRef(new Set<string>());
   useEffect(() => {
     const chaves = campos.map(chaveDoCampo);
@@ -73,7 +75,19 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
         setListas((t) => ({ ALUNO: t.ALUNO.map(completar), PROFESSOR: t.PROFESSOR.map(completar), VOLUNTARIO: t.VOLUNTARIO.map(completar) }));
       })
       .catch(() => marcas.forEach((m) => pedidos.current.delete(m)));
-  }, [campos, listas]);
+  }, [campos, listas, versaoDados]);
+  async function buscarNaPlanilha() {
+    setNaPlanilha("buscando");
+    try {
+      const r = await fetch("/api/certificados/planilha", { method: "POST" });
+      if (!r.ok) return setNaPlanilha({ erro: await lerErro(r) });
+      setNaPlanilha((await r.json()) as { total: number; semCpf: string[]; semRg: string[] });
+      pedidos.current.clear();
+      setVersaoDados((n) => n + 1);
+    } catch {
+      setNaPlanilha({ erro: "Não deu certo: confira a internet e tente de novo." });
+    }
+  }
   const faltando = campos.map((c) => [c, escolhidas.filter((p) => !p.extras[chaveDoCampo(c)]?.trim()).length] as const).filter(([, n]) => n > 0);
 
   const incluir = () => {
@@ -225,6 +239,20 @@ export function NovoCertificado({ nucleo, cidade, hoje, assinado, turmas, cadast
         </div>
         {erroCampo && <p role="alert" className="text-sm font-semibold text-terracotta">{erroCampo}</p>}
         <p className="text-sm text-ink-soft">{campos.length ? "O que o site já tem aparece preenchido na lista “Vão receber”; complete o que faltar. Esses dados ficam protegidos e só aparecem no PDF." : "Escolha o que mais deve aparecer depois do nome."}</p>
+        {temPlanilha && categoria === "ALUNO" && (
+          <div className="flex flex-col items-start gap-2">
+            <button type="button" className={SECUNDARIO} disabled={naPlanilha === "buscando"} onClick={buscarNaPlanilha}><FileSpreadsheet className="w-4 h-4" aria-hidden="true" />{naPlanilha === "buscando" ? "Buscando…" : "Buscar CPF e RG na planilha de inscrição"}</button>
+            {naPlanilha && naPlanilha !== "buscando" && ("erro" in naPlanilha ? (
+              <p role="alert" className="text-sm font-semibold text-terracotta">{naPlanilha.erro}</p>
+            ) : (
+              <div role="status" className="text-sm">
+                <p className="font-bold">Pronto: CPF de {naPlanilha.total - naPlanilha.semCpf.length} e RG de {naPlanilha.total - naPlanilha.semRg.length} dos {naPlanilha.total} alunos ativos.</p>
+                {naPlanilha.semCpf.length > 0 && <p className="text-ink-soft">Sem CPF válido: {naPlanilha.semCpf.join(", ")}.</p>}
+                {naPlanilha.semRg.length > 0 && <p className="text-ink-soft">Sem RG: {naPlanilha.semRg.join(", ")}.</p>}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-1.5">

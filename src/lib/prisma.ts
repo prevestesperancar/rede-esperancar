@@ -5,7 +5,7 @@ import { NUCLEO_CAMPOS_PRIVADOS } from "@/lib/nucleo-campos";
 function criarCliente() {
   const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
   // Links internos do núcleo ficam fora de toda consulta que não os peça com `select`.
-  return new PrismaClient({ adapter, omit: { nucleo: NUCLEO_CAMPOS_PRIVADOS } });
+  return new PrismaClient({ adapter, omit: { nucleo: NUCLEO_CAMPOS_PRIVADOS, estudante: { documentos: true } } });
 }
 
 const globalForPrisma = globalThis as unknown as {

@@ -31,6 +31,9 @@ export type Arquivo = { chave: string; nome: string; mime: string; tamanho: numb
 export type Valor = string | string[] | Arquivo;
 export type Respostas = Record<string, Valor>;
 
+export const INSCRICOES = { ESTUDANTES: "Inscrição de estudantes", VOLUNTARIOS: "Inscrição de voluntários" } as const;
+export const tipoDeInscricao = (v: unknown) => (typeof v === "string" && Object.hasOwn(INSCRICOES, v) ? v : null);
+
 export const INICIO = "inicio";
 export const ENVIAR = "enviar";
 export const TAMANHO_MAXIMO_ANEXO = 10 * 1000 * 1000;

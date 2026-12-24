@@ -20,9 +20,10 @@ export default async function GestaoLayout({
   const [nucleo, pendentesCount, usuario] = session.user.nucleoId
     ? await Promise.all([
         prisma.nucleo.findUnique({ where: { id: session.user.nucleoId } }),
-        prisma.matricula.count({
-          where: { status: "PENDENTE", turma: { nucleoId: session.user.nucleoId } },
-        }),
+        Promise.all([
+          prisma.matricula.count({ where: { status: "PENDENTE", turma: { nucleoId: session.user.nucleoId } } }),
+          prisma.formularioResposta.count({ where: { situacao: "PENDENTE", formulario: { nucleoId: session.user.nucleoId, inscricao: { not: null } } } }),
+        ]).then(([site, formularios]) => site + formularios),
         prisma.user.findUnique({ where: { id: session.user.id }, select: { fotoUrl: true, materia: true, onboardingConcluido: true, areasPedagogicas: true } }),
       ])
     : [null, 0, await prisma.user.findUnique({ where: { id: session.user.id }, select: { fotoUrl: true, materia: true, onboardingConcluido: true, areasPedagogicas: true } })];

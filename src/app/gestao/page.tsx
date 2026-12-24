@@ -360,7 +360,7 @@ export default async function GestaoDashboardPage({
           )}
           {pendentes.length > 3 && (
             <Link
-              href="/gestao/inscricoes"
+              href="/gestao/inscricoes?formulario=site"
               className="block text-center text-sm font-bold text-terracotta mt-3 pt-3 border-t border-border"
             >
               Ver todas as {pendentes.length} →

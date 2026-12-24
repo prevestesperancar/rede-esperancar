@@ -581,6 +581,10 @@ model FormularioCustom {
   descricao     String?
   campos        String // JSON: ver Campo em src/lib/formularios.ts
   mensagemFinal String? // aparece depois do envio
+  // ESTUDANTES ou VOLUNTARIOS: as respostas vão para Gestão acadêmica > Inscrições
+  inscricao     String?
+  criterios     Json? // pontos por resposta: [{ campoId, opcao, pontos }]
+  aviso         Json? // último texto do e-mail de aprovação
   ativo         Boolean  @default(true)
   createdAt     DateTime @default(now())
 
@@ -593,10 +597,15 @@ model FormularioCustom {
 }
 
 model FormularioResposta {
-  id           String   @id @default(cuid())
-  formularioId String
-  respostas    String // JSON: { [campoId]: valor }
-  createdAt    DateTime @default(now())
+  id            String    @id @default(cuid())
+  formularioId  String
+  respostas     String // JSON: { [campoId]: valor }
+  // Seleção das inscrições: PENDENTE, APROVADA, ESPERA ou RECUSADA
+  situacao      String    @default("PENDENTE")
+  decididaEm    DateTime?
+  decididaPorId String?
+  avisadaEm     DateTime? // e-mail de aprovação enviado
+  createdAt     DateTime  @default(now())
 
   formulario FormularioCustom @relation(fields: [formularioId], references: [id])
 

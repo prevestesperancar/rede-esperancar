@@ -3,7 +3,7 @@ import type { Campo, TipoPergunta } from "./formularios";
 
 // Modelos baseados nos formulários que a Rede já usava. Os trechos [preencher: …]
 // mudam a cada edição: o formulário só abre depois que a coordenação completa todos.
-export type Modelo = { titulo: string; descricao: string; mensagemFinal: string; campos: Campo[] };
+export type Modelo = { inscricao?: "ESTUDANTES" | "VOLUNTARIOS"; titulo: string; descricao: string; mensagemFinal: string; campos: Campo[] };
 export const MODELOS = {
   estudantes: { nome: "Inscrição de estudantes", resumo: "Inscrição e matrícula da bolsa em um só formulário." },
   voluntarios: { nome: "Inscrição de voluntários", resumo: "Para professores e equipe de comunicação." },
@@ -26,6 +26,7 @@ const sobre = (nucleo: string) =>
   `O ${nucleo} é um projeto gratuito, sem fins lucrativos, criado para democratizar o acesso ao ensino superior. Oferecemos aulas preparatórias, orientação pedagógica e acompanhamento educacional.\n\nAs aulas acontecem [preencher: dias, horário e local].`;
 
 const estudantes = (nucleo: string): Modelo => ({
+  inscricao: "ESTUDANTES",
   titulo: `Inscrição – ${nucleo} [preencher: ano]`,
   descricao: `${sobre(nucleo)}\n\nInscrições abertas de [preencher: início e fim das inscrições]. Participação totalmente gratuita.`,
   mensagemFinal: `Inscrição recebida com sucesso! Fique atento(a) aos canais oficiais do ${nucleo}.`,
@@ -87,6 +88,7 @@ const estudantes = (nucleo: string): Modelo => ({
 });
 
 const voluntarios = (nucleo: string): Modelo => ({
+  inscricao: "VOLUNTARIOS",
   titulo: `Inscrição de Voluntários – ${nucleo}`,
   descricao: `Que bom ter você aqui! Este formulário é o primeiro passo para fazer parte do nosso pré-vestibular social.\n\n${sobre(nucleo)}\n\nInscrições para voluntários de [preencher: início e fim das inscrições].`,
   mensagemFinal: `Inscrição recebida com sucesso! Fique atento(a) aos canais oficiais do ${nucleo}.`,

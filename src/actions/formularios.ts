@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { apagarObjetos } from "@/lib/drive-armazem";
-import { conferirCampos, lacunas, lerCampos, vazio, type Campo } from "@/lib/formularios";
-import { MODELOS, montarModelo, type ModeloId } from "@/lib/formularios-modelos";
+import { conferirCampos, lacunas, lerCampos, tipoDeInscricao, vazio, type Campo } from "@/lib/formularios";
+import { MODELOS, montarModelo, type Modelo, type ModeloId } from "@/lib/formularios-modelos";
 import { ErroFormulario, anexosDe, guardarResposta } from "@/lib/formularios-servidor";
 
 const COORDENACAO_ROLES = ["COORDENACAO", "ADMIN"];
@@ -26,10 +26,11 @@ async function doMeuNucleo(formularioId: string) {
 
 const atualizar = (id: string) => {
   revalidatePath("/gestao/formularios");
+  revalidatePath("/gestao/inscricoes");
   revalidatePath(`/gestao/formularios/${id}`);
 };
 
-const EM_BRANCO = { titulo: "Formulário sem título", descricao: "", mensagemFinal: "", campos: [{ id: "pergunta-1", label: "Pergunta", tipo: "radio", obrigatorio: false, opcoes: ["Opção 1"] }] as Campo[] };
+const EM_BRANCO: Modelo = { titulo: "Formulário sem título", descricao: "", mensagemFinal: "", campos: [{ id: "pergunta-1", label: "Pergunta", tipo: "radio", obrigatorio: false, opcoes: ["Opção 1"] }] };
 
 // Nasce fechado: só recebe respostas quando a coordenação abre.
 export async function criarFormulario(modelo: string) {
@@ -48,7 +49,7 @@ export async function copiarFormulario(formularioId: string) {
   const f = await doMeuNucleo(formularioId);
   const novo = await prisma.formularioCustom.create({
     data: {
-      titulo: `Cópia de ${f.titulo}`, descricao: f.descricao, mensagemFinal: f.mensagemFinal, nucleoId: f.nucleoId, ativo: false,
+      titulo: `Cópia de ${f.titulo}`, descricao: f.descricao, mensagemFinal: f.mensagemFinal, inscricao: f.inscricao, nucleoId: f.nucleoId, ativo: false,
       campos: JSON.stringify(lerCampos(f.campos).filter((c) => !c.removido)),
     },
   });
@@ -56,7 +57,7 @@ export async function copiarFormulario(formularioId: string) {
   redirect(`/gestao/formularios/${novo.id}`);
 }
 
-export async function salvarFormulario(formularioId: string, p: { titulo: string; descricao: string; mensagemFinal: string; campos: Campo[] }): Promise<{ erro?: string }> {
+export async function salvarFormulario(formularioId: string, p: { titulo: string; descricao: string; mensagemFinal: string; inscricao: string | null; campos: Campo[] }): Promise<{ erro?: string }> {
   const f = await doMeuNucleo(formularioId);
   const titulo = String(p?.titulo ?? "").trim().slice(0, 300);
   if (!titulo) return { erro: "Dê um título ao formulário." };
@@ -72,7 +73,7 @@ export async function salvarFormulario(formularioId: string, p: { titulo: string
     const respostas = (await prisma.formularioResposta.findMany({ where: { formularioId: f.id }, select: { respostas: true } })).map((r) => JSON.parse(r.respostas) as Record<string, unknown>);
     for (const c of antigos) if (respostas.some((r) => !vazio(r[c.id]))) campos.push({ ...c, destinos: undefined, destinoPadrao: undefined, removido: true });
   }
-  await prisma.formularioCustom.update({ where: { id: f.id }, data: { ...textos, campos: JSON.stringify(campos) } });
+  await prisma.formularioCustom.update({ where: { id: f.id }, data: { ...textos, inscricao: tipoDeInscricao(p.inscricao), campos: JSON.stringify(campos) } });
   atualizar(f.id);
   return {};
 }

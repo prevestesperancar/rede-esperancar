@@ -46,7 +46,7 @@ function Resumo({ campo, respostas }: { campo: Campo; respostas: Resposta[] }) {
   );
 }
 
-export function Respostas({ formularioId, campos, respostas, ver, n }: { formularioId: string; campos: Campo[]; respostas: Resposta[]; ver?: string; n: number }) {
+export function Respostas({ formularioId, campos, respostas, ver, n, selecionar }: { formularioId: string; campos: Campo[]; respostas: Resposta[]; ver?: string; n: number; selecionar: boolean }) {
   if (respostas.length === 0) return <p className="text-center text-sm text-ink-soft py-10">Nenhuma resposta ainda. Abra o formulário e envie o link.</p>;
   const base = `/gestao/formularios/${formularioId}?aba=respostas`;
   const modo = ver === "tabela" || ver === "pessoa" ? ver : "resumo";
@@ -61,6 +61,7 @@ export function Respostas({ formularioId, campos, respostas, ver, n }: { formula
             <Link key={id} href={`${base}&ver=${id}`} aria-current={modo === id ? "page" : undefined} className={`rounded-full px-4 py-2 text-sm font-bold ${modo === id ? "bg-ink text-paper" : "bg-surface border border-border text-ink-soft"}`}>{nome}</Link>
           ))}
         </div>
+        {selecionar && <Link href={`/gestao/inscricoes?formulario=${formularioId}`} className="ml-auto font-bold text-sm px-4 py-2 rounded-full border border-border-strong text-ink-soft hover:text-ink">Selecionar inscritos</Link>}
         <a href={`/gestao/formularios/${formularioId}/export`} className="font-bold text-sm px-4 py-2 rounded-full bg-yellow text-yellow-ink">Baixar planilha</a>
       </div>
 

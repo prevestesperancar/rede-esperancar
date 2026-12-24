@@ -21,3 +21,11 @@ export async function getFormularioPublico(formularioId: string) {
     select: { id: true, titulo: true, descricao: true, campos: true, ativo: true, mensagemFinal: true, nucleoId: true },
   });
 }
+
+export async function getFormulariosDeInscricao(nucleoId: string) {
+  return prisma.formularioCustom.findMany({
+    where: { nucleoId, inscricao: { not: null } },
+    select: { id: true, titulo: true, _count: { select: { respostas: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+}

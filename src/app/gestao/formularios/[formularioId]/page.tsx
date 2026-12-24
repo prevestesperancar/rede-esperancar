@@ -12,7 +12,7 @@ import { getFormularioDetalhe } from "@/lib/queries/formularios";
 
 const PERMITIDOS = ["COORDENACAO", "ADMIN"];
 
-export default async function FormularioDetalhePage({ params, searchParams }: { params: Promise<{ formularioId: string }>; searchParams: Promise<{ aba?: string; ver?: string; n?: string }> }) {
+export default async function FormularioDetalhePage({ params, searchParams }: { params: Promise<{ formularioId: string }>; searchParams: Promise<{ aba?: string; ver?: string; n?: string; resposta?: string }> }) {
   const [{ formularioId }, q, session] = await Promise.all([params, searchParams, auth()]);
   if (!session?.user?.nucleoId) redirect("/login");
   if (!PERMITIDOS.includes(session.user.role)) redirect("/gestao");
@@ -41,9 +41,9 @@ export default async function FormularioDetalhePage({ params, searchParams }: { 
         <Link href={`/gestao/formularios/${f.id}?aba=respostas`} aria-current={respostas ? "page" : undefined} className={aba(respostas)}>Respostas ({f.respostas.length})</Link>
       </nav>
       {respostas ? (
-        <Respostas formularioId={f.id} campos={campos.filter((c) => c.tipo !== "secao")} respostas={f.respostas.map((r) => ({ id: r.id, quando: r.createdAt, dados: lerRespostas(r.respostas) }))} ver={q.ver} n={Number(q.n)} />
+        <Respostas formularioId={f.id} campos={campos.filter((c) => c.tipo !== "secao")} respostas={f.respostas.map((r) => ({ id: r.id, quando: r.createdAt, dados: lerRespostas(r.respostas) }))} ver={q.resposta ? "pessoa" : q.ver} n={q.resposta ? f.respostas.findIndex((r) => r.id === q.resposta) + 1 : Number(q.n)} selecionar={!!f.inscricao} />
       ) : (
-        <Editor formularioId={f.id} inicial={{ titulo: f.titulo, descricao: f.descricao ?? "", mensagemFinal: f.mensagemFinal ?? "", campos: camposAtivos(campos) }} />
+        <Editor formularioId={f.id} inicial={{ titulo: f.titulo, descricao: f.descricao ?? "", mensagemFinal: f.mensagemFinal ?? "", inscricao: f.inscricao, campos: camposAtivos(campos) }} />
       )}
     </div>
   );

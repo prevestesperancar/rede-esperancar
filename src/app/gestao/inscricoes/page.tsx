@@ -1,7 +1,17 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { getInscricoesPendentes } from "@/lib/queries/gestao";
+import { getInscricoesPendentes, getNucleoNome } from "@/lib/queries/gestao";
+import { getFormularioDetalhe, getFormulariosDeInscricao } from "@/lib/queries/formularios";
+import { lerCampos } from "@/lib/formularios";
+import { lerRespostas } from "@/lib/formularios-servidor";
+import { conferirCriterios, dadosDaPessoa, idadeEm, lerAviso, situacaoValida, type Candidato } from "@/lib/inscricoes";
+import { noBrasil } from "@/lib/presenca";
+import { Selecao } from "@/components/inscricoes/Selecao";
 import { AprovarRecusarButtons } from "@/components/gestao/AprovarRecusarButtons";
+
+// O envio dos e-mails de aprovação sai desta página.
+export const maxDuration = 60;
 
 function idade(dataNascimento: Date | null) {
   if (!dataNascimento) return null;
@@ -23,22 +33,15 @@ function Campo({ label, valor }: { label: string; valor: string | number | null 
   );
 }
 
-export default async function InscricoesPage() {
-  const session = await auth();
-  if (!session?.user?.nucleoId) redirect("/login");
-  // Dados de quem se inscreveu: só a coordenação e o admin.
-  if (!["COORDENACAO", "ADMIN"].includes(session.user.role)) redirect("/gestao");
+type Pendentes = Awaited<ReturnType<typeof getInscricoesPendentes>>;
 
-  const pendentes = await getInscricoesPendentes(session.user.nucleoId);
-
+// Quem se cadastrou direto pela página do núcleo no site.
+function PeloSite({ pendentes }: { pendentes: Pendentes }) {
   return (
     <div>
-      <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-1">Inscrições pendentes</h1>
-      <p className="text-sm text-ink-soft mb-7">
-        {pendentes.length} aguardando decisão — dados sensíveis (CPF, RG,
-        dados bancários) ficam só na planilha de inscrição, não aqui.
+      <p className="text-sm text-ink-soft mb-4">
+        {pendentes.length} aguardando decisão. São as pessoas que se cadastraram pela página do núcleo no site; ao aprovar, a matrícula na turma é confirmada.
       </p>
-
       <div className="flex flex-col gap-4">
         {pendentes.map((m) => {
           const e = m.estudante;
@@ -115,6 +118,50 @@ export default async function InscricoesPage() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+export default async function InscricoesPage({ searchParams }: { searchParams: Promise<{ formulario?: string }> }) {
+  const [q, session] = await Promise.all([searchParams, auth()]);
+  if (!session?.user?.nucleoId) redirect("/login");
+  // Dados de quem se inscreveu: só a coordenação e o admin.
+  if (!["COORDENACAO", "ADMIN"].includes(session.user.role)) redirect("/gestao");
+  const nucleoId = session.user.nucleoId;
+
+  const [pendentes, formularios, nucleo] = await Promise.all([getInscricoesPendentes(nucleoId), getFormulariosDeInscricao(nucleoId), getNucleoNome(nucleoId)]);
+  const f = q.formulario === "site" ? undefined : (formularios.find((x) => x.id === q.formulario) ?? formularios[0]);
+  const detalhe = f && (await getFormularioDetalhe(f.id, nucleoId));
+  const campos = detalhe ? lerCampos(detalhe.campos) : [];
+  const abertas = new Set(campos.filter((c) => !c.removido && !c.sigiloso && c.tipo !== "arquivo" && c.tipo !== "secao").map((c) => c.id));
+  const hoje = noBrasil().dia;
+  const candidatos: Candidato[] = (detalhe?.respostas ?? []).map((r) => {
+    const dados = lerRespostas(r.respostas);
+    const { nascimento, ...pessoa } = dadosDaPessoa(campos, dados);
+    return {
+      id: r.id, ...pessoa, idade: idadeEm(nascimento, hoje), quando: r.createdAt.toISOString(), avisadaEm: r.avisadaEm?.toISOString() ?? null,
+      situacao: situacaoValida(r.situacao) ? r.situacao : "PENDENTE",
+      // CPF, conta e anexos não vão para esta lista: só na resposta completa.
+      respostas: Object.fromEntries(Object.entries(dados).filter(([id]) => abertas.has(id))) as Candidato["respostas"],
+    };
+  });
+  const aba = (atual: boolean) => `rounded-full px-4 py-2 text-sm font-bold ${atual ? "bg-yellow text-yellow-ink" : "bg-surface border border-border text-ink-soft hover:text-ink"}`;
+
+  return (
+    <div>
+      <h1 className="font-display text-[clamp(2rem,4.5vw,3rem)] leading-[0.98] tracking-tight mb-5">Inscrições</h1>
+      <nav aria-label="Origem das inscrições" className="flex flex-wrap gap-2 mb-6">
+        {formularios.map((x) => <Link key={x.id} href={`/gestao/inscricoes?formulario=${x.id}`} aria-current={f?.id === x.id ? "page" : undefined} className={aba(f?.id === x.id)}>{x.titulo} ({x._count.respostas})</Link>)}
+        <Link href="/gestao/inscricoes?formulario=site" aria-current={f ? undefined : "page"} className={aba(!f)}>Cadastro pelo site ({pendentes.length})</Link>
+      </nav>
+      {f && detalhe ? (
+        <Selecao key={f.id} formularioId={f.id} nucleo={nucleo ?? "Rede Esperançar"} campos={campos} candidatos={candidatos} criteriosIniciais={conferirCriterios(detalhe.criterios, campos)} aviso={lerAviso(detalhe.aviso)} />
+      ) : (
+        <>
+          {formularios.length === 0 && <p className="bg-surface border border-border rounded-[14px] p-4 text-sm text-ink-soft mb-5">Para receber inscrições por formulário, crie um modelo de inscrição em <Link href="/gestao/formularios" className="font-bold text-terracotta">Formulários</Link>.</p>}
+          <PeloSite pendentes={pendentes} />
+        </>
+      )}
     </div>
   );
 }

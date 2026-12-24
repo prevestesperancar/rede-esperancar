@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, CirclePlus, Copy, GripVertical, Rows3, Trash2, X } from "lucide-react";
 import { salvarFormulario } from "@/actions/formularios";
-import { ENVIAR, TIPOS, podeDesviar, secoesDe, temOpcoes, type Campo, type TipoPergunta } from "@/lib/formularios";
+import { ENVIAR, INSCRICOES, TIPOS, podeDesviar, secoesDe, temOpcoes, type Campo, type TipoPergunta } from "@/lib/formularios";
 
 const CARTAO = "bg-surface border border-border rounded-[14px] overflow-hidden";
 const LINHA = "w-full bg-transparent border-b border-border-strong py-2 text-sm outline-none focus:border-yellow focus:border-b-2";
@@ -113,7 +113,7 @@ const EXEMPLO: Partial<Record<Campo["tipo"], string>> = {
   texto: "Texto de resposta curta", textarea: "Texto de resposta longa", email: "E-mail da pessoa", data: "Dia, mês e ano", hora: "Horário", arquivo: "A pessoa envia uma foto ou PDF de até 10 MB", checkbox: "Sim ou Não",
 };
 
-export function Editor({ formularioId, inicial }: { formularioId: string; inicial: { titulo: string; descricao: string; mensagemFinal: string; campos: Campo[] } }) {
+export function Editor({ formularioId, inicial }: { formularioId: string; inicial: { titulo: string; descricao: string; mensagemFinal: string; inscricao: string | null; campos: Campo[] } }) {
   const [f, setF] = useState(inicial);
   const [ativo, setAtivo] = useState<string | null>(null);
   const [sujo, setSujo] = useState(false);
@@ -261,6 +261,14 @@ export function Editor({ formularioId, inicial }: { formularioId: string; inicia
       <div className="mt-2">{adicionar(null)}</div>
 
       <div className={`${CARTAO} p-5 sm:p-6 mt-5`}>
+        <label className="block text-sm font-bold">
+          Para onde vão as respostas
+          <select value={f.inscricao ?? ""} onChange={(e) => alterar({ inscricao: e.target.value || null })} className="mt-2 mb-1 block w-full sm:w-auto rounded-lg border border-border-strong bg-surface px-3 py-3 text-sm font-semibold outline-none focus:border-yellow">
+            <option value="">Só para a aba Respostas</option>
+            {Object.entries(INSCRICOES).map(([id, nome]) => <option key={id} value={id}>{nome}: também em Inscrições</option>)}
+          </select>
+          <span className="block mb-6 text-xs font-normal text-ink-soft">Em Gestão acadêmica, Inscrições, você filtra, aprova e avisa por e-mail quem foi selecionado.</span>
+        </label>
         <label className="block text-sm font-bold">
           Mensagem depois do envio
           <textarea rows={2} value={f.mensagemFinal} placeholder="Sua resposta foi registrada. Obrigado por responder!" onChange={(e) => alterar({ mensagemFinal: e.target.value })} className={`${AREA} font-normal`} />
